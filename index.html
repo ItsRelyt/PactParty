@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pact Party</title>
+<meta name="description" content="A group push-up challenge. Log every set, hit the goal together.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💪</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#ffffff; --ink:#0a0a0a; --muted:#8a8a8a; --line:#e6e6e6; --chip:#f2f2f2;
+  --card:#ffffff; --hi:#f7ff8a; --hi-ink:#0a0a0a; --hi-soft:#fdffd9; --hi-line:#f0f1a8;
+  --hero:#0a0a0a; --hero-ink:#ffffff; --hero-mute:#8d8d8d; --hero-line:#262626;
+  --shadow:0 1px 2px rgba(0,0,0,.04);
+  --sans:'Space Grotesk',system-ui,sans-serif; --script:'Caveat',cursive;
+}
+:root[data-theme="dark"]{
+  --bg:#0c0c0c; --ink:#f4f4f4; --muted:#8c8c8c; --line:#262626; --chip:#1c1c1c;
+  --card:#131313; --hi-soft:#25270f; --hi-line:#3b3e12;
+  --hero:#1a1a1a; --hero-line:#2e2e2e;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0c0c0c; --ink:#f4f4f4; --muted:#8c8c8c; --line:#262626; --chip:#1c1c1c;
+    --card:#131313; --hi-soft:#25270f; --hi-line:#3b3e12;
+    --hero:#1a1a1a; --hero-line:#2e2e2e;
+  }
+}
+*{box-sizing:border-box;margin:0}
+html{background:var(--bg)}
+body{font-family:var(--sans);color:var(--ink);background:var(--bg);font-size:14px;line-height:1.4;-webkit-font-smoothing:antialiased;min-height:100vh}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.hidden{display:none!important}
+
+/* nav */
+header{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:10}
+.nav{max-width:1100px;margin:0 auto;height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:52px}
+.logo{font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase}
+.logo i{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--hi);margin-left:4px;vertical-align:middle;box-shadow:0 0 0 1px #d4d96a}
+nav{display:flex;align-items:center;gap:4px}
+nav a,nav button{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:99px;font-size:12px;color:var(--muted);text-decoration:none}
+nav a svg,nav button svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap="round";stroke-linejoin:round}
+nav a.on{background:var(--ink);color:var(--bg);font-weight:500}
+nav a:not(.on):hover,nav button:hover{color:var(--ink)}
+
+main{max-width:432px;margin:0 auto;padding:24px 0 80px;width:100%}
+@media(max-width:480px){main{padding:16px 14px 80px}.nav{padding:0 12px}nav a span{display:none}nav a.on span{display:inline}}
+section.view{display:flex;flex-direction:column;gap:16px}
+
+/* cards */
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+.card h3{font-size:12px;font-weight:600}
+.row{display:flex;align-items:center;justify-content:space-between}
+.tiny{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.sub{font-size:11px;color:var(--muted)}
+
+/* hero */
+.hero{background:var(--hero);color:var(--hero-ink);border-radius:22px;padding:20px 20px 16px;box-shadow:0 14px 30px rgba(0,0,0,.28)}
+.hero .tiny{color:var(--hero-mute)}
+.hero h1{font-size:18px;font-weight:600;margin-top:6px}
+.badge{background:var(--hi);color:#0a0a0a;font-size:8px;font-weight:700;letter-spacing:.08em;padding:4px 9px;border-radius:99px;text-transform:uppercase}
+.big{font-size:42px;font-weight:600;letter-spacing:-.02em;line-height:1;margin-top:22px}
+.big small{font-size:14px;font-weight:500;color:var(--hero-mute);letter-spacing:0;margin-left:6px}
+.hero .sub{color:var(--hero-mute);font-size:10px;margin-top:6px}
+.bar{height:6px;border-radius:99px;background:#2a2a2a;margin-top:14px;overflow:hidden}
+.bar b{display:block;height:100%;background:var(--hi);border-radius:99px;transition:width .5s}
+.hero .meta{display:flex;justify-content:space-between;font-size:10px;color:var(--hero-mute);margin-top:6px}
+.hero .meta span:last-child{color:#7f9cb8}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--hero-line);margin-top:16px;padding-top:14px}
+.stats b{display:block;font-size:13px;font-weight:600}
+.stats .tiny{font-size:8px;margin-top:3px;display:block}
+.hero .foot{font-size:9px;color:#6f89a3;margin-top:16px}
+.edit{color:var(--hero-mute);width:14px;height:14px}
+
+/* log set */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.chip{background:var(--chip);border-radius:99px;padding:8px 14px;font-size:11px;font-weight:500;min-width:42px}
+.chip:hover,.chip.on{background:var(--ink);color:var(--bg)}
+.logrow{display:flex;gap:10px}
+.field{flex:1;border:1px solid var(--line);border-radius:12px;display:flex;align-items:center;padding:0 14px;height:46px;background:var(--card)}
+.field input{border:0;background:none;outline:0;flex:1;width:100%;min-width:0}
+.field.num input{font-size:18px;font-weight:500}
+.field.num input::placeholder{color:#cfcfcf}
+.field .unit{font-size:8px;letter-spacing:.14em;color:var(--muted)}
+.btn{background:var(--ink);color:var(--bg);border-radius:12px;padding:0 18px;height:46px;font-weight:600;font-size:13px;white-space:nowrap}
+.btn:disabled{opacity:.5}
+.btn.sm{height:34px;font-size:12px;padding:0 14px;border-radius:10px}
+.note{margin-top:10px;height:40px;font-size:11px;border-radius:10px}
+
+/* pact */
+.me-sign{background:var(--hi-soft);border:1px solid var(--hi-line);border-radius:12px;padding:12px;margin-top:14px}
+.sig{font-family:var(--script);font-size:20px;font-weight:600;line-height:1.1}
+.me-sign .sub{font-size:9px;margin-top:2px;color:#8a8a52}
+.sigs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:14px 10px;margin-top:16px}
+.sigs .sig{font-size:17px;color:#1c1c1c;opacity:.85}
+:root[data-theme="dark"] .sigs .sig{color:#eee}
+.sigs .tiny{font-size:7px;display:block;margin-top:2px}
+.pactform{display:flex;gap:8px;margin-top:12px}
+
+/* week */
+.wk{font-size:28px;font-weight:600;letter-spacing:-.02em}
+.wk small{font-size:11px;font-weight:400;color:var(--muted);margin-left:6px;letter-spacing:0}
+.pill{background:var(--chip);border-radius:99px;font-size:9px;padding:5px 10px;color:#555}
+:root[data-theme="dark"] .pill{color:#bbb}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;align-items:end;height:48px;margin-top:10px}
+.day{display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.day i{display:block;background:var(--hi);border-radius:99px;min-height:2px}
+.day.zero i{background:var(--line);height:2px!important;border-radius:0}
+.dl{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;font-size:8px;color:var(--muted);text-align:center;margin-top:4px}
+.wkstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+.wkstats b{display:block;font-size:11px;font-weight:600;margin-top:4px}
+.wkstats .sub{font-size:9px}
+
+/* feed */
+.feedhead{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px}
+.feedhead h2{font-size:13px;font-weight:600}
+.item{display:flex;gap:10px;padding:14px}
+.av{width:26px;height:26px;border-radius:50%;background:var(--hi);color:#0a0a0a;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;flex:none;overflow:hidden}
+.item .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:10px}
+.item .top b{font-weight:600}
+.item .top .sub{font-size:9px;white-space:nowrap}
+.item .who{flex:1;min-width:0}
+.item .who .reps{font-weight:600}
+.act{display:flex;gap:14px;margin-top:8px;font-size:9px;color:var(--muted)}
+.act button{display:flex;align-items:center;gap:4px;font-size:9px;color:var(--muted);padding:3px 0}
+.act button.liked{background:var(--hi);color:#0a0a0a;padding:3px 9px;border-radius:99px;font-weight:600}
+.act svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:1.8}
+.act button.liked svg{fill:#0a0a0a}
+.cmts{margin-top:8px;display:flex;flex-direction:column;gap:4px;font-size:10px}
+.cmts .c b{font-weight:600}
+.cform{display:flex;gap:6px;margin-top:8px}
+.cform input{flex:1;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:10px;background:var(--card)}
+.nt{font-size:10px;color:var(--muted);margin-top:4px}
+
+/* board */
+.rank{display:flex;align-items:center;gap:12px;padding:12px 16px}
+.rank .n{width:16px;font-size:11px;color:var(--muted);font-weight:600}
+.rank .nm{flex:1;font-weight:600;font-size:12px}
+.rank .v{font-weight:600}
+.rank .bg{height:4px;border-radius:9px;background:var(--chip);margin-top:6px;overflow:hidden}
+.rank .bg i{display:block;height:100%;background:var(--hi);box-shadow:inset 0 0 0 1px #dfe46a}
+
+/* chat */
+.chat{display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow:auto;padding-right:2px}
+.msg{max-width:84%;padding:8px 12px;border-radius:14px;background:var(--chip);font-size:12px}
+.msg .sub{font-size:9px;display:block;margin-bottom:2px}
+.msg.me{align-self:flex-end;background:var(--hi);color:#0a0a0a}
+.msg.me .sub{color:#6b6b3a}
+
+/* auth */
+.auth{max-width:360px;margin:12vh auto;padding:0 20px}
+.auth h1{font-size:26px;font-weight:600;letter-spacing:-.02em}
+.auth p{color:var(--muted);margin:6px 0 20px}
+.auth .field{margin-bottom:10px}
+.auth .btn{width:100%}
+.err{color:#c0392b;font-size:11px;margin:8px 0;min-height:14px}
+.link{font-size:11px;color:var(--muted);text-decoration:underline;margin-top:14px;display:block;text-align:center}
+.rules li{margin:0 0 10px 18px;font-size:12px}
+.setup{max-width:460px;margin:12vh auto;padding:0 20px}
+.setup code{background:var(--chip);padding:2px 6px;border-radius:6px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:12px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="setup" class="setup hidden">
+  <h1 style="font-size:22px">Connect Supabase</h1>
+  <p class="sub" style="margin:8px 0">Open <code>config.js</code> and paste your project URL and anon key, then reload.</p>
+</div>
+
+<div id="authView" class="auth hidden">
+  <div class="logo" style="margin-bottom:28px">Pact Party <i style="display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--hi);box-shadow:0 0 0 1px #d4d96a"></i></div>
+  <h1 id="authTitle">Join the party</h1>
+  <p id="authSub">Create an account to log sets and sign the pact.</p>
+  <div class="field" id="nameField"><input id="aName" placeholder="Your name" autocomplete="name"></div>
+  <div class="field"><input id="aEmail" type="email" placeholder="Email" autocomplete="email"></div>
+  <div class="field"><input id="aPass" type="password" placeholder="Password (6+ characters)" autocomplete="current-password"></div>
+  <div class="err" id="authErr" role="alert"></div>
+  <button class="btn" id="authBtn">Create account</button>
+  <button class="link" id="authToggle">I already have an account</button>
+</div>
+
+<div id="app" class="hidden">
+  <header><div class="nav">
+    <div class="logo">Pact Party <i></i></div>
+    <nav id="nav">
+      <a href="#home" data-v="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
+      <a href="#board" data-v="board"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg><span>Board</span></a>
+      <a href="#chat" data-v="chat"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg><span>Chat</span></a>
+      <a href="#you" data-v="you"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>You</span></a>
+      <a href="#rules" data-v="rules"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg><span>Rules</span></a>
+      <button id="signOut" aria-label="Sign out"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>
+      <button id="theme" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg></button>
+    </nav>
+  </div></header>
+  <main id="main"></main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+const CFG = window.PACT_CONFIG || {};
+const GOAL = { title: CFG.goalTitle || 'Pushup Challenge (Holidays)', target: CFG.goalTarget || 20000, end: CFG.goalEnd || '2027-02-01' };
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n).toLocaleString('en-US');
+const initials = n => n.split(/\s+/).map(w => w[0]).join('').slice(0,2).toUpperCase();
+const dshort = d => new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase();
+function ago(d){const s=(Date.now()-new Date(d))/1000;if(s<60)return'just now';if(s<3600)return Math.floor(s/60)+' minutes ago';if(s<86400)return Math.floor(s/3600)+' hours ago';return Math.floor(s/86400)+' days ago';}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
+
+if(!CFG.supabaseUrl || CFG.supabaseUrl.includes('YOUR')){ $('#setup').classList.remove('hidden'); throw new Error('Supabase not configured'); }
+const sb = supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey);
+
+let me=null, S={profiles:[],sets:[],reactions:[],comments:[],messages:[]}, openComments=new Set(), picked=null;
+
+/* theme */
+const root=document.documentElement;
+const saved=localStorage.getItem('pp-theme'); if(saved) root.dataset.theme=saved;
+$('#theme').onclick=()=>{const dark=getComputedStyle(root).getPropertyValue('--bg').trim()==='#0c0c0c';const n=dark?'light':'dark';root.dataset.theme=n;try{localStorage.setItem('pp-theme',n)}catch(e){}};
+
+/* auth */
+let signup=true;
+function authMode(){ $('#authTitle').textContent=signup?'Join the party':'Welcome back'; $('#authSub').textContent=signup?'Create an account to log sets and sign the pact.':'Log in to keep your streak going.'; $('#nameField').classList.toggle('hidden',!signup); $('#authBtn').textContent=signup?'Create account':'Log in'; $('#authToggle').textContent=signup?'I already have an account':'Create a new account'; $('#authErr').textContent=''; }
+$('#authToggle').onclick=()=>{signup=!signup;authMode()};
+$('#authBtn').onclick=async()=>{
+  const email=$('#aEmail').value.trim(), password=$('#aPass').value, name=$('#aName').value.trim();
+  const err=$('#authErr'); err.textContent='';
+  if(signup && !name){err.textContent='Add your name so the crew knows who you are.';return;}
+  $('#authBtn').disabled=true;
+  const {data,error}= signup ? await sb.auth.signUp({email,password,options:{data:{name}}}) : await sb.auth.signInWithPassword({email,password});
+  $('#authBtn').disabled=false;
+  if(error){err.textContent=error.message;return;}
+  if(signup && !data.session){err.textContent='Check your email to confirm your account, then log in.';signup=false;authMode();}
+};
+$('#signOut').onclick=()=>sb.auth.signOut();
+sb.auth.onAuthStateChange((_e,session)=>{ session?boot(session.user):showAuth(); });
+function showAuth(){me=null;$('#app').classList.add('hidden');$('#authView').classList.remove('hidden');authMode();}
+
+async function boot(user){
+  $('#authView').classList.add('hidden');$('#app').classList.remove('hidden');
+  let {data:p}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
+  if(!p){const name=user.user_metadata?.name||user.email.split('@')[0];const r=await sb.from('profiles').insert({id:user.id,name}).select().single();p=r.data;}
+  me=p; await load(); route();
+  sb.channel('pp').on('postgres_changes',{event:'*',schema:'public'},()=>load().then(render)).subscribe();
+}
+
+async function load(){
+  const [p,s,r,c,m]=await Promise.all([
+    sb.from('profiles').select('*'),
+    sb.from('sets').select('*').order('created_at',{ascending:false}).limit(2000),
+    sb.from('reactions').select('*'),
+    sb.from('comments').select('*').order('created_at'),
+    sb.from('messages').select('*').order('created_at').limit(200)]);
+  S={profiles:p.data||[],sets:s.data||[],reactions:r.data||[],comments:c.data||[],messages:m.data||[]};
+  me=S.profiles.find(x=>x.id===me.id)||me;
+}
+const pname=id=>(S.profiles.find(p=>p.id===id)||{name:'Someone'}).name;
+
+/* routing */
+const VIEWS=['home','board','chat','you','rules'];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home';window.__v=v;document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));render();}
+addEventListener('hashchange',()=>{if(me)route()});
+
+/* stats */
+const startOfDay=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x};
+function weekStart(off=0){const d=startOfDay(new Date());const dow=(d.getDay()+6)%7;d.setDate(d.getDate()-dow+off*7);return d;}
+function calc(){
+  const total=S.sets.reduce((a,s)=>a+s.reps,0);
+  const t0=startOfDay(new Date());
+  const today=S.sets.filter(s=>new Date(s.created_at)>=t0);
+  const ws=weekStart(0), lw=weekStart(-1);
+  const week=S.sets.filter(s=>new Date(s.created_at)>=ws);
+  const last=S.sets.filter(s=>{const d=new Date(s.created_at);return d>=lw&&d<ws});
+  const days=Array(7).fill(0); week.forEach(s=>{days[(new Date(s.created_at).getDay()+6)%7]+=s.reps});
+  const by={}; week.forEach(s=>by[s.user_id]=(by[s.user_id]||0)+s.reps);
+  const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0];
+  return {total,todayReps:today.reduce((a,s)=>a+s.reps,0),todaySets:today.length,crew:S.profiles.filter(p=>p.signed_at).length||S.profiles.length,
+    weekReps:week.reduce((a,s)=>a+s.reps,0),lastReps:last.reduce((a,s)=>a+s.reps,0),days,weekSets:week.length,active:days.filter(Boolean).length,top,ws};
+}
+function daysLeft(){return Math.max(0,Math.ceil((new Date(GOAL.end)-new Date())/86400000));}
+
+/* views */
+function render(){ if(!me)return; const v=window.__v||'home'; const m=$('#main'); const keep=document.activeElement&&document.activeElement.id; const val=keep?document.activeElement.value:''; m.innerHTML=`<section class="view">${({home,board,chat,you,rules})[v]()}</section>`; bind(v); if(keep){const el=document.getElementById(keep);if(el){el.value=val;el.focus();}} }
+
+function home(){
+  const c=calc(), pct=Math.min(100,c.total/GOAL.target*100), left=Math.max(0,GOAL.target-c.total);
+  const diff=c.weekReps-c.lastReps, mx=Math.max(...c.days,1);
+  const signed=S.profiles.filter(p=>p.signed_at).sort((a,b)=>new Date(a.signed_at)-new Date(b.signed_at));
+  const endTxt=new Date(GOAL.end).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  return `
+  <div class="hero">
+    <div class="row"><span class="tiny">The group goal</span>
+      <span class="row" style="gap:12px"><svg class="edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span class="badge">${daysLeft()} days left</span></span></div>
+    <h1>${esc(GOAL.title)}</h1>
+    <div class="big">${fmt(c.total)}<small>/ ${fmt(GOAL.target)}</small></div>
+    <div class="sub">push-ups logged together</div>
+    <div class="bar"><b style="width:${pct}%"></b></div>
+    <div class="meta"><span>${pct.toFixed(1)}% of the way there</span><span>${fmt(left)} to go</span></div>
+    <div class="stats"><div><b>${fmt(c.todayReps)}</b><span class="tiny">Today</span></div><div><b>${c.todaySets}</b><span class="tiny">Sets today</span></div><div><b>${c.crew}</b><span class="tiny">Crew</span></div></div>
+    <div class="foot">Ends ${endTxt} — every set counts, no matter how small.</div>
+  </div>
+
+  <div class="card">
+    <div class="row"><h3 style="font-size:13px">Log a set</h3><span class="tiny">One set at a time</span></div>
+    <p class="sub" style="margin-top:8px">Just finished 15? Log 15 — not your whole day's total.</p>
+    <div class="chips">${[5,10,15,20,25,30].map(n=>`<button class="chip ${picked===n?'on':''}" data-pick="${n}">${n}</button>`).join('')}</div>
+    <div class="logrow"><label class="field num"><input id="reps" type="number" inputmode="numeric" min="1" max="1000" placeholder="15" value="${picked||''}"><span class="unit">REPS</span></label><button class="btn" id="logBtn">Log set →</button></div>
+    <label class="field note"><input id="note" maxlength="140" placeholder="Add a note (optional) — 6am, felt strong"></label>
+  </div>
+
+  <div class="card">
+    <div class="row"><h3>Sign the pact</h3><span class="tiny">${signed.length} signed</span></div>
+    ${me.signed_at?`<div class="me-sign"><div class="sig">${esc(me.name)}</div><div class="sub">You're in — signed ${new Date(me.signed_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</div></div>`
+    :`<div class="me-sign"><div class="sub" style="color:var(--ink);font-size:11px">I'm in. I'll log every set honestly until the goal is hit.</div><div class="pactform"><button class="btn sm" id="signBtn">Sign as ${esc(me.name)}</button></div></div>`}
+    <div class="sigs">${signed.filter(p=>p.id!==me.id||!me.signed_at?true:true).map(p=>`<div><div class="sig">${esc(p.name)}</div><span class="tiny">${dshort(p.signed_at)}</span></div>`).join('')}</div>
+  </div>
+
+  <div class="card">
+    <div class="row"><h3>This week</h3><span class="tiny">${c.ws.getDate()} ${c.ws.toLocaleString('en-GB',{month:'short'})} – ${new Date(+c.ws+6*864e5).getDate()} ${new Date(+c.ws+6*864e5).toLocaleString('en-GB',{month:'short'})}</span></div>
+    <div class="row" style="margin-top:10px"><div class="wk">${fmt(c.weekReps)}<small>push-ups</small></div><span class="pill">${diff<0?'⇲ ':'⇱ '}${diff>0?'+':'−'}${fmt(Math.abs(diff))} vs last week</span></div>
+    <div class="days">${c.days.map(d=>`<div class="day ${d?'':'zero'}"><i style="height:${d?Math.max(30,d/mx*100):0}%"></i></div>`).join('')}</div>
+    <div class="dl">${'MTWTFSS'.split('').map(x=>`<span>${x}</span>`).join('')}</div>
+    <div class="wkstats"><div><span class="tiny">Sets</span><b>${c.weekSets}</b></div><div><span class="tiny">Active days</span><b>${c.active}/7</b></div><div><span class="tiny">Top this week</span><b>${c.top?esc(pname(c.top[0])):'—'}</b>${c.top?`<div class="sub">${fmt(c.top[1])} push-ups</div>`:''}</div></div>
+  </div>
+
+  <div class="feedhead"><h2>The feed</h2><span class="tiny">Newest first</span></div>
+  ${S.sets.length?S.sets.slice(0,50).map(feedItem).join(''):`<div class="card sub">No sets yet. Log the first one and get the pact moving.</div>`}`;
+}
+function feedItem(s){
+  const likes=S.reactions.filter(r=>r.set_id===s.id), liked=likes.some(r=>r.user_id===me.id);
+  const cm=S.comments.filter(c=>c.set_id===s.id), open=openComments.has(s.id);
+  const name=pname(s.user_id);
+  return `<div class="card item"><div class="av">${initials(name)}</div><div class="who">
+    <div class="top"><span><b>${esc(name)}</b> <span class="sub">did a set of</span> <span class="reps">${s.reps}</span></span><span class="sub">${ago(s.created_at)}</span></div>
+    ${s.note?`<div class="nt">${esc(s.note)}</div>`:''}
+    <div class="act"><button class="${liked?'liked':''}" data-like="${s.id}"><svg viewBox="0 0 24 24"><path d="M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 0 0-7.1 7.1L12 21.5l8.8-8.8a5 5 0 0 0 0-7.1z"/></svg>${likes.length||''}${!likes.length?'0':''}</button>
+    <button data-cm="${s.id}"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg>${cm.length?cm.length+' ':''}Comment</button></div>
+    ${open?`<div class="cmts">${cm.map(c=>`<div class="c"><b>${esc(pname(c.user_id))}</b> ${esc(c.body)}</div>`).join('')}</div><div class="cform"><input data-ci="${s.id}" maxlength="280" placeholder="Write a comment"><button class="btn sm" data-cs="${s.id}">Post</button></div>`:''}
+  </div></div>`;
+}
+function board(){
+  const by={}; S.sets.forEach(s=>by[s.user_id]=(by[s.user_id]||0)+s.reps);
+  const rows=S.profiles.map(p=>({p,v:by[p.id]||0})).sort((a,b)=>b.v-a.v); const mx=Math.max(...rows.map(r=>r.v),1);
+  return `<div class="feedhead"><h2>Leaderboard</h2><span class="tiny">All time</span></div>`+rows.map((r,i)=>`<div class="card rank"><span class="n">${i+1}</span><div style="flex:1"><div class="row"><span class="nm">${esc(r.p.name)}</span><span class="v">${fmt(r.v)}</span></div><div class="bg"><i style="width:${r.v/mx*100}%"></i></div></div></div>`).join('');
+}
+function chat(){
+  return `<div class="feedhead"><h2>Group chat</h2></div><div class="card"><div class="chat" id="chatbox">${S.messages.length?S.messages.map(m=>`<div class="msg ${m.user_id===me.id?'me':''}"><span class="sub">${esc(pname(m.user_id))} · ${ago(m.created_at)}</span>${esc(m.body)}</div>`).join(''):'<span class="sub">Quiet in here. Say something to the crew.</span>'}</div>
+  <div class="cform" style="margin-top:12px"><input id="chatIn" maxlength="500" placeholder="Message the crew"><button class="btn sm" id="chatSend">Send</button></div></div>`;
+}
+function you(){
+  const mine=S.sets.filter(s=>s.user_id===me.id), tot=mine.reduce((a,s)=>a+s.reps,0), best=Math.max(0,...mine.map(s=>s.reps));
+  const dayset=new Set(mine.map(s=>startOfDay(s.created_at).getTime())); let streak=0, d=startOfDay(new Date()); if(!dayset.has(+d))d.setDate(d.getDate()-1); while(dayset.has(+d)){streak++;d.setDate(d.getDate()-1);}
+  return `<div class="feedhead"><h2>${esc(me.name)}</h2></div>
+  <div class="card"><div class="wkstats" style="border:0;margin:0;padding:0"><div><span class="tiny">Total</span><b style="font-size:20px">${fmt(tot)}</b></div><div><span class="tiny">Sets</span><b style="font-size:20px">${mine.length}</b></div><div><span class="tiny">Best set</span><b style="font-size:20px">${best}</b></div></div>
+  <div class="wkstats"><div><span class="tiny">Day streak</span><b>${streak}</b></div><div><span class="tiny">Pact</span><b>${me.signed_at?'Signed':'Not signed'}</b></div></div></div>
+  <div class="feedhead"><h2>Your sets</h2></div>
+  ${mine.slice(0,20).map(s=>`<div class="card row" style="padding:12px 16px"><span><b>${s.reps}</b> <span class="sub">${s.note?esc(s.note)+' · ':''}${ago(s.created_at)}</span></span><button class="sub" data-del="${s.id}" aria-label="Delete set">Delete</button></div>`).join('')||'<div class="card sub">Nothing logged yet.</div>'}`;
+}
+function rules(){
+  return `<div class="feedhead"><h2>Rules</h2></div><div class="card"><ol class="rules" style="padding:0">
+  <li>Log one set at a time, right after you finish it.</li>
+  <li>Full range of motion. Chest to a fist's height from the floor counts.</li>
+  <li>Every set counts, no matter how small.</li>
+  <li>Log honestly. The goal is the group's, not the leaderboard's.</li>
+  <li>Cheer each other on. Like and comment on the feed.</li></ol></div>`;
+}
+
+/* events */
+function bind(v){
+  const q=(s,fn)=>document.querySelectorAll(s).forEach(fn);
+  q('[data-pick]',b=>b.onclick=()=>{picked=+b.dataset.pick;render();});
+  const lb=$('#logBtn'); if(lb) lb.onclick=async()=>{
+    const reps=parseInt($('#reps').value,10); if(!reps||reps<1||reps>1000){toast('Enter reps between 1 and 1000');return;}
+    lb.disabled=true; const {error}=await sb.from('sets').insert({user_id:me.id,reps,note:$('#note').value.trim()||null});
+    if(error){toast(error.message);lb.disabled=false;return;} picked=null; toast(`Logged ${reps}. Nice.`); await load(); render();};
+  const sg=$('#signBtn'); if(sg) sg.onclick=async()=>{await sb.from('profiles').update({signed_at:new Date().toISOString()}).eq('id',me.id); toast('Pact signed'); await load(); render();};
+  q('[data-like]',b=>b.onclick=async()=>{const id=+b.dataset.like; const has=S.reactions.some(r=>r.set_id===id&&r.user_id===me.id);
+    if(has) await sb.from('reactions').delete().match({set_id:id,user_id:me.id}); else await sb.from('reactions').insert({set_id:id,user_id:me.id}); await load(); render();});
+  q('[data-cm]',b=>b.onclick=()=>{const id=+b.dataset.cm; openComments.has(id)?openComments.delete(id):openComments.add(id); render();});
+  q('[data-cs]',b=>b.onclick=async()=>{const id=+b.dataset.cs; const inp=document.querySelector(`[data-ci="${id}"]`); const body=inp.value.trim(); if(!body)return;
+    await sb.from('comments').insert({set_id:id,user_id:me.id,body}); await load(); render();});
+  q('[data-ci]',i=>i.onkeydown=e=>{if(e.key==='Enter')document.querySelector(`[data-cs="${i.dataset.ci}"]`).click()});
+  q('[data-del]',b=>b.onclick=async()=>{if(!confirm('Delete this set?'))return; await sb.from('sets').delete().eq('id',+b.dataset.del); await load(); render();});
+  const cs=$('#chatSend'); if(cs){const send=async()=>{const body=$('#chatIn').value.trim(); if(!body)return; $('#chatIn').value=''; await sb.from('messages').insert({user_id:me.id,body}); await load(); render();};
+    cs.onclick=send; $('#chatIn').onkeydown=e=>{if(e.key==='Enter')send()}; const box=$('#chatbox'); box.scrollTop=box.scrollHeight;}
+  const r=$('#reps'); if(r) r.oninput=()=>{picked=null;};
+}
+</script>
+</body>
+</html>
