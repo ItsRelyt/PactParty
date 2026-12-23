@@ -275,6 +275,7 @@ h3{font-size:13px;font-weight:600}
 .bub{max-width:min(84%,460px);padding:10px 15px;border-radius:20px;background:var(--chip);font-size:13.5px;overflow-wrap:anywhere;white-space:pre-wrap}
 .msgw.me .bub{background:var(--ink);color:var(--bg)}
 .msgw .tm{font-size:9.5px;color:var(--muted);margin:4px 6px 0}
+.msgw .tm button{font-size:9.5px;color:var(--muted)}.msgw .tm button:hover{color:#c0392b}
 .dsep{align-self:center;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:14px 0 4px}
 .chatbar{display:flex;gap:10px;padding:12px;border-top:1px solid var(--line)}
 .chatbar .field{flex:1;border-radius:99px;padding:0 18px}
@@ -468,7 +469,7 @@ dialog{width:min(92vw,460px)}
     <div class="f two"><div><label class="lbl" for="nTarget">Group target</label><div class="field"><input id="nTarget" type="number" min="1" step="any" inputmode="decimal"></div></div><div><label class="lbl" for="nEnd">End date</label><div class="field"><input id="nEnd" type="date"></div></div></div>
     <div class="f"><label class="lbl" for="nRules">Rules (optional)</label><div class="field area"><textarea id="nRules" rows="3" maxlength="1000" placeholder="e.g. Full range of motion only. Log right after each set."></textarea></div></div>
     <div class="f hidden" id="pubF"><label class="switch"><input type="checkbox" id="nPublic"> <span>Make it a <b>public</b> pact — anyone signed in can find and join it (admin only)</span></label></div>
-    <p class="sub">Private pacts get an invite link and code you can share.</p>
+    <p class="sub" id="privNote">Your pact will be <b>private</b>: only people you invite with its link or code can join. Public pacts are created by the admin.</p>
   </div>
   <div class="acts"><button class="btn sm ghost" id="nCancel">Cancel</button><button class="btn sm" id="nCreate">Create pact</button></div>
 </dialog>
@@ -520,7 +521,7 @@ const ushort=p=>act(p).short||String(p.unit).slice(0,6).toUpperCase();
 const phrase=(p,n)=>isSetType(p)?`<span class="sub">did a set of</span> <span class="reps">${fmt(n)}</span>`:`<span class="sub">${act(p).verb}</span> <span class="reps">${fmt(n)}</span> <span class="sub">${esc(p.unit)}</span>`;
 
 /* ---------- state ---------- */
-let me=null, authUser=null, isAdmin=false, S={profiles:[],pacts:[],members:[],sets:[],reactions:[],comments:[],messages:[]};
+let me=null, authUser=null, isAdmin=false, S={profiles:[],pacts:[],members:[],sets:[],reactions:[],comments:[],messages:[],bans:[]};
 let curId=null, P=null, PS=[], PM=[], PMSG=[];
 let openComments=new Set(), boardWin='today', draft=null, pendingKind=null, viewUser=null, viewPact=null, feedFilter='all', feedLimit=0;
 
@@ -580,7 +581,7 @@ async function boot(user){
   sb.channel('pp').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(boot.t);boot.t=setTimeout(()=>load().then(render),250)}).subscribe();
 }
 async function load(){
-  const [p,pa,pm,s,r,c,m,ad]=await Promise.all([
+  const [p,pa,pm,s,r,c,m,ad,bn]=await Promise.all([
     sb.from('profiles').select('*'),
     sb.from('pacts').select('*').order('created_at'),
     sb.from('pact_members').select('*'),
@@ -588,9 +589,10 @@ async function load(){
     sb.from('reactions').select('*'),
     sb.from('comments').select('*').order('created_at'),
     sb.from('messages').select('*').order('created_at',{ascending:false}).limit(600),
-    sb.from('admins').select('user_id').eq('user_id',me.id).maybeSingle()]);
+    sb.from('admins').select('user_id').eq('user_id',me.id).maybeSingle(),
+    sb.from('pact_bans').select('*')]);
   if(p.error||pa.error||s.error) toast('Could not load data — check your connection');
-  S={profiles:p.data||[],pacts:(pa.data||[]).map(x=>({...x,target:+x.target})),members:pm.data||[],sets:(s.data||[]).map(x=>({...x,reps:+x.reps})),reactions:r.data||[],comments:c.data||[],messages:(m.data||[]).reverse()};
+  S={profiles:p.data||[],pacts:(pa.data||[]).map(x=>({...x,target:+x.target})),members:pm.data||[],sets:(s.data||[]).map(x=>({...x,reps:+x.reps})),reactions:r.data||[],comments:c.data||[],messages:(m.data||[]).reverse(),bans:bn.data||[]};
   isAdmin=!!ad.data;
   me=S.profiles.find(x=>x.id===me.id)||me; setCtx();
 }
@@ -632,12 +634,14 @@ function userStats(id,pid=P?.id){
   const ds=new Set(mine.map(s=>startOfDay(s.created_at).getTime())); let streak=0,d=startOfDay(new Date()); if(!ds.has(+d))d.setDate(d.getDate()-1); while(ds.has(+d)){streak++;d.setDate(d.getDate()-1);}
   return {mine,tot:sum(mine),count:mine.length,best:Math.max(0,...mine.map(s=>s.reps)),streak,todayReps:sum(today),todaySets:today.length};
 }
+const hasEnded=(p=P)=>!!p&&new Date(p.ends_on+'T23:59:59')<new Date();
+const leftTxt=(p=P)=>hasEnded(p)?'Ended':`${daysLeft(p)} days left`;
 function daysLeft(p=P){return p?Math.max(0,Math.ceil((new Date(p.ends_on+'T23:59:59')-new Date())/86400000)):0;}
 
 /* ---------- shell updates ---------- */
 function updateSide(){
   if(P){const G=goal(), tot=sum(PS), pct=Math.min(100,tot/G.target*100);
-    $('#goalMini').innerHTML=`<div class="tiny">${esc(P.name)}</div><div style="margin-top:6px"><b>${fmt(tot)}</b><small>/ ${fmt(G.target)} ${esc(P.unit)}</small></div><div class="pbar"><b style="width:${pct}%"></b></div><div class="sub">${daysLeft()} days left · ${pct.toFixed(1)}%</div>`;
+    $('#goalMini').innerHTML=`<div class="tiny">${esc(P.name)}</div><div style="margin-top:6px"><b>${fmt(tot)}</b><small>/ ${fmt(G.target)} ${esc(P.unit)}</small></div><div class="pbar"><b style="width:${pct}%"></b></div><div class="sub">${leftTxt()} · ${pct.toFixed(1)}%</div>`;
   } else $('#goalMini').innerHTML=`<div class="tiny">No pact yet</div><div class="sub" style="margin-top:8px">Join or create one →</div>`;
   $('#goalMini').href=P?'#home':'#pacts';
   $('#userChip').innerHTML=`${avatar(me.id,'md')}<div><b>${esc(me.name)}</b><span>${isAdmin?'Admin · profile':'View profile'}</span></div>`;
@@ -684,7 +688,7 @@ function greeting(){const h=new Date().getHours();return h<5?'Late night':h<12?'
 function home(){
   if(!P) return noPact();
   const c=calc(), G=goal(), A=act(P), pct=Math.min(100,c.total/G.target*100), left=Math.max(0,G.target-c.total), dl=daysLeft();
-  const need=left?left/Math.max(1,dl):0;
+  const need=left?left/Math.max(1,dl):0, ended=hasEnded();
   const diff=c.weekReps-c.lastReps, mx=Math.max(...c.days,1), todayIdx=(new Date().getDay()+6)%7;
   const signed=PM.filter(m=>m.signed_at).sort((a,b)=>new Date(a.signed_at)-new Date(b.signed_at)), meM=PM.find(m=>m.user_id===me.id);
   const endTxt=new Date(G.end+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
@@ -696,20 +700,20 @@ function home(){
   return `${pswitch()}
   <div class="hello"><div class="eyebrow">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</div><h1>${greeting()}, ${first}</h1><p>${hello}</p></div>
   <div class="hero">
-    <div class="hhead row"><span class="tiny">The group goal</span><span class="row" style="gap:10px">${canManage(P)?`<button class="editbtn" id="editGoal" aria-label="Edit pact">${ICON.edit}</button>`:''}<span class="badge">${dl} days left</span></span></div>
+    <div class="hhead row"><span class="tiny">The group goal</span><span class="row" style="gap:10px">${canManage(P)?`<button class="editbtn" id="editGoal" aria-label="Edit pact">${ICON.edit}</button>`:''}<span class="badge">${leftTxt()}</span></span></div>
     <div class="hl"><h2>${esc(G.title)}</h2>
       <div class="big">${fmt(c.total)}<small>/ ${fmt(G.target)}</small></div>
       <div class="sub">${u} logged together</div>
       <div class="pbar"><b style="width:${pct}%"></b></div>
       <div class="meta"><span>${pct.toFixed(1)}% of the way there</span><span>${fmt(left)} to go</span></div></div>
-    <div class="hr"><div class="stats"><div><b>${fmt(c.todayReps)}</b><span class="tiny">Today</span></div><div><b>${c.todaySets}</b><span class="tiny">${sets?'Sets':'Logs'} today</span></div><div><b>${c.crew}</b><span class="tiny">Crew</span></div><div><b>${left?fmt(Math.ceil(need*10)/10):'Done'}</b><span class="tiny">Needed / day</span></div></div>
+    <div class="hr"><div class="stats"><div><b>${fmt(c.todayReps)}</b><span class="tiny">Today</span></div><div><b>${c.todaySets}</b><span class="tiny">${sets?'Sets':'Logs'} today</span></div><div><b>${c.crew}</b><span class="tiny">Crew</span></div><div><b>${!left?'Done':ended?'—':fmt(sets?Math.ceil(need):Math.ceil(need*10)/10)}</b><span class="tiny">Needed / day</span></div></div>
     <div class="foot">Ends ${endTxt} — every ${sets?'set':'entry'} counts, no matter how small.</div></div>
   </div>
   <div class="hgrid">
    <div class="stack">
     <div class="card">
       <div class="row"><h3>${sets?'Log a set':`Log ${u}`}</h3><span class="tiny">${sets?'One set at a time':'One entry at a time'}</span></div>
-      <p class="sub" style="margin-top:8px">Just finished ${fmt(ex)}${sets?'':' '+u}? Log ${fmt(ex)} — not your whole day's total.</p>
+      ${ended?`<p class="sub" style="margin-top:8px;color:#c0392b">This pact has ended. The owner can extend the end date from Manage.</p>`:''}<p class="sub" style="margin-top:8px">Just finished ${fmt(ex)}${sets?'':' '+u}? Log ${fmt(ex)} — not your whole day's total.</p>
       <div class="chips">${A.chips.map(n=>`<button class="chip" data-pick="${n}">${fmt(n)}</button>`).join('')}</div>
       <div class="logrow"><label class="field num"><input id="reps" type="number" inputmode="decimal" step="${A.step}" min="0" placeholder="${fmt(ex)}"><span class="unit">${esc(ushort(P))}</span></label><button class="btn" id="logBtn">Log →</button></div>
       <label class="field note"><input id="note" maxlength="140" placeholder="Add a note (optional) — 6am, felt strong"></label>
@@ -791,7 +795,7 @@ function chat(){
   PMSG.forEach((m,i)=>{
     const dk=dayKey(m.created_at); if(dk!==last){last=dk;const d=new Date(m.created_at);html+=`<div class="dsep">${dk===dayKey(new Date())?'Today':d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</div>`}
     const mine=m.user_id===me.id, prev=PMSG[i-1], showName=!mine&&(!prev||prev.user_id!==m.user_id||dayKey(prev.created_at)!==dk);
-    html+=`<div class="msgw ${mine?'me':''}">${showName?`<div class="who">${esc(pname(m.user_id))}</div>`:''}<div class="bub">${esc(m.body)}</div><div class="tm">${tm(m.created_at)}</div></div>`;
+    html+=`<div class="msgw ${mine?'me':''}">${showName?`<div class="who">${esc(pname(m.user_id))}</div>`:''}<div class="bub">${esc(m.body)}</div><div class="tm">${tm(m.created_at)}${mine||canManage(P)?` · <button data-delmsg="${m.id}" aria-label="Delete message">Delete</button>`:''}</div></div>`;
   });
   const t0=startOfDay(new Date()); const today={}; PS.forEach(s=>{if(new Date(s.created_at)>=t0)today[s.user_id]=(today[s.user_id]||0)+s.reps});
   const crew=PM.map(m=>prof(m.user_id)).filter(Boolean).sort((a,b)=>(today[b.id]||0)-(today[a.id]||0)||a.name.localeCompare(b.name));
@@ -808,7 +812,7 @@ function pactCard(p){
   const total=joined?sum(S.sets.filter(s=>s.pact_id===p.id)):0, pct=Math.min(100,total/p.target*100), A=act(p);
   return `<div class="card pcard2"><div style="min-width:0"><h3>${esc(p.name)}</h3><div class="meta2" style="margin-top:7px"><span class="tag">${A.label==='Custom'?esc(p.unit):A.label}</span><span class="tag ${p.is_public?'pub':''}">${p.is_public?'Public':'Private'}</span>${p.id===curId?'<span class="tag dark">Selected</span>':''}${isOwnerOf(p.id)?'<span class="tag">Owner</span>':''}</div></div>
   ${joined?`<div><div class="pbar"><b style="width:${pct}%"></b></div><div class="sub" style="margin-top:6px">${fmt(total)} / ${fmt(p.target)} ${esc(p.unit)}</div></div>`:`<div class="sub">${fmt(p.target)} ${esc(p.unit)} target</div>`}
-  <div class="sub">${n} ${n===1?'member':'members'} · ${daysLeft(p)} days left</div>
+  <div class="sub">${n} ${n===1?'member':'members'} · ${leftTxt(p)}</div>
   <div class="btnrow">${joined?`<button class="btn sm" data-open="${p.id}">Open</button><a class="btn sm ghost" href="#pact/${p.id}">Manage</a>`:`<button class="btn sm" data-joinp="${p.id}">Join</button><a class="btn sm ghost" href="#pact/${p.id}">Details</a>`}</div></div>`;
 }
 function pactsView(){
@@ -831,7 +835,7 @@ function pactPage(){
   mem.sort((a,b)=>(b.role==='owner')-(a.role==='owner')||(tot[b.user_id]||0)-(tot[a.user_id]||0));
   const total=sum(S.sets.filter(s=>s.pact_id===p.id)), pct=Math.min(100,total/p.target*100), me_=mem.find(m=>m.user_id===me.id);
   return `<a class="sub" href="#pacts" style="text-decoration:none">← Back to pacts</a>
-  <div class="card"><div class="row" style="align-items:flex-start;flex-wrap:wrap"><div style="min-width:0"><div class="meta2"><span class="tag">${A.label==='Custom'?u:A.label}</span><span class="tag ${p.is_public?'pub':''}">${p.is_public?'Public':'Private'}</span></div><h2 style="font-size:clamp(22px,6vw,28px);letter-spacing:-.02em;margin-top:10px">${esc(p.name)}</h2><p class="sub" style="margin-top:4px">${fmt(p.target)} ${u} · ends ${new Date(p.ends_on+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} · ${daysLeft(p)} days left</p></div>
+  <div class="card"><div class="row" style="align-items:flex-start;flex-wrap:wrap"><div style="min-width:0"><div class="meta2"><span class="tag">${A.label==='Custom'?u:A.label}</span><span class="tag ${p.is_public?'pub':''}">${p.is_public?'Public':'Private'}</span></div><h2 style="font-size:clamp(22px,6vw,28px);letter-spacing:-.02em;margin-top:10px">${esc(p.name)}</h2><p class="sub" style="margin-top:4px">${fmt(p.target)} ${u} · ends ${new Date(p.ends_on+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} · ${leftTxt(p)}</p></div>
   <div class="btnrow">${joined?`<button class="btn sm" data-open="${p.id}">Open</button>`:`<button class="btn sm" data-joinp="${p.id}">Join</button>`}${mgr?`<button class="btn sm ghost" data-editpact="${p.id}">${ICON.edit} Edit</button>`:''}</div></div>
   ${joined?`<div class="pbar" style="background:var(--chip);margin-top:16px"><b style="width:${pct}%;background:var(--ink)"></b></div><div class="sub" style="margin-top:6px">${fmt(total)} / ${fmt(p.target)} ${u} (${pct.toFixed(1)}%)</div>`:''}</div>
   ${joined?`<div class="card"><div class="eyebrow">Invite people</div><div class="code" style="margin:10px 0 4px">${esc(p.code)}</div><p class="sub">Share the code or the link — anyone who opens it can join${p.is_public?'':' this private pact'}.</p><div class="btnrow" style="margin-top:14px"><button class="btn sm" data-sharep="${p.id}">${ICON.link} Share link</button><button class="btn sm ghost" data-copylink="${p.id}">Copy link</button><button class="btn sm ghost" data-copycode="${p.id}">Copy code</button></div></div>`:''}
@@ -839,6 +843,7 @@ function pactPage(){
   <div class="card"><div class="row"><h3>Members</h3><span class="tiny">${mem.length}</span></div>
   ${mem.map(m=>`<div class="member">${avatar(m.user_id,'md')}<div class="mid"><b><a href="#u/${m.user_id}" style="text-decoration:none">${esc(pname(m.user_id))}</a> ${m.role==='owner'?'<span class="tag pub">Owner</span>':''}${m.user_id===me.id?' <span class="sub">(you)</span>':''}</b><span class="sub">${joined?`${fmt(tot[m.user_id]||0)} ${u} · `:''}joined ${new Date(m.joined_at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span></div>
   ${mgr&&m.role!=='owner'?`<div class="macts"><button data-own="${m.user_id}" data-pid="${p.id}">Make owner</button><button class="rm" data-rmm="${m.user_id}" data-pid="${p.id}">Remove</button></div>`:''}</div>`).join('')}</div>
+  ${mgr&&S.bans.some(b=>b.pact_id===p.id)?`<div class="card"><div class="row"><h3>Removed members</h3><span class="tiny">${S.bans.filter(b=>b.pact_id===p.id).length}</span></div><p class="sub" style="margin:6px 0 4px">They can't rejoin unless you allow them back.</p>${S.bans.filter(b=>b.pact_id===p.id).map(b=>`<div class="member">${avatar(b.user_id,'md')}<div class="mid"><b>${esc(pname(b.user_id))}</b><span class="sub">removed ${ago(b.banned_at)}</span></div><div class="macts"><button data-unban="${b.user_id}" data-pid="${p.id}">Allow back</button></div></div>`).join('')}</div>`:''}
   ${(joined&&me_?.role==='member')||mgr?`<div class="card danger"><h3>Danger zone</h3><div class="btnrow" style="margin-top:12px">${joined&&me_?.role==='member'?`<button class="btn sm ghost" data-leave="${p.id}">Leave pact</button>`:''}${mgr?`<button class="btn sm red" data-delp="${p.id}">Delete pact</button>`:''}</div>${joined&&me_?.role==='owner'?'<p class="hint">You\'re the owner — make someone else owner before you can leave.</p>':''}</div>`:''}`;
 }
 
@@ -919,7 +924,7 @@ async function joinCode(raw){
   await load(); selectPact(data); toast('You joined the pact'); return true;
 }
 async function joinPublic(id){
-  const {error}=await sb.from('pact_members').insert({pact_id:id,user_id:me.id,role:'member'}); if(error)return toast(error.message);
+  const {error}=await sb.from('pact_members').insert({pact_id:id,user_id:me.id,role:'member'}); if(error)return toast(error.code==='42501'?'You were removed from this pact':error.message);
   await load(); selectPact(id); toast('You joined the pact'); render();
 }
 async function leavePact(id){
@@ -957,7 +962,7 @@ function applyPreset(){
 function openCreate(){
   newAct='pushups'; nameTouched=false; const d=new Date(); d.setDate(d.getDate()+30);
   $('#nEnd').value=d.toISOString().slice(0,10); $('#nRules').value=''; $('#nPublic').checked=false; $('#nUnit').value='';
-  $('#pubF').classList.toggle('hidden',!isAdmin); applyPreset(); $('#pactDlg').showModal();
+  $('#pubF').classList.toggle('hidden',!isAdmin); $('#privNote').classList.toggle('hidden',isAdmin); applyPreset(); $('#pactDlg').showModal();
 }
 $('#nName').oninput=()=>{nameTouched=true};
 $('#nCancel').onclick=()=>$('#pactDlg').close();
@@ -999,6 +1004,8 @@ function bind(){
   const r=$('#reps'); if(r){r.oninput=()=>document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.pick===r.value)); r.onkeydown=e=>{if(e.key==='Enter')$('#logBtn').click()}; $('#note').onkeydown=e=>{if(e.key==='Enter')$('#logBtn').click()};}
   const lb=$('#logBtn'); if(lb) lb.onclick=async()=>{
     const amt=Math.round(parseFloat($('#reps').value)*100)/100; if(!(amt>0)||amt>10000){toast('Enter an amount between 0 and 10,000');return;}
+    if(isSetType(P)&&!Number.isInteger(amt)){toast('Whole numbers only for this pact');return;}
+    if(hasEnded()){toast('This pact has ended — the owner can extend it');return;}
     lb.disabled=true; const {error}=await sb.from('sets').insert({user_id:me.id,pact_id:P.id,reps:amt,note:$('#note').value.trim()||null});
     if(error){toast(error.message);lb.disabled=false;return;} $('#reps').value='';$('#note').value=''; toast(`Logged ${fmt(amt)} ${P.unit}. Nice.`); await refresh();};
   const eg=$('#editGoal'); if(eg) eg.onclick=()=>openEdit(P.id);
@@ -1038,6 +1045,8 @@ function bind(){
   q('[data-delp]',b=>b.onclick=()=>deletePact(b.dataset.delp));
   q('[data-rmm]',b=>b.onclick=()=>removeMember(b.dataset.pid,b.dataset.rmm));
   q('[data-own]',b=>b.onclick=()=>makeOwner(b.dataset.pid,b.dataset.own));
+  q('[data-unban]',b=>b.onclick=async()=>{const {error}=await sb.from('pact_bans').delete().match({pact_id:b.dataset.pid,user_id:b.dataset.unban}); if(error)return toast(error.message); toast(`${pname(b.dataset.unban)} can rejoin now`); await refresh();});
+  q('[data-delmsg]',b=>b.onclick=async()=>{if(!confirm('Delete this message?'))return; const {error}=await sb.from('messages').delete().eq('id',+b.dataset.delmsg); if(error)toast(error.message); await refresh();});
 }
 </script>
 
