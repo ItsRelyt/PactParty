@@ -57,3 +57,33 @@ create policy "insert own messages" on messages for insert to authenticated with
 
 -- Realtime (optional but makes the feed live)
 alter publication supabase_realtime add table sets, reactions, comments, messages, profiles;
+
+-- ---- v2: profiles, photos, editable goal ----
+alter table profiles
+  add column if not exists bio text,
+  add column if not exists avatar_url text,
+  add column if not exists before_url text,
+  add column if not exists before_caption text,
+  add column if not exists after_url text,
+  add column if not exists after_caption text;
+
+create table if not exists settings (
+  id int primary key default 1 check (id = 1),
+  title text not null default 'Pushup Challenge (Holidays)',
+  target int not null default 20000 check (target > 0),
+  ends_on date not null default '2027-02-01'
+);
+insert into settings (id) values (1) on conflict do nothing;
+alter table settings enable row level security;
+create policy "read settings" on settings for select to authenticated using (true);
+create policy "update settings" on settings for update to authenticated using (true) with check (true);
+create policy "insert settings" on settings for insert to authenticated with check (id = 1);
+alter publication supabase_realtime add table settings;
+
+insert into storage.buckets (id, name, public) values ('photos', 'photos', true) on conflict (id) do nothing;
+create policy "photos insert own folder" on storage.objects for insert to authenticated
+  with check (bucket_id = 'photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "photos update own folder" on storage.objects for update to authenticated
+  using (bucket_id = 'photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "photos delete own folder" on storage.objects for delete to authenticated
+  using (bucket_id = 'photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
