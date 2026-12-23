@@ -369,6 +369,46 @@ dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
 @media(min-width:640px){.toast{bottom:28px}}
 .toast.show{opacity:1;transform:translateX(-50%)}
 
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+.btn.red{background:#c0392b;color:#fff}
+.pswitch{display:flex;gap:10px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.psel{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1 1 200px;max-width:360px}
+.psel select{appearance:none;-webkit-appearance:none;width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 38px 10px 14px;font-weight:600;font-size:13.5px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a8a86' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;cursor:pointer;color:var(--ink)}
+.psel select:focus{outline:2px solid var(--ink);outline-offset:1px}
+.pbtns,.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+.tag{display:inline-block;font-size:9.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:var(--chip);color:var(--muted);white-space:nowrap}
+.tag.pub{background:var(--hi);color:#0a0a0a}
+.tag.dark{background:var(--ink);color:var(--bg)}
+.meta2{display:flex;gap:6px;flex-wrap:wrap}
+.pgrid2{display:grid;gap:12px}
+@media(min-width:640px){.pgrid2{grid-template-columns:1fr 1fr}}
+@media(min-width:1024px){.pgrid2{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
+.pcard2{display:flex;flex-direction:column;gap:12px}
+.pcard2 h3{font-size:15px;overflow-wrap:anywhere}
+.pcard2 .pbar{background:var(--chip);margin-top:0;height:6px}
+.pcard2 .pbar b{background:var(--ink)}
+.pcard2 .btnrow{margin-top:auto}
+.joinrow{display:flex;gap:10px}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.presets button{padding:9px 14px;border-radius:99px;background:var(--chip);font-size:12.5px}
+.presets button.on{background:var(--ink);color:var(--bg);font-weight:600}
+.switch{display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.4}
+.switch input{width:18px;height:18px;accent-color:var(--ink);margin-top:1px;flex:none}
+.f.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:clamp(26px,7vw,34px);font-weight:700;letter-spacing:.18em}
+.rtext{white-space:pre-wrap;font-size:13px;color:var(--muted);line-height:1.6;overflow-wrap:anywhere}
+.member{display:flex;align-items:center;gap:12px;padding:11px 0}
+.member+.member{border-top:1px solid var(--line)}
+.member .mid{flex:1;min-width:0}
+.member .mid b{font-size:13.5px;display:block;overflow-wrap:anywhere}
+.member .macts{display:flex;gap:12px;font-size:11.5px;flex:none}
+.member .macts button{color:var(--muted)}
+.member .macts button:hover{color:var(--ink);text-decoration:underline}
+.member .macts button.rm:hover{color:#c0392b}
+.danger{border-color:#e6c3bf}
+.dlg-scroll{max-height:66dvh;overflow:auto;padding:2px 2px 4px}
+dialog{width:min(92vw,460px)}
+.hello{margin-top:2px}
 /* touch devices: comfier tap targets */
 @media(hover:none) and (pointer:coarse){
   .chip{padding:12px 0}.act button{padding:8px 0}.mseg button{padding:7px 13px}.links button{padding:6px 0}
@@ -403,6 +443,7 @@ dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
       <a href="#home" data-v="home"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
       <a href="#board" data-v="board"><svg class="i" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg><span>Board</span></a>
       <a href="#chat" data-v="chat"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg><span>Chat</span></a>
+      <a href="#pacts" data-v="pacts"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .6 3.5 2.2 3.5 5.2"/></svg><span>Pacts</span></a>
       <a href="#you" data-v="you"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>You</span></a>
       <a href="#rules" data-v="rules"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg><span>Rules</span></a>
     </nav>
@@ -418,12 +459,28 @@ dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
   <main id="main"></main>
 </div>
 
-<dialog id="goalDlg">
-  <h3>Edit the group goal</h3>
-  <div class="f"><label class="lbl" for="gTitle">Title</label><div class="field"><input id="gTitle" maxlength="60"></div></div>
-  <div class="f"><label class="lbl" for="gTarget">Target push-ups</label><div class="field"><input id="gTarget" type="number" min="1" inputmode="numeric"></div></div>
-  <div class="f"><label class="lbl" for="gEnd">End date</label><div class="field"><input id="gEnd" type="date"></div></div>
-  <div class="acts"><button class="btn sm ghost" id="gCancel">Cancel</button><button class="btn sm" id="gSave">Save goal</button></div>
+<dialog id="pactDlg">
+  <h3>Create a pact</h3>
+  <div class="dlg-scroll">
+    <div class="f"><span class="lbl">What are you tracking?</span><div class="presets" id="presets"></div></div>
+    <div class="f"><label class="lbl" for="nName">Pact name</label><div class="field"><input id="nName" maxlength="60"></div></div>
+    <div class="f hidden" id="unitF"><label class="lbl" for="nUnit">Unit (miles, laps, pages…)</label><div class="field"><input id="nUnit" maxlength="20" placeholder="e.g. miles"></div></div>
+    <div class="f two"><div><label class="lbl" for="nTarget">Group target</label><div class="field"><input id="nTarget" type="number" min="1" step="any" inputmode="decimal"></div></div><div><label class="lbl" for="nEnd">End date</label><div class="field"><input id="nEnd" type="date"></div></div></div>
+    <div class="f"><label class="lbl" for="nRules">Rules (optional)</label><div class="field area"><textarea id="nRules" rows="3" maxlength="1000" placeholder="e.g. Full range of motion only. Log right after each set."></textarea></div></div>
+    <div class="f hidden" id="pubF"><label class="switch"><input type="checkbox" id="nPublic"> <span>Make it a <b>public</b> pact — anyone signed in can find and join it (admin only)</span></label></div>
+    <p class="sub">Private pacts get an invite link and code you can share.</p>
+  </div>
+  <div class="acts"><button class="btn sm ghost" id="nCancel">Cancel</button><button class="btn sm" id="nCreate">Create pact</button></div>
+</dialog>
+<dialog id="editDlg">
+  <h3>Edit pact</h3>
+  <div class="dlg-scroll">
+    <div class="f"><label class="lbl" for="eName">Pact name</label><div class="field"><input id="eName" maxlength="60"></div></div>
+    <div class="f two"><div><label class="lbl" for="eTarget">Group target</label><div class="field"><input id="eTarget" type="number" min="1" step="any" inputmode="decimal"></div></div><div><label class="lbl" for="eEnd">End date</label><div class="field"><input id="eEnd" type="date"></div></div></div>
+    <div class="f"><label class="lbl" for="eRules">Rules</label><div class="field area"><textarea id="eRules" rows="4" maxlength="1000"></textarea></div></div>
+    <div class="f hidden" id="ePubF"><label class="switch"><input type="checkbox" id="ePublic"> <span>Public pact (admin only)</span></label></div>
+  </div>
+  <div class="acts"><button class="btn sm ghost" id="eCancel">Cancel</button><button class="btn sm" id="eSave">Save changes</button></div>
 </dialog>
 <input type="file" id="fileIn" accept="image/*" hidden>
 <div class="toast" id="toast" role="status"></div>
@@ -434,21 +491,51 @@ dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
 const CFG = window.PACT_CONFIG || {};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt = n => Number(n).toLocaleString('en-US');
+const fmt = n => Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
 const initials = n => (n||'?').trim().split(/\s+/).map(w => w[0]).join('').slice(0,2).toUpperCase();
 const dshort = d => new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase();
 const tm = d => new Date(d).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}).toLowerCase();
 function ago(d){const s=(Date.now()-new Date(d))/1000;if(s<60)return'just now';if(s<3600){const m=Math.floor(s/60);return m+(m===1?' minute ago':' minutes ago')}if(s<86400){const h=Math.floor(s/3600);return h+(h===1?' hour ago':' hours ago')}const x=Math.floor(s/86400);return x+(x===1?' day ago':' days ago');}
-function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2400);}
-const ICON={send:'<svg class="i" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>',img:'<svg class="i" viewBox="0 0 24 24"><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7M16 5h6M19 2v6M21 15l-5-5L5 21M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/></svg>',out:'<svg class="i" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',edit:'<svg class="i" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>'};
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2600);}
+const ICON={send:'<svg class="i" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>',img:'<svg class="i" viewBox="0 0 24 24"><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7M16 5h6M19 2v6M21 15l-5-5L5 21M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/></svg>',out:'<svg class="i" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',edit:'<svg class="i" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',link:'<svg class="i" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>',plus:'<svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>'};
 
 if(!CFG.supabaseUrl || CFG.supabaseUrl.includes('YOUR')){ $('#setup').classList.remove('hidden'); throw new Error('Supabase not configured'); }
 const sb = supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey);
 
-let me=null, authUser=null, S={profiles:[],sets:[],reactions:[],comments:[],messages:[],settings:null};
-let openComments=new Set(), boardWin='today', draft=null, pendingKind=null, viewUser=null, feedFilter='all', feedLimit=0;
+/* ---------- pact types ---------- */
+const SET_VERB='did a set of';
+const ACT={
+ pushups:{label:'Push-ups',unit:'push-ups',short:'REPS',chips:[5,10,15,20,25,30],target:20000,step:1,verb:SET_VERB},
+ pullups:{label:'Pull-ups',unit:'pull-ups',short:'REPS',chips:[3,5,8,10,12,15],target:5000,step:1,verb:SET_VERB},
+ situps:{label:'Sit-ups',unit:'sit-ups',short:'REPS',chips:[10,20,30,40,50,60],target:10000,step:1,verb:SET_VERB},
+ squats:{label:'Squats',unit:'squats',short:'REPS',chips:[10,20,30,40,50,75],target:15000,step:1,verb:SET_VERB},
+ study:{label:'Study hours',unit:'hours',short:'HRS',chips:[0.5,1,1.5,2,3,4],target:200,step:0.25,verb:'studied for'},
+ reading:{label:'Reading',unit:'pages',short:'PAGES',chips:[5,10,20,30,40,50],target:3000,step:1,verb:'read'},
+ running:{label:'Running',unit:'km',short:'KM',chips:[1,2,3,5,8,10],target:500,step:0.1,verb:'ran'},
+ custom:{label:'Custom',unit:'units',short:'',chips:[1,5,10,25,50,100],target:1000,step:'any',verb:'logged'}
+};
+const act=p=>ACT[p?.activity]||ACT.custom;
+const isSetType=p=>act(p).verb===SET_VERB;
+const ushort=p=>act(p).short||String(p.unit).slice(0,6).toUpperCase();
+const phrase=(p,n)=>isSetType(p)?`<span class="sub">did a set of</span> <span class="reps">${fmt(n)}</span>`:`<span class="sub">${act(p).verb}</span> <span class="reps">${fmt(n)}</span> <span class="sub">${esc(p.unit)}</span>`;
 
-const goal=()=>({title:S.settings?.title||CFG.goalTitle||'Pushup Challenge',target:S.settings?.target||CFG.goalTarget||20000,end:S.settings?.ends_on||CFG.goalEnd||'2027-02-01'});
+/* ---------- state ---------- */
+let me=null, authUser=null, isAdmin=false, S={profiles:[],pacts:[],members:[],sets:[],reactions:[],comments:[],messages:[]};
+let curId=null, P=null, PS=[], PM=[], PMSG=[];
+let openComments=new Set(), boardWin='today', draft=null, pendingKind=null, viewUser=null, viewPact=null, feedFilter='all', feedLimit=0;
+
+const isMemberOf=id=>S.members.some(m=>m.pact_id===id&&m.user_id===me.id);
+const isOwnerOf=id=>S.members.some(m=>m.pact_id===id&&m.user_id===me.id&&m.role==='owner');
+const canManage=p=>!!p&&(isOwnerOf(p.id)||(isAdmin&&p.is_public));
+const myPacts=()=>S.pacts.filter(p=>isMemberOf(p.id));
+function setCtx(){
+  const mine=myPacts(); let id=curId;
+  if(!mine.some(x=>x.id===id)){let sv=null;try{sv=localStorage.getItem('pp-pact')}catch(e){} id=mine.some(x=>x.id===sv)?sv:(mine[0]?.id||null);}
+  curId=id; P=mine.find(x=>x.id===id)||null;
+  PS=P?S.sets.filter(s=>s.pact_id===P.id):[]; PM=P?S.members.filter(m=>m.pact_id===P.id):[]; PMSG=P?S.messages.filter(m=>m.pact_id===P.id):[];
+}
+function selectPact(id){curId=id;try{localStorage.setItem('pp-pact',id)}catch(e){}setCtx();}
+const goal=()=>P?{title:P.name,target:+P.target,end:P.ends_on}:{title:'',target:1,end:'2030-01-01'};
 
 /* ---------- device detection ---------- */
 const mqD=matchMedia('(min-width:1024px)'), mqT=matchMedia('(min-width:640px)');
@@ -465,9 +552,9 @@ const root=document.documentElement;
 try{const sv=localStorage.getItem('pp-theme'); if(sv) root.dataset.theme=sv;}catch(e){}
 $('#theme').onclick=()=>{const dark=root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;const n=dark?'light':'dark';root.dataset.theme=n;try{localStorage.setItem('pp-theme',n)}catch(e){}};
 
-/* auth */
+/* ---------- auth ---------- */
 let signup=true;
-function authMode(){ $('#authTitle').textContent=signup?'Join the party':'Welcome back'; $('#authSub').textContent=signup?'Create an account to log sets and sign the pact.':'Log in to keep your streak going.'; $('#nameField').classList.toggle('hidden',!signup); $('#authBtn').textContent=signup?'Create account':'Log in'; $('#authToggle').textContent=signup?'I already have an account':'Create a new account'; $('#authErr').textContent=''; }
+function authMode(){ $('#authTitle').textContent=signup?'Join the party':'Welcome back'; $('#authSub').textContent=signup?'Create an account to join pacts and log your progress.':'Log in to keep your streak going.'; $('#nameField').classList.toggle('hidden',!signup); $('#authBtn').textContent=signup?'Create account':'Log in'; $('#authToggle').textContent=signup?'I already have an account':'Create a new account'; $('#authErr').textContent=''; }
 $('#authToggle').onclick=()=>{signup=!signup;authMode()};
 $('#authBtn').onclick=async()=>{
   const email=$('#aEmail').value.trim(), password=$('#aPass').value, name=$('#aName').value.trim(), err=$('#authErr'); err.textContent='';
@@ -493,64 +580,68 @@ async function boot(user){
   sb.channel('pp').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(boot.t);boot.t=setTimeout(()=>load().then(render),250)}).subscribe();
 }
 async function load(){
-  const [p,s,r,c,m,g]=await Promise.all([
+  const [p,pa,pm,s,r,c,m,ad]=await Promise.all([
     sb.from('profiles').select('*'),
-    sb.from('sets').select('*').order('created_at',{ascending:false}).limit(3000),
+    sb.from('pacts').select('*').order('created_at'),
+    sb.from('pact_members').select('*'),
+    sb.from('sets').select('*').order('created_at',{ascending:false}).limit(5000),
     sb.from('reactions').select('*'),
     sb.from('comments').select('*').order('created_at'),
-    sb.from('messages').select('*').order('created_at',{ascending:false}).limit(300),
-    sb.from('settings').select('*').eq('id',1).maybeSingle()]);
-  if(p.error||s.error) toast('Could not load data — check your connection');
-  S={profiles:p.data||[],sets:s.data||[],reactions:r.data||[],comments:c.data||[],messages:(m.data||[]).reverse(),settings:g.data||null};
-  me=S.profiles.find(x=>x.id===me.id)||me;
+    sb.from('messages').select('*').order('created_at',{ascending:false}).limit(600),
+    sb.from('admins').select('user_id').eq('user_id',me.id).maybeSingle()]);
+  if(p.error||pa.error||s.error) toast('Could not load data — check your connection');
+  S={profiles:p.data||[],pacts:(pa.data||[]).map(x=>({...x,target:+x.target})),members:pm.data||[],sets:(s.data||[]).map(x=>({...x,reps:+x.reps})),reactions:r.data||[],comments:c.data||[],messages:(m.data||[]).reverse()};
+  isAdmin=!!ad.data;
+  me=S.profiles.find(x=>x.id===me.id)||me; setCtx();
 }
 const prof=id=>S.profiles.find(p=>p.id===id);
 const pname=id=>(prof(id)||{name:'Someone'}).name;
 const avatar=(id,cls='')=>{const p=prof(id)||{name:'?'};return `<div class="av ${cls}">${p.avatar_url?`<img src="${esc(p.avatar_url)}" alt="" loading="lazy">`:esc(initials(p.name))}</div>`};
 
-/* routing */
-const VIEWS=['home','board','chat','you','rules'];
+/* ---------- routing ---------- */
+const VIEWS=['home','board','chat','pacts','you','rules'];
 function route(){
   const h=location.hash.slice(1); draft=null; feedLimit=0;
+  if(h.startsWith('join/')){ $('#main').innerHTML='<div class="empty">Joining pact…</div>'; joinCode(h.slice(5)).finally(()=>{location.hash='#home'}); return; }
   if(h.startsWith('u/')){window.__v='user';viewUser=h.slice(2);}
+  else if(h.startsWith('pact/')){window.__v='pact';viewPact=h.slice(5);}
   else window.__v=VIEWS.includes(h)?h:'home';
-  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===window.__v||(window.__v==='user'&&a.dataset.v==='board')));
+  const tab=window.__v==='pact'?'pacts':window.__v==='user'?'board':window.__v;
+  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===tab));
   $('#main').innerHTML=''; window.scrollTo(0,0); render(true);
 }
 addEventListener('hashchange',()=>{if(me)route()});
 
-/* time + stats helpers */
+/* ---------- time + stats ---------- */
 const startOfDay=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x};
 function weekStart(off=0){const d=startOfDay(new Date());d.setDate(d.getDate()-((d.getDay()+6)%7)+off*7);return d;}
 function monthStart(){const d=startOfDay(new Date());d.setDate(1);return d;}
 const dayKey=d=>{const x=new Date(d);return x.getFullYear()+'-'+x.getMonth()+'-'+x.getDate()};
+const sum=a=>a.reduce((x,s)=>x+s.reps,0);
 function calc(){
-  const total=S.sets.reduce((a,s)=>a+s.reps,0), t0=startOfDay(new Date()), ws=weekStart(0), lw=weekStart(-1);
-  const today=S.sets.filter(s=>new Date(s.created_at)>=t0);
-  const week=S.sets.filter(s=>new Date(s.created_at)>=ws);
-  const last=S.sets.filter(s=>{const d=new Date(s.created_at);return d>=lw&&d<ws});
+  const total=sum(PS), t0=startOfDay(new Date()), ws=weekStart(0), lw=weekStart(-1);
+  const today=PS.filter(s=>new Date(s.created_at)>=t0), week=PS.filter(s=>new Date(s.created_at)>=ws);
+  const last=PS.filter(s=>{const d=new Date(s.created_at);return d>=lw&&d<ws});
   const days=Array(7).fill(0); week.forEach(s=>{days[(new Date(s.created_at).getDay()+6)%7]+=s.reps});
   const by={}; week.forEach(s=>by[s.user_id]=(by[s.user_id]||0)+s.reps);
   const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0];
-  return {total,todayReps:today.reduce((a,s)=>a+s.reps,0),todaySets:today.length,crew:S.profiles.length,
-    weekReps:week.reduce((a,s)=>a+s.reps,0),lastReps:last.reduce((a,s)=>a+s.reps,0),days,weekSets:week.length,active:days.filter(Boolean).length,top,ws};
+  return {total,todayReps:sum(today),todaySets:today.length,crew:PM.length,weekReps:sum(week),lastReps:sum(last),days,weekSets:week.length,active:days.filter(Boolean).length,top,ws};
 }
-function userStats(id){
-  const mine=S.sets.filter(s=>s.user_id===id), t0=startOfDay(new Date());
-  const today=mine.filter(s=>new Date(s.created_at)>=t0);
+function userStats(id,pid=P?.id){
+  const mine=S.sets.filter(s=>s.user_id===id&&s.pact_id===pid), t0=startOfDay(new Date()), today=mine.filter(s=>new Date(s.created_at)>=t0);
   const ds=new Set(mine.map(s=>startOfDay(s.created_at).getTime())); let streak=0,d=startOfDay(new Date()); if(!ds.has(+d))d.setDate(d.getDate()-1); while(ds.has(+d)){streak++;d.setDate(d.getDate()-1);}
-  return {mine,tot:mine.reduce((a,s)=>a+s.reps,0),count:mine.length,best:Math.max(0,...mine.map(s=>s.reps)),streak,todayReps:today.reduce((a,s)=>a+s.reps,0),todaySets:today.length};
+  return {mine,tot:sum(mine),count:mine.length,best:Math.max(0,...mine.map(s=>s.reps)),streak,todayReps:sum(today),todaySets:today.length};
 }
-function daysLeft(){return Math.max(0,Math.ceil((new Date(goal().end+'T23:59:59')-new Date())/86400000));}
+function daysLeft(p=P){return p?Math.max(0,Math.ceil((new Date(p.ends_on+'T23:59:59')-new Date())/86400000)):0;}
 
-/* side panel */
+/* ---------- shell updates ---------- */
 function updateSide(){
-  const G=goal(), tot=S.sets.reduce((a,s)=>a+s.reps,0), pct=Math.min(100,tot/G.target*100);
-  $('#goalMini').innerHTML=`<div class="tiny">Group goal</div><div style="margin-top:6px"><b>${fmt(tot)}</b><small>/ ${fmt(G.target)}</small></div><div class="pbar"><b style="width:${pct}%"></b></div><div class="sub">${daysLeft()} days left · ${pct.toFixed(1)}%</div>`;
-  $('#userChip').innerHTML=`${avatar(me.id,'md')}<div><b>${esc(me.name)}</b><span>View profile</span></div>`;
+  if(P){const G=goal(), tot=sum(PS), pct=Math.min(100,tot/G.target*100);
+    $('#goalMini').innerHTML=`<div class="tiny">${esc(P.name)}</div><div style="margin-top:6px"><b>${fmt(tot)}</b><small>/ ${fmt(G.target)} ${esc(P.unit)}</small></div><div class="pbar"><b style="width:${pct}%"></b></div><div class="sub">${daysLeft()} days left · ${pct.toFixed(1)}%</div>`;
+  } else $('#goalMini').innerHTML=`<div class="tiny">No pact yet</div><div class="sub" style="margin-top:8px">Join or create one →</div>`;
+  $('#goalMini').href=P?'#home':'#pacts';
+  $('#userChip').innerHTML=`${avatar(me.id,'md')}<div><b>${esc(me.name)}</b><span>${isAdmin?'Admin · profile':'View profile'}</span></div>`;
 }
-
-/* render with state preservation */
 function snapshot(){
   const o={};
   document.querySelectorAll('#main input:not([type=file]),#main textarea').forEach(el=>{const k=el.id||el.dataset.ci;if(k)o[k]={v:el.value,f:el===document.activeElement,s:el.selectionStart,e:el.selectionEnd}});
@@ -564,129 +655,191 @@ function restore(o){
   const rp=$('#reps'); if(rp) document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.pick===rp.value));
 }
 function render(fresh){
-  if(!me)return; const v=window.__v||'home';
+  if(!me)return; setCtx(); const v=window.__v||'home';
   const snap=fresh?{}:snapshot(), y=scrollY;
-  $('#main').innerHTML=`<div class="view">${({home,board,chat,you,rules,user:userPage})[v]()}</div>`;
+  $('#main').innerHTML=`<div class="view">${({home,board,chat,pacts:pactsView,pact:pactPage,you,rules,user:userPage})[v]()}</div>`;
   updateSide(); bind(); restore(snap); if(!fresh)scrollTo(0,y);
+}
+
+/* ---------- shared bits ---------- */
+const noPact=()=>`<div class="card empty" style="padding:clamp(36px,10vw,64px) 20px"><div style="font-size:34px">🤝</div><h3 style="font-size:18px;margin:12px 0 6px;color:var(--ink)">You're not in a pact yet</h3><p>Create your own, join with a code, or browse public pacts.</p><div style="margin-top:18px"><a class="btn" href="#pacts">Find or create a pact</a></div></div>`;
+function pswitch(){
+  const mine=myPacts();
+  return `<div class="pswitch"><label class="psel"><span class="tiny">Pact</span><select id="pactSel" aria-label="Switch pact">${mine.map(p=>`<option value="${p.id}" ${p.id===P.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
+  <div class="pbtns"><button class="btn sm ghost" id="invite">${ICON.link} Invite</button><a class="btn sm ghost" href="#pact/${P.id}">Manage</a></div></div>`;
+}
+const inviteLink=p=>`${location.origin}${location.pathname}#join/${p.code}`;
+async function copyText(t,msg){
+  try{await navigator.clipboard.writeText(t);}catch(e){const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(_){}ta.remove();}
+  toast(msg);
+}
+async function shareInvite(p){
+  const url=inviteLink(p);
+  if(navigator.share&&curLayout!=='desktop'){try{await navigator.share({title:p.name,text:`Join my pact "${p.name}" on Pact Party — code ${p.code}`,url});return;}catch(e){if(e.name==='AbortError')return;}}
+  copyText(url,'Invite link copied');
 }
 
 /* ---------- views ---------- */
 function greeting(){const h=new Date().getHours();return h<5?'Late night':h<12?'Good morning':h<18?'Good afternoon':'Good evening'}
 function home(){
-  const c=calc(), G=goal(), pct=Math.min(100,c.total/G.target*100), left=Math.max(0,G.target-c.total), dl=daysLeft();
-  const need=left?Math.ceil(left/Math.max(1,dl)):0;
+  if(!P) return noPact();
+  const c=calc(), G=goal(), A=act(P), pct=Math.min(100,c.total/G.target*100), left=Math.max(0,G.target-c.total), dl=daysLeft();
+  const need=left?left/Math.max(1,dl):0;
   const diff=c.weekReps-c.lastReps, mx=Math.max(...c.days,1), todayIdx=(new Date().getDay()+6)%7;
-  const signed=S.profiles.filter(p=>p.signed_at).sort((a,b)=>new Date(a.signed_at)-new Date(b.signed_at));
+  const signed=PM.filter(m=>m.signed_at).sort((a,b)=>new Date(a.signed_at)-new Date(b.signed_at)), meM=PM.find(m=>m.user_id===me.id);
   const endTxt=new Date(G.end+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
   const w0=c.ws, w1=new Date(+c.ws+6*864e5), mo=d=>d.toLocaleString('en-GB',{month:'short'});
-  const us=userStats(me.id), first=esc(me.name.split(' ')[0]);
-  const hello=us.todaySets?`You've done <b style="color:var(--ink)">${us.todayReps}</b> today across ${us.todaySets} ${us.todaySets===1?'set':'sets'}${us.streak>1?` · ${us.streak}-day streak`:''}. Keep it moving.`:`Nothing logged yet today — one set gets you on the board.${us.streak>1?` Don't break your ${us.streak}-day streak.`:''}`;
-  const shown=S.sets.filter(s=>feedFilter==='all'||s.user_id===me.id), lim=feedLimit||pageSize();
-  return `
+  const us=userStats(me.id), first=esc(me.name.split(' ')[0]), sets=isSetType(P), u=esc(P.unit);
+  const hello=us.todaySets?`You've logged <b style="color:var(--ink)">${fmt(us.todayReps)}</b> ${u} today${sets?` across ${us.todaySets} ${us.todaySets===1?'set':'sets'}`:''}${us.streak>1?` · ${us.streak}-day streak`:''}. Keep it moving.`:`Nothing logged yet today — one ${sets?'set':'entry'} gets you on the board.${us.streak>1?` Don't break your ${us.streak}-day streak.`:''}`;
+  const shown=PS.filter(s=>feedFilter==='all'||s.user_id===me.id), lim=feedLimit||pageSize();
+  const ex=A.chips[2];
+  return `${pswitch()}
   <div class="hello"><div class="eyebrow">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</div><h1>${greeting()}, ${first}</h1><p>${hello}</p></div>
   <div class="hero">
-    <div class="hhead row"><span class="tiny">The group goal</span><span class="row" style="gap:10px"><button class="editbtn" id="editGoal" aria-label="Edit goal">${ICON.edit}</button><span class="badge">${dl} days left</span></span></div>
+    <div class="hhead row"><span class="tiny">The group goal</span><span class="row" style="gap:10px">${canManage(P)?`<button class="editbtn" id="editGoal" aria-label="Edit pact">${ICON.edit}</button>`:''}<span class="badge">${dl} days left</span></span></div>
     <div class="hl"><h2>${esc(G.title)}</h2>
       <div class="big">${fmt(c.total)}<small>/ ${fmt(G.target)}</small></div>
-      <div class="sub">push-ups logged together</div>
+      <div class="sub">${u} logged together</div>
       <div class="pbar"><b style="width:${pct}%"></b></div>
       <div class="meta"><span>${pct.toFixed(1)}% of the way there</span><span>${fmt(left)} to go</span></div></div>
-    <div class="hr"><div class="stats"><div><b>${fmt(c.todayReps)}</b><span class="tiny">Today</span></div><div><b>${c.todaySets}</b><span class="tiny">Sets today</span></div><div><b>${c.crew}</b><span class="tiny">Crew</span></div><div><b>${left?fmt(need):'Done'}</b><span class="tiny">Needed / day</span></div></div>
-    <div class="foot">Ends ${endTxt} — every set counts, no matter how small.</div></div>
+    <div class="hr"><div class="stats"><div><b>${fmt(c.todayReps)}</b><span class="tiny">Today</span></div><div><b>${c.todaySets}</b><span class="tiny">${sets?'Sets':'Logs'} today</span></div><div><b>${c.crew}</b><span class="tiny">Crew</span></div><div><b>${left?fmt(Math.ceil(need*10)/10):'Done'}</b><span class="tiny">Needed / day</span></div></div>
+    <div class="foot">Ends ${endTxt} — every ${sets?'set':'entry'} counts, no matter how small.</div></div>
   </div>
   <div class="hgrid">
    <div class="stack">
     <div class="card">
-      <div class="row"><h3>Log a set</h3><span class="tiny">One set at a time</span></div>
-      <p class="sub" style="margin-top:8px">Just finished 15? Log 15 — not your whole day's total.</p>
-      <div class="chips">${[5,10,15,20,25,30].map(n=>`<button class="chip" data-pick="${n}">${n}</button>`).join('')}</div>
-      <div class="logrow"><label class="field num"><input id="reps" type="number" inputmode="numeric" min="1" max="1000" placeholder="15"><span class="unit">REPS</span></label><button class="btn" id="logBtn">Log set →</button></div>
+      <div class="row"><h3>${sets?'Log a set':`Log ${u}`}</h3><span class="tiny">${sets?'One set at a time':'One entry at a time'}</span></div>
+      <p class="sub" style="margin-top:8px">Just finished ${fmt(ex)}${sets?'':' '+u}? Log ${fmt(ex)} — not your whole day's total.</p>
+      <div class="chips">${A.chips.map(n=>`<button class="chip" data-pick="${n}">${fmt(n)}</button>`).join('')}</div>
+      <div class="logrow"><label class="field num"><input id="reps" type="number" inputmode="decimal" step="${A.step}" min="0" placeholder="${fmt(ex)}"><span class="unit">${esc(ushort(P))}</span></label><button class="btn" id="logBtn">Log →</button></div>
       <label class="field note"><input id="note" maxlength="140" placeholder="Add a note (optional) — 6am, felt strong"></label>
     </div>
     <div class="card">
       <div class="row"><h3>This week</h3><span class="tiny">${w0.getDate()} ${mo(w0)} – ${w1.getDate()} ${mo(w1)}</span></div>
-      <div class="row" style="margin-top:10px"><div class="wk">${fmt(c.weekReps)}<small>push-ups</small></div><span class="pill">${diff<0?'↘ −':'↗ +'}${fmt(Math.abs(diff))} vs last week</span></div>
+      <div class="row" style="margin-top:10px"><div class="wk">${fmt(c.weekReps)}<small>${u}</small></div><span class="pill">${diff<0?'↘ −':'↗ +'}${fmt(Math.abs(diff))} vs last week</span></div>
       <div class="days">${c.days.map(d=>`<div class="day ${d?'':'zero'}"><i style="height:${d?Math.max(30,d/mx*100):0}%"></i></div>`).join('')}</div>
       <div class="dl">${'MTWTFSS'.split('').map((x,i)=>`<span class="${i===todayIdx?'t':''}">${x}</span>`).join('')}</div>
-      <div class="wkstats"><div><span class="tiny">Sets</span><b>${c.weekSets}</b></div><div><span class="tiny">Active days</span><b>${c.active}/7</b></div><div><span class="tiny">Top this week</span><b>${c.top?esc(pname(c.top[0])):'—'}</b>${c.top?`<div class="sub">${fmt(c.top[1])} push-ups</div>`:''}</div></div>
+      <div class="wkstats"><div><span class="tiny">${sets?'Sets':'Logs'}</span><b>${c.weekSets}</b></div><div><span class="tiny">Active days</span><b>${c.active}/7</b></div><div><span class="tiny">Top this week</span><b>${c.top?esc(pname(c.top[0])):'—'}</b>${c.top?`<div class="sub">${fmt(c.top[1])} ${u}</div>`:''}</div></div>
     </div>
     <div class="card">
       <div class="row"><h3>Sign the pact</h3><span class="tiny">${signed.length} signed</span></div>
-      ${me.signed_at?`<div class="me-sign"><div class="sig">${esc(me.name)}</div><div class="sub">You're in — signed ${new Date(me.signed_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</div></div>`
-      :`<div class="me-sign"><div class="sub" style="color:var(--ink);font-size:12.5px">I'm in. I'll log every set honestly until the goal is hit.</div><div style="margin-top:12px"><button class="btn sm" id="signBtn">Sign as ${esc(me.name)}</button></div></div>`}
-      <div class="sigs">${signed.map(p=>`<div><div class="sig">${esc(p.name)}</div><span class="tiny">${dshort(p.signed_at)}</span></div>`).join('')}</div>
+      ${meM?.signed_at?`<div class="me-sign"><div class="sig">${esc(me.name)}</div><div class="sub">You're in — signed ${new Date(meM.signed_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</div></div>`
+      :`<div class="me-sign"><div class="sub" style="color:var(--ink);font-size:12.5px">I'm in. I'll log every ${sets?'set':'entry'} honestly until the goal is hit.</div><div style="margin-top:12px"><button class="btn sm" id="signBtn">Sign as ${esc(me.name)}</button></div></div>`}
+      <div class="sigs">${signed.map(m=>`<div><div class="sig">${esc(pname(m.user_id))}</div><span class="tiny">${dshort(m.signed_at)}</span></div>`).join('')}</div>
     </div>
    </div>
    <div class="stack">
     <div class="feedhead"><h2>The feed</h2><div class="mseg"><button class="${feedFilter==='all'?'on':''}" data-ff="all">Everyone</button><button class="${feedFilter==='mine'?'on':''}" data-ff="mine">Just me</button></div></div>
-    ${shown.length?shown.slice(0,lim).map(feedItem).join(''):`<div class="card empty">${feedFilter==='mine'?"You haven't logged a set yet.":'No sets yet. Log the first one and get the pact moving.'}</div>`}
+    ${shown.length?shown.slice(0,lim).map(feedItem).join(''):`<div class="card empty">${feedFilter==='mine'?"You haven't logged anything yet.":'Nothing logged yet. Be the first and get the pact moving.'}</div>`}
     ${shown.length>lim?`<button class="seeall" id="more">Show more (${shown.length-lim} left)</button>`:''}
    </div>
   </div>`;
 }
 function feedItem(s){
   const likes=S.reactions.filter(r=>r.set_id===s.id), liked=likes.some(r=>r.user_id===me.id);
-  const cm=S.comments.filter(c=>c.set_id===s.id), open=openComments.has(s.id);
+  const cm=S.comments.filter(c=>c.set_id===s.id), open=openComments.has(s.id), pp=S.pacts.find(x=>x.id===s.pact_id)||P;
   return `<div class="card item">${avatar(s.user_id)}<div class="who">
-    <div class="top"><span><b>${esc(pname(s.user_id))}</b> <span class="sub">did a set of</span> <span class="reps">${s.reps}</span></span><span class="sub t">${ago(s.created_at)}</span></div>
+    <div class="top"><span><b>${esc(pname(s.user_id))}</b> ${phrase(pp,s.reps)}</span><span class="sub t">${ago(s.created_at)}</span></div>
     ${s.note?`<div class="nt">${esc(s.note)}</div>`:''}
     <div class="act"><button class="${liked?'liked':''}" data-like="${s.id}" aria-pressed="${liked}"><svg viewBox="0 0 24 24"><path d="M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 0 0-7.1 7.1L12 21.5l8.8-8.8a5 5 0 0 0 0-7.1z"/></svg>${likes.length}</button>
     <button data-cm="${s.id}"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg>${cm.length?cm.length+' ':''}Comment</button>
-    ${s.user_id===me.id?`<button class="del" data-del="${s.id}" aria-label="Delete this set">Delete</button>`:''}</div>
+    ${s.user_id===me.id||canManage(pp)?`<button class="del" data-del="${s.id}" aria-label="Delete this entry">Delete</button>`:''}</div>
     ${open?`<div class="cmts">${cm.map(c=>`<div><b>${esc(pname(c.user_id))}</b> ${esc(c.body)}</div>`).join('')}</div><div class="cform"><input data-ci="${s.id}" maxlength="280" placeholder="Write a comment"><button class="btn sm" data-cs="${s.id}">Post</button></div>`:''}
   </div></div>`;
 }
 
 const PALETTE=['#0a0a0a','#f2f56f','#8c8c86','#c3cd5a','#4a4a46','#d9d9d2','#6d7a24','#b3b3aa','#2b2b28'];
 function board(){
+  if(!P) return noPact();
   const inWin=s=>{const d=new Date(s.created_at);return boardWin==='today'?d>=startOfDay(new Date()):boardWin==='week'?d>=weekStart(0):boardWin==='month'?d>=monthStart():true};
-  const agg={}; S.sets.filter(inWin).forEach(s=>{(agg[s.user_id]??={reps:0,sets:0});agg[s.user_id].reps+=s.reps;agg[s.user_id].sets++});
+  const agg={}; PS.filter(inWin).forEach(s=>{(agg[s.user_id]??={reps:0,sets:0});agg[s.user_id].reps+=s.reps;agg[s.user_id].sets++});
   const rows=Object.entries(agg).sort((a,b)=>b[1].reps-a[1].reps), mx=rows[0]?rows[0][1].reps:1;
-  const G=goal(), allBy={}; S.sets.forEach(s=>allBy[s.user_id]=(allBy[s.user_id]||0)+s.reps);
+  const G=goal(), allBy={}; PS.forEach(s=>allBy[s.user_id]=(allBy[s.user_id]||0)+s.reps);
   const total=Object.values(allBy).reduce((a,b)=>a+b,0), covered=Math.min(100,total/G.target*100);
   const people=Object.entries(allBy).sort((a,b)=>b[1]-a[1]);
-  const R=48,C=2*Math.PI*R; let off=0;
+  const R=48,C=2*Math.PI*R; let off=0, u=esc(P.unit), sets=isSetType(P);
   const slices=people.map(([id,v],i)=>{const len=Math.min(C-off,v/G.target*C);const d=Math.max(0,len-.8);const el=`<circle r="${R}" cx="60" cy="60" fill="none" stroke="${PALETTE[i%PALETTE.length]}" stroke-width="16" stroke-dasharray="${d} ${C-d}" stroke-dashoffset="${-off}"/>`;off+=len;return el}).join('');
   const days=[]; for(let i=13;i>=0;i--){const d=startOfDay(new Date());d.setDate(d.getDate()-i);days.push({d,v:0,today:i===0})}
-  const idx={}; days.forEach((x,i)=>idx[dayKey(x.d)]=i); S.sets.forEach(s=>{const i=idx[dayKey(s.created_at)];if(i!==undefined)days[i].v+=s.reps});
+  const idx={}; days.forEach((x,i)=>idx[dayKey(x.d)]=i); PS.forEach(s=>{const i=idx[dayKey(s.created_at)];if(i!==undefined)days[i].v+=s.reps});
   const dmx=Math.max(...days.map(x=>x.v),1), logged=days.reduce((a,x)=>a+x.v,0);
   const wide=curLayout!=='mobile';
   const tabs=[['today','Today'],['week',wide?'This week':'Week'],['month',wide?'This month':'Month'],['all',wide?'All-time':'All']];
-  return `
+  return `${pswitch()}
   <div class="ph"><div class="eyebrow">Bragging rights</div><h1>Leaderboard</h1><p>Just for fun — the group goal is the real scoreboard.</p></div>
   <div class="seg" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${boardWin===k}" class="${boardWin===k?'on':''}" data-win="${k}">${l}</button>`).join('')}</div>
   <div class="bgrid">
-  <div class="card" style="padding-top:${rows.length?10:20}px;padding-bottom:${rows.length?10:20}px">${rows.length?rows.map(([id,a],i)=>`<div class="rank ${id===me.id?'me':''}"><span class="n">${i+1}</span>${avatar(id,'md')}<div class="mid"><a class="nm" href="#u/${id}">${esc(pname(id))}${id===me.id?' <span class="sub">(you)</span>':''}</a><div class="bg"><i style="width:${a.reps/mx*100}%"></i></div></div><div class="v">${fmt(a.reps)}<small>${a.sets} ${a.sets===1?'set':'sets'}</small></div></div>`).join(''):`<div class="empty">Nothing logged in this window yet. Someone needs to drop and give twenty.</div>`}</div>
+  <div class="card" style="padding-top:${rows.length?10:20}px;padding-bottom:${rows.length?10:20}px">${rows.length?rows.map(([id,a],i)=>`<div class="rank ${id===me.id?'me':''}"><span class="n">${i+1}</span>${avatar(id,'md')}<div class="mid"><a class="nm" href="#u/${id}">${esc(pname(id))}${id===me.id?' <span class="sub">(you)</span>':''}</a><div class="bg"><i style="width:${a.reps/mx*100}%"></i></div></div><div class="v">${fmt(a.reps)}<small>${a.sets} ${sets?(a.sets===1?'set':'sets'):(a.sets===1?'log':'logs')}</small></div></div>`).join(''):`<div class="empty">Nothing logged in this window yet. Someone needs to get going.</div>`}</div>
   <div class="stack">
   <div class="card">
     <div class="row" style="align-items:flex-start"><div><div class="eyebrow">Share of the goal</div><h3 style="font-size:17px;margin-top:6px">Who's carrying it</h3></div><span class="sub" style="font-size:11px">${covered.toFixed(1)}% covered</span></div>
     ${total?`<div class="donutwrap"><svg class="donut" viewBox="0 0 120 120" role="img" aria-label="Share of the goal by person"><g transform="rotate(-90 60 60)"><circle r="${R}" cx="60" cy="60" fill="none" stroke="var(--chip)" stroke-width="16"/>${slices}</g><text x="60" y="65" text-anchor="middle" font-size="15" font-weight="600" fill="currentColor" font-family="inherit">${covered.toFixed(0)}%</text></svg>
     <div class="legend">${people.slice(0,9).map(([id,v],i)=>`<div><i style="background:${PALETTE[i%PALETTE.length]};box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)"></i><span>${esc(pname(id))}</span><b>${(v/G.target*100).toFixed(1)}%</b></div>`).join('')}</div></div>`
-    :`<div class="empty">No sets logged yet — this fills up as people push.</div>`}
-    <div class="cardfoot">${fmt(G.target)} push-up target — slices show each person's share of it, grey is still to go.</div>
+    :`<div class="empty">Nothing logged yet — this fills up as people go.</div>`}
+    <div class="cardfoot">${fmt(G.target)} ${u} target — slices show each person's share of it, grey is still to go.</div>
   </div>
   <div class="card">
-    <div class="row" style="align-items:flex-start"><div><div class="eyebrow">Last 14 days</div><h3 style="font-size:17px;margin-top:6px">Push-ups per day</h3></div><span class="sub" style="font-size:11px">${fmt(logged)} logged</span></div>
-    <div class="bars" role="img" aria-label="Push-ups per day for the last 14 days">${days.map(x=>`<div class="c ${x.v?'':'zero'} ${x.today?'today':''}"><b>${x.v||''}</b><i style="height:${x.v?Math.max(4,x.v/dmx*100):2}%"></i></div>`).join('')}</div>
+    <div class="row" style="align-items:flex-start"><div><div class="eyebrow">Last 14 days</div><h3 style="font-size:17px;margin-top:6px">${u.charAt(0).toUpperCase()+u.slice(1)} per day</h3></div><span class="sub" style="font-size:11px">${fmt(logged)} logged</span></div>
+    <div class="bars" role="img" aria-label="Per-day totals for the last 14 days">${days.map(x=>`<div class="c ${x.v?'':'zero'} ${x.today?'today':''}"><b>${x.v?fmt(x.v):''}</b><i style="height:${x.v?Math.max(4,x.v/dmx*100):2}%"></i></div>`).join('')}</div>
     <div class="xl">${days.map(x=>`<span class="${x.today?'t':''}">${x.d.getDate()}</span>`).join('')}</div>
     <div class="cardfoot">Today is the yellow bar.</div>
   </div></div></div>`;
 }
 
 function chat(){
+  if(!P) return noPact();
   let last='', html='';
-  S.messages.forEach((m,i)=>{
+  PMSG.forEach((m,i)=>{
     const dk=dayKey(m.created_at); if(dk!==last){last=dk;const d=new Date(m.created_at);html+=`<div class="dsep">${dk===dayKey(new Date())?'Today':d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</div>`}
-    const mine=m.user_id===me.id, prev=S.messages[i-1], showName=!mine&&(!prev||prev.user_id!==m.user_id||dayKey(prev.created_at)!==dk);
+    const mine=m.user_id===me.id, prev=PMSG[i-1], showName=!mine&&(!prev||prev.user_id!==m.user_id||dayKey(prev.created_at)!==dk);
     html+=`<div class="msgw ${mine?'me':''}">${showName?`<div class="who">${esc(pname(m.user_id))}</div>`:''}<div class="bub">${esc(m.body)}</div><div class="tm">${tm(m.created_at)}</div></div>`;
   });
-  const t0=startOfDay(new Date()); const today={}; S.sets.forEach(s=>{if(new Date(s.created_at)>=t0)today[s.user_id]=(today[s.user_id]||0)+s.reps});
-  const crew=[...S.profiles].sort((a,b)=>(today[b.id]||0)-(today[a.id]||0)||a.name.localeCompare(b.name));
-  return `
+  const t0=startOfDay(new Date()); const today={}; PS.forEach(s=>{if(new Date(s.created_at)>=t0)today[s.user_id]=(today[s.user_id]||0)+s.reps});
+  const crew=PM.map(m=>prof(m.user_id)).filter(Boolean).sort((a,b)=>(today[b.id]||0)-(today[a.id]||0)||a.name.localeCompare(b.name));
+  return `${pswitch()}
   <div class="ph chatph"><div class="eyebrow">Group chat</div><h1>Talk some smack</h1><p>Motivation, trash talk, and the occasional pep talk.</p></div>
   <div class="cgrid"><div class="card chatcard"><div class="chat" id="chatbox">${html||'<div class="empty">Quiet in here. Say something to the crew.</div>'}</div>
   <div class="chatbar"><label class="field"><input id="chatIn" maxlength="500" placeholder="Type a message…" autocomplete="off"></label><button class="send" id="chatSend" aria-label="Send message">${ICON.send}</button></div></div>
-  <div class="card crew"><div class="row" style="margin-bottom:6px"><h3>The crew</h3><span class="tiny">${crew.length} members</span></div>${crew.map(p=>`<div class="m">${avatar(p.id,'md')}<div><b>${esc(p.name)}</b><span>${today[p.id]?fmt(today[p.id])+' today':'Nothing yet today'}</span></div><i class="dot ${today[p.id]?'on':''}"></i></div>`).join('')}</div></div>`;
+  <div class="card crew"><div class="row" style="margin-bottom:6px"><h3>The crew</h3><span class="tiny">${crew.length} members</span></div>${crew.map(p=>`<div class="m">${avatar(p.id,'md')}<div><b>${esc(p.name)}</b><span>${today[p.id]?fmt(today[p.id])+' '+esc(P.unit)+' today':'Nothing yet today'}</span></div><i class="dot ${today[p.id]?'on':''}"></i></div>`).join('')}</div></div>`;
+}
+
+/* ----- pacts list ----- */
+function pactCard(p){
+  const joined=isMemberOf(p.id), n=S.members.filter(m=>m.pact_id===p.id).length;
+  const total=joined?sum(S.sets.filter(s=>s.pact_id===p.id)):0, pct=Math.min(100,total/p.target*100), A=act(p);
+  return `<div class="card pcard2"><div style="min-width:0"><h3>${esc(p.name)}</h3><div class="meta2" style="margin-top:7px"><span class="tag">${A.label==='Custom'?esc(p.unit):A.label}</span><span class="tag ${p.is_public?'pub':''}">${p.is_public?'Public':'Private'}</span>${p.id===curId?'<span class="tag dark">Selected</span>':''}${isOwnerOf(p.id)?'<span class="tag">Owner</span>':''}</div></div>
+  ${joined?`<div><div class="pbar"><b style="width:${pct}%"></b></div><div class="sub" style="margin-top:6px">${fmt(total)} / ${fmt(p.target)} ${esc(p.unit)}</div></div>`:`<div class="sub">${fmt(p.target)} ${esc(p.unit)} target</div>`}
+  <div class="sub">${n} ${n===1?'member':'members'} · ${daysLeft(p)} days left</div>
+  <div class="btnrow">${joined?`<button class="btn sm" data-open="${p.id}">Open</button><a class="btn sm ghost" href="#pact/${p.id}">Manage</a>`:`<button class="btn sm" data-joinp="${p.id}">Join</button><a class="btn sm ghost" href="#pact/${p.id}">Details</a>`}</div></div>`;
+}
+function pactsView(){
+  const mine=myPacts(), ids=new Set(mine.map(p=>p.id)), disc=S.pacts.filter(p=>p.is_public&&!ids.has(p.id));
+  return `<div class="ph"><div class="eyebrow">${isAdmin?'Admin · ':''}Groups</div><h1>Pacts</h1><p>Every pact has its own goal, board, chat and crew. Join one or start your own.</p></div>
+  <div class="card"><div class="row" style="align-items:flex-end;flex-wrap:wrap"><div style="flex:1 1 260px"><label class="lbl" for="joinCode">Have an invite code or link?</label><div class="joinrow"><label class="field" style="flex:1"><input id="joinCode" placeholder="e.g. 7F3A9C" autocomplete="off" autocapitalize="characters"></label><button class="btn" id="joinBtn" style="height:46px">Join</button></div></div>
+  <button class="btn" id="newPact" style="height:46px">${ICON.plus} Create a pact</button></div></div>
+  <div class="feedhead"><h2>My pacts</h2><span class="tiny">${mine.length}</span></div>
+  ${mine.length?`<div class="pgrid2">${mine.map(pactCard).join('')}</div>`:`<div class="card empty">You haven't joined any pacts yet.</div>`}
+  <div class="feedhead"><h2>Discover public pacts</h2><span class="tiny">${disc.length}</span></div>
+  ${disc.length?`<div class="pgrid2">${disc.map(pactCard).join('')}</div>`:`<div class="card empty">No public pacts to join right now.${isAdmin?'':' Check back soon.'}</div>`}`;
+}
+
+/* ----- single pact: invite, members, settings ----- */
+function pactPage(){
+  const p=S.pacts.find(x=>x.id===viewPact);
+  if(!p) return `<a class="sub" href="#pacts" style="text-decoration:none">← Back to pacts</a><div class="card empty">That pact doesn't exist, or it's private and you're not in it.</div>`;
+  const joined=isMemberOf(p.id), mgr=canManage(p), A=act(p), u=esc(p.unit);
+  const mem=S.members.filter(m=>m.pact_id===p.id), tot={}; S.sets.filter(s=>s.pact_id===p.id).forEach(s=>tot[s.user_id]=(tot[s.user_id]||0)+s.reps);
+  mem.sort((a,b)=>(b.role==='owner')-(a.role==='owner')||(tot[b.user_id]||0)-(tot[a.user_id]||0));
+  const total=sum(S.sets.filter(s=>s.pact_id===p.id)), pct=Math.min(100,total/p.target*100), me_=mem.find(m=>m.user_id===me.id);
+  return `<a class="sub" href="#pacts" style="text-decoration:none">← Back to pacts</a>
+  <div class="card"><div class="row" style="align-items:flex-start;flex-wrap:wrap"><div style="min-width:0"><div class="meta2"><span class="tag">${A.label==='Custom'?u:A.label}</span><span class="tag ${p.is_public?'pub':''}">${p.is_public?'Public':'Private'}</span></div><h2 style="font-size:clamp(22px,6vw,28px);letter-spacing:-.02em;margin-top:10px">${esc(p.name)}</h2><p class="sub" style="margin-top:4px">${fmt(p.target)} ${u} · ends ${new Date(p.ends_on+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} · ${daysLeft(p)} days left</p></div>
+  <div class="btnrow">${joined?`<button class="btn sm" data-open="${p.id}">Open</button>`:`<button class="btn sm" data-joinp="${p.id}">Join</button>`}${mgr?`<button class="btn sm ghost" data-editpact="${p.id}">${ICON.edit} Edit</button>`:''}</div></div>
+  ${joined?`<div class="pbar" style="background:var(--chip);margin-top:16px"><b style="width:${pct}%;background:var(--ink)"></b></div><div class="sub" style="margin-top:6px">${fmt(total)} / ${fmt(p.target)} ${u} (${pct.toFixed(1)}%)</div>`:''}</div>
+  ${joined?`<div class="card"><div class="eyebrow">Invite people</div><div class="code" style="margin:10px 0 4px">${esc(p.code)}</div><p class="sub">Share the code or the link — anyone who opens it can join${p.is_public?'':' this private pact'}.</p><div class="btnrow" style="margin-top:14px"><button class="btn sm" data-sharep="${p.id}">${ICON.link} Share link</button><button class="btn sm ghost" data-copylink="${p.id}">Copy link</button><button class="btn sm ghost" data-copycode="${p.id}">Copy code</button></div></div>`:''}
+  ${p.rules?`<div class="card"><div class="eyebrow">Pact rules</div><p class="rtext" style="margin-top:8px">${esc(p.rules)}</p></div>`:''}
+  <div class="card"><div class="row"><h3>Members</h3><span class="tiny">${mem.length}</span></div>
+  ${mem.map(m=>`<div class="member">${avatar(m.user_id,'md')}<div class="mid"><b><a href="#u/${m.user_id}" style="text-decoration:none">${esc(pname(m.user_id))}</a> ${m.role==='owner'?'<span class="tag pub">Owner</span>':''}${m.user_id===me.id?' <span class="sub">(you)</span>':''}</b><span class="sub">${joined?`${fmt(tot[m.user_id]||0)} ${u} · `:''}joined ${new Date(m.joined_at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span></div>
+  ${mgr&&m.role!=='owner'?`<div class="macts"><button data-own="${m.user_id}" data-pid="${p.id}">Make owner</button><button class="rm" data-rmm="${m.user_id}" data-pid="${p.id}">Remove</button></div>`:''}</div>`).join('')}</div>
+  ${(joined&&me_?.role==='member')||mgr?`<div class="card danger"><h3>Danger zone</h3><div class="btnrow" style="margin-top:12px">${joined&&me_?.role==='member'?`<button class="btn sm ghost" data-leave="${p.id}">Leave pact</button>`:''}${mgr?`<button class="btn sm red" data-delp="${p.id}">Delete pact</button>`:''}</div>${joined&&me_?.role==='owner'?'<p class="hint">You\'re the owner — make someone else owner before you can leave.</p>':''}</div>`:''}`;
 }
 
 function you(){
@@ -694,46 +847,53 @@ function you(){
   const d=draft||(draft={avatar_url:me.avatar_url||'',before_url:me.before_url||'',after_url:me.after_url||''});
   const photo=(k,label)=>`<div><span class="lbl">${label}</span><div class="photo ${d[k+'_url']?'has':''}">${d[k+'_url']?`<img src="${esc(d[k+'_url'])}" alt="${label} photo">`:`<div>${ICON.img}No photo yet</div>`}</div>
     <div class="links"><button data-up="${k}">${d[k+'_url']?'Replace':'Upload'}</button>${d[k+'_url']?`<button class="mute" data-rm="${k}">Remove</button>`:''}</div>`;
+  const myP=myPacts();
   return `<div class="ygrid">
-  <div class="card pcard a-p">${avatar(me.id,'lg')}<div style="min-width:0"><h2>${esc(me.name)}</h2><div class="em">${esc(authUser?.email||'')}</div>${me.bio?`<div class="bio">${esc(me.bio)}</div>`:''}<a class="vp" href="#u/${me.id}">View my page ↗</a></div></div>
-  <div class="mini a-m"><div class="card"><b>${fmt(us.tot)}</b><span class="tiny">Total</span></div><div class="card"><b>${us.count}</b><span class="tiny">Sets</span></div><div class="card"><b>${us.best}</b><span class="tiny">Best set</span></div><div class="card"><b>${us.streak}</b><span class="tiny">Day streak</span></div></div>
+  <div class="card pcard a-p">${avatar(me.id,'lg')}<div style="min-width:0"><h2>${esc(me.name)} ${isAdmin?'<span class="tag dark" style="vertical-align:middle">Admin</span>':''}</h2><div class="em">${esc(authUser?.email||'')}</div>${me.bio?`<div class="bio">${esc(me.bio)}</div>`:''}<a class="vp" href="#u/${me.id}">View my page ↗</a></div></div>
+  <div class="a-m"><div class="eyebrow" style="margin-bottom:8px">${P?`Your stats in ${esc(P.name)}`:'Your stats'}</div><div class="mini"><div class="card"><b>${fmt(us.tot)}</b><span class="tiny">Total</span></div><div class="card"><b>${us.count}</b><span class="tiny">${P&&!isSetType(P)?'Logs':'Sets'}</span></div><div class="card"><b>${fmt(us.best)}</b><span class="tiny">Best</span></div><div class="card"><b>${us.streak}</b><span class="tiny">Day streak</span></div></div></div>
   <div class="card a-d">
     <h3 style="margin-bottom:18px">Your details</h3>
     <label class="lbl" for="pName">Display name</label><div class="field"><input id="pName" maxlength="40" value="${esc(me.name)}"></div>
     <label class="lbl" for="pBio" style="margin-top:18px">Description</label><div class="field area"><textarea id="pBio" rows="3" maxlength="160" placeholder="A line about you">${esc(me.bio||'')}</textarea></div>
     <div class="pgrid">
       <div class="ppic"><div><span class="lbl">Profile picture</span><div class="sq">${d.avatar_url?`<img src="${esc(d.avatar_url)}" alt="Profile picture">`:esc(initials(me.name))}</div></div>
-        <div><div class="links" style="margin-top:22px"><button data-up="avatar">${d.avatar_url?'Replace':'Upload'}</button>${d.avatar_url?`<button class="mute" data-rm="avatar">Remove</button>`:''}</div><div class="hint">Shows next to your sets.</div></div></div>
+        <div><div class="links" style="margin-top:22px"><button data-up="avatar">${d.avatar_url?'Replace':'Upload'}</button>${d.avatar_url?`<button class="mute" data-rm="avatar">Remove</button>`:''}</div><div class="hint">Shows next to your entries.</div></div></div>
       <div>${photo('before','Before')}<div class="field"><input id="cBefore" maxlength="80" placeholder="Caption" value="${esc(me.before_caption||'')}"></div></div>
       <div>${photo('after','After')}<div class="hint">Add it on the last day.</div><div class="field" style="margin-top:6px"><input id="cAfter" maxlength="80" placeholder="Caption" value="${esc(me.after_caption||'')}"></div></div>
     </div>
     <button class="btn" id="saveProfile" style="margin-top:22px">Save</button>
   </div>
-  ${mine.length?`<div class="card a-r"><h3>Recent sets</h3>${mine.slice(0,6).map(s=>`<div class="recent"><span><b>${s.reps}</b> <span class="sub">${s.note?esc(s.note)+' · ':''}${ago(s.created_at)}</span></span><button data-del="${s.id}" aria-label="Delete this set">Delete</button></div>`).join('')}</div>`:''}
+  <div class="a-r stack">${myP.length?`<div class="card"><h3>Your pacts</h3>${myP.map(p=>{const s=userStats(me.id,p.id);return `<div class="recent"><span><a href="#pact/${p.id}" style="font-weight:600;text-decoration:none">${esc(p.name)}</a><br><span class="sub">${fmt(s.tot)} ${esc(p.unit)} · ${s.count} ${s.count===1?'entry':'entries'} · ${s.streak}-day streak</span></span><button data-open="${p.id}">Open</button></div>`}).join('')}</div>`:''}
+  ${mine.length?`<div class="card"><h3>Recent in ${esc(P.name)}</h3>${mine.slice(0,6).map(s=>`<div class="recent"><span><b>${fmt(s.reps)}</b> <span class="sub">${esc(P.unit)} · ${s.note?esc(s.note)+' · ':''}${ago(s.created_at)}</span></span><button data-del="${s.id}" aria-label="Delete this entry">Delete</button></div>`).join('')}</div>`:''}</div>
   <button class="signout a-s" id="signOut2">${ICON.out} Sign out</button></div>`;
 }
 
 function userPage(){
   const p=prof(viewUser); if(!p) return `<div class="card empty">Couldn't find that person.</div><a class="link" href="#board">Back to the board</a>`;
-  const us=userStats(p.id);
-  const ph=(u,c,l)=>u?`<div><span class="lbl">${l}</span><div class="photo has"><img src="${esc(u)}" alt="${l} photo"></div>${c?`<div class="hint">${esc(c)}</div>`:''}</div>`:'';
+  const us=userStats(p.id), ph=(u,c,l)=>u?`<div><span class="lbl">${l}</span><div class="photo has"><img src="${esc(u)}" alt="${l} photo"></div>${c?`<div class="hint">${esc(c)}</div>`:''}</div>`:'';
   const pics=ph(p.before_url,p.before_caption,'Before')+ph(p.after_url,p.after_caption,'After');
-  return `<a class="sub" href="#board" style="text-decoration:none">← Back to the board</a>
-  <div class="card pcard">${avatar(p.id,'lg')}<div style="min-width:0"><h2>${esc(p.name)}</h2>${p.bio?`<div class="bio">${esc(p.bio)}</div>`:''}${p.signed_at?`<div class="sig" style="font-size:20px;margin-top:6px">${esc(p.name)}</div>`:''}</div></div>
-  <div class="mini"><div class="card"><b>${fmt(us.tot)}</b><span class="tiny">Total</span></div><div class="card"><b>${us.count}</b><span class="tiny">Sets</span></div><div class="card"><b>${us.best}</b><span class="tiny">Best set</span></div><div class="card"><b>${us.streak}</b><span class="tiny">Day streak</span></div></div>
+  const signedHere=PM.find(m=>m.user_id===p.id)?.signed_at;
+  return `<a class="sub" href="#board" style="text-decoration:none">← Back</a>
+  <div class="card pcard">${avatar(p.id,'lg')}<div style="min-width:0"><h2>${esc(p.name)}</h2>${p.bio?`<div class="bio">${esc(p.bio)}</div>`:''}${signedHere?`<div class="sig" style="font-size:20px;margin-top:6px">${esc(p.name)}</div>`:''}</div></div>
+  ${P?`<div><div class="eyebrow" style="margin-bottom:8px">Stats in ${esc(P.name)}</div><div class="mini"><div class="card"><b>${fmt(us.tot)}</b><span class="tiny">Total</span></div><div class="card"><b>${us.count}</b><span class="tiny">Entries</span></div><div class="card"><b>${fmt(us.best)}</b><span class="tiny">Best</span></div><div class="card"><b>${us.streak}</b><span class="tiny">Day streak</span></div></div></div>`:''}
   ${pics?`<div class="card"><div class="pgrid" style="margin-top:0;max-width:560px">${pics}</div></div>`:''}
-  <div class="feedhead"><h2>Recent sets</h2></div><div class="stack">${us.mine.slice(0,10).map(feedItem).join('')||'<div class="card empty">No sets yet.</div>'}</div>`;
+  ${P?`<div class="feedhead"><h2>Recent entries</h2></div><div class="stack">${us.mine.slice(0,10).map(feedItem).join('')||'<div class="card empty">Nothing logged yet.</div>'}</div>`:''}`;
 }
 
 function rules(){
-  const R=[['Log sets, not totals','Do 12 push-ups, log 12. Later you do 8 more — log 8. Each set is its own entry, logged right after you finish it. Dumping a big daily number at midnight defeats the point.'],
+  if(!P) return noPact();
+  const sets=isSetType(P);
+  const R=[[`Log ${sets?'sets':'entries'}, not totals`,`Do 12, log 12. Later you do 8 more — log 8. Each entry is logged right after you finish it. Dumping a big daily number at midnight defeats the point.`],
   ['One shared goal',"Everything you log adds to the same group total. Nobody's chasing a personal target — we all get there together or not at all."],
-  ['Anything counts','Knees, incline, one terrible set before breakfast. A set of 5 still moves the bar. No minimum, no judgement.'],
+  ['Anything counts',P.activity==='pushups'?'Knees, incline, one terrible set before breakfast. A set of 5 still moves the bar. No minimum, no judgement.':'A short session, a slow day, one weak effort — it still moves the bar. No minimum, no judgement.'],
   ['The leaderboard is a joke',"It's there for bragging rights and nothing else. Being top of the board does not make anyone the group champion."],
   ['Keep it friendly','Cheer people on. If someone goes quiet for a week, a comment beats a lecture.']];
-  return `<div class="ph"><div class="eyebrow">The short version</div><h1>How it works</h1><p>Everyone logs their sets, and every set pushes the same number up.</p></div>
+  return `${pswitch()}
+  <div class="ph"><div class="eyebrow">The short version</div><h1>How it works</h1><p>Everyone logs their progress, and every entry pushes the same number up.</p></div>
+  <div class="card"><div class="row" style="align-items:flex-start"><div><div class="eyebrow">Rules for this pact</div><h3 style="font-size:16px;margin-top:6px">${esc(P.name)}</h3></div>${canManage(P)?`<button class="btn sm ghost" data-editpact="${P.id}">${ICON.edit} Edit</button>`:''}</div>
+  <p class="rtext" style="margin-top:10px">${P.rules?esc(P.rules):'No custom rules for this pact — the standard guide below applies.'}</p></div>
   <div class="rgrid">${R.map((r,i)=>`<div class="card rule"><span class="no">${i+1}</span><div><h3>${r[0]}</h3><p>${r[1]}</p></div></div>`).join('')}
-  <div class="dark"><h3>Adding people</h3><p>Share the app link and have them sign up with their email. Once they've set a display name on the profile tab, their sets show up in the feed and on the board.</p></div></div>`;
+  <div class="dark"><h3>Adding people</h3><p>Open the Pacts tab, hit Manage on your pact, and share the invite link or code. They sign up, set a display name on the You tab, and their entries show up in the feed and on the board.</p></div></div>`;
 }
 
 /* ---------- images ---------- */
@@ -749,18 +909,100 @@ $('#fileIn').onchange=async e=>{
   }catch(err){toast(err.message||'Upload failed')}
 };
 
-/* ---------- events ---------- */
+/* ---------- pact actions ---------- */
 async function refresh(){await load();render();}
+async function joinCode(raw){
+  let code=String(raw||'').trim(); const m=code.match(/join\/([A-Za-z0-9]+)/); if(m)code=m[1];
+  if(!code){toast('Enter a code first');return false;}
+  const {data,error}=await sb.rpc('join_pact',{p_code:code});
+  if(error){toast(/Invalid/i.test(error.message)?"That code doesn't match any pact":error.message);return false;}
+  await load(); selectPact(data); toast('You joined the pact'); return true;
+}
+async function joinPublic(id){
+  const {error}=await sb.from('pact_members').insert({pact_id:id,user_id:me.id,role:'member'}); if(error)return toast(error.message);
+  await load(); selectPact(id); toast('You joined the pact'); render();
+}
+async function leavePact(id){
+  if(!confirm('Leave this pact? Your logged entries stay in it.'))return;
+  const {error}=await sb.from('pact_members').delete().match({pact_id:id,user_id:me.id}); if(error)return toast(error.message);
+  await load(); toast('You left the pact'); location.hash='#pacts'; render();
+}
+async function removeMember(pid,uid){
+  if(!confirm(`Remove ${pname(uid)} from this pact?`))return;
+  const {error}=await sb.from('pact_members').delete().match({pact_id:pid,user_id:uid}); if(error)return toast(error.message);
+  toast('Member removed'); await refresh();
+}
+async function makeOwner(pid,uid){
+  if(!confirm(`Make ${pname(uid)} the owner? You'll become a regular member.`))return;
+  const {error}=await sb.rpc('transfer_pact',{p:pid,new_owner:uid}); if(error)return toast(error.message);
+  toast('Ownership transferred'); await refresh();
+}
+async function deletePact(id){
+  const p=S.pacts.find(x=>x.id===id); if(!confirm(`Delete "${p.name}" for everyone? All its entries and chat will be lost. This can't be undone.`))return;
+  const {data,error}=await sb.from('pacts').delete().eq('id',id).select(); if(error)return toast(error.message);
+  if(!data?.length)return toast("You don't have permission to delete that pact");
+  await load(); toast('Pact deleted'); location.hash='#pacts'; render();
+}
+
+/* create dialog */
+let newAct='pushups', nameTouched=false;
+function buildPresets(){
+  $('#presets').innerHTML=Object.entries(ACT).map(([k,a])=>`<button type="button" data-pre="${k}" class="${k===newAct?'on':''}">${a.label}</button>`).join('');
+  document.querySelectorAll('#presets [data-pre]').forEach(b=>b.onclick=()=>{newAct=b.dataset.pre;applyPreset()});
+}
+function applyPreset(){
+  const a=ACT[newAct]; buildPresets(); $('#unitF').classList.toggle('hidden',newAct!=='custom'); $('#nTarget').value=a.target;
+  if(!nameTouched)$('#nName').value=newAct==='custom'?'':a.label+' pact';
+}
+function openCreate(){
+  newAct='pushups'; nameTouched=false; const d=new Date(); d.setDate(d.getDate()+30);
+  $('#nEnd').value=d.toISOString().slice(0,10); $('#nRules').value=''; $('#nPublic').checked=false; $('#nUnit').value='';
+  $('#pubF').classList.toggle('hidden',!isAdmin); applyPreset(); $('#pactDlg').showModal();
+}
+$('#nName').oninput=()=>{nameTouched=true};
+$('#nCancel').onclick=()=>$('#pactDlg').close();
+$('#nCreate').onclick=async()=>{
+  const name=$('#nName').value.trim(), target=parseFloat($('#nTarget').value), end=$('#nEnd').value, a=ACT[newAct];
+  const unit=newAct==='custom'?$('#nUnit').value.trim():a.unit;
+  if(!name)return toast('Give your pact a name');
+  if(!unit)return toast('What are you counting? Add a unit');
+  if(!(target>0))return toast('Set a target above zero');
+  if(!end||new Date(end+'T23:59:59')<new Date())return toast('Pick an end date in the future');
+  $('#nCreate').disabled=true;
+  const {data,error}=await sb.rpc('create_pact',{p_name:name,p_activity:newAct,p_unit:unit,p_target:target,p_ends_on:end,p_is_public:isAdmin&&$('#nPublic').checked,p_rules:$('#nRules').value.trim()||null});
+  $('#nCreate').disabled=false; if(error)return toast(error.message);
+  $('#pactDlg').close(); await load(); selectPact(data.id); toast('Pact created — invite your crew'); location.hash='#pact/'+data.id; if(window.__v==='pact')render();
+};
+/* edit dialog */
+let editId=null;
+function openEdit(id){
+  const p=S.pacts.find(x=>x.id===id); if(!p)return; editId=id;
+  $('#eName').value=p.name; $('#eTarget').value=p.target; $('#eEnd').value=p.ends_on; $('#eRules').value=p.rules||'';
+  $('#ePubF').classList.toggle('hidden',!isAdmin); $('#ePublic').checked=p.is_public; $('#editDlg').showModal();
+}
+$('#eCancel').onclick=()=>$('#editDlg').close();
+$('#eSave').onclick=async()=>{
+  const name=$('#eName').value.trim(), target=parseFloat($('#eTarget').value), end=$('#eEnd').value;
+  if(!name||!(target>0)||!end)return toast('Fill in the name, target and end date');
+  const payload={name,target,ends_on:end,rules:$('#eRules').value.trim()||null}; if(isAdmin)payload.is_public=$('#ePublic').checked;
+  const {data,error}=await sb.from('pacts').update(payload).eq('id',editId).select(); if(error)return toast(error.message);
+  if(!data?.length)return toast("You don't have permission to edit this pact");
+  $('#editDlg').close(); toast('Pact updated'); await refresh();
+};
+
+/* ---------- events ---------- */
 function bind(){
   const q=(s,fn)=>document.querySelectorAll('#main '+s).forEach(fn);
+  const ps=$('#pactSel'); if(ps) ps.onchange=()=>{selectPact(ps.value);feedLimit=0;render();};
+  const iv=$('#invite'); if(iv) iv.onclick=()=>shareInvite(P);
   q('[data-pick]',b=>b.onclick=()=>{$('#reps').value=b.dataset.pick;document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));if(curLayout!=='mobile')$('#reps').focus();});
   const r=$('#reps'); if(r){r.oninput=()=>document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.pick===r.value)); r.onkeydown=e=>{if(e.key==='Enter')$('#logBtn').click()}; $('#note').onkeydown=e=>{if(e.key==='Enter')$('#logBtn').click()};}
   const lb=$('#logBtn'); if(lb) lb.onclick=async()=>{
-    const reps=parseInt($('#reps').value,10); if(!reps||reps<1||reps>1000){toast('Enter reps between 1 and 1000');return;}
-    lb.disabled=true; const {error}=await sb.from('sets').insert({user_id:me.id,reps,note:$('#note').value.trim()||null});
-    if(error){toast(error.message);lb.disabled=false;return;} $('#reps').value='';$('#note').value=''; toast(`Logged ${reps}. Nice.`); await refresh();};
-  const eg=$('#editGoal'); if(eg) eg.onclick=()=>{const G=goal();$('#gTitle').value=G.title;$('#gTarget').value=G.target;$('#gEnd').value=G.end;$('#goalDlg').showModal();};
-  const sg=$('#signBtn'); if(sg) sg.onclick=async()=>{const {error}=await sb.from('profiles').update({signed_at:new Date().toISOString()}).eq('id',me.id); if(error)return toast(error.message); toast('Pact signed'); await refresh();};
+    const amt=Math.round(parseFloat($('#reps').value)*100)/100; if(!(amt>0)||amt>10000){toast('Enter an amount between 0 and 10,000');return;}
+    lb.disabled=true; const {error}=await sb.from('sets').insert({user_id:me.id,pact_id:P.id,reps:amt,note:$('#note').value.trim()||null});
+    if(error){toast(error.message);lb.disabled=false;return;} $('#reps').value='';$('#note').value=''; toast(`Logged ${fmt(amt)} ${P.unit}. Nice.`); await refresh();};
+  const eg=$('#editGoal'); if(eg) eg.onclick=()=>openEdit(P.id);
+  const sg=$('#signBtn'); if(sg) sg.onclick=async()=>{const {error}=await sb.rpc('sign_pact',{p:P.id}); if(error)return toast(error.message); toast('Pact signed'); await refresh();};
   q('[data-ff]',b=>b.onclick=()=>{feedFilter=b.dataset.ff;feedLimit=0;render();});
   const mo=$('#more'); if(mo) mo.onclick=()=>{feedLimit=(feedLimit||pageSize())+pageSize();render();};
   q('[data-like]',b=>b.onclick=async()=>{const id=+b.dataset.like; const has=S.reactions.some(x=>x.set_id===id&&x.user_id===me.id);
@@ -769,7 +1011,7 @@ function bind(){
   q('[data-cs]',b=>b.onclick=async()=>{const id=+b.dataset.cs, inp=document.querySelector(`[data-ci="${id}"]`), body=inp.value.trim(); if(!body)return; inp.value='';
     const {error}=await sb.from('comments').insert({set_id:id,user_id:me.id,body}); if(error)toast(error.message); await refresh();});
   q('[data-ci]',i=>i.onkeydown=e=>{if(e.key==='Enter')document.querySelector(`[data-cs="${i.dataset.ci}"]`).click()});
-  q('[data-del]',b=>b.onclick=async()=>{if(!confirm('Delete this set?'))return; const {error}=await sb.from('sets').delete().eq('id',+b.dataset.del); if(error)toast(error.message); await refresh();});
+  q('[data-del]',b=>b.onclick=async()=>{if(!confirm('Delete this entry?'))return; const {error}=await sb.from('sets').delete().eq('id',+b.dataset.del); if(error)toast(error.message); await refresh();});
   q('[data-win]',b=>b.onclick=()=>{boardWin=b.dataset.win;render();});
   q('[data-up]',b=>b.onclick=()=>{pendingKind=b.dataset.up;$('#fileIn').click();});
   q('[data-rm]',b=>b.onclick=()=>{draft[b.dataset.rm+'_url']='';render();});
@@ -780,17 +1022,24 @@ function bind(){
     sp.disabled=false; if(error)return toast(error.message); draft=null; toast('Saved'); await load(); render(true);};
   const so=$('#signOut2'); if(so) so.onclick=()=>sb.auth.signOut();
   const ci=$('#chatIn'); if(ci){
-    const send=async()=>{const body=ci.value.trim(); if(!body)return; ci.value=''; $('#chatSend').classList.remove('ready'); const {error}=await sb.from('messages').insert({user_id:me.id,body}); if(error)toast(error.message); await load(); render(); const cb=$('#chatbox'); cb.scrollTop=cb.scrollHeight; $('#chatIn').focus();};
+    const send=async()=>{const body=ci.value.trim(); if(!body)return; ci.value=''; $('#chatSend').classList.remove('ready'); const {error}=await sb.from('messages').insert({user_id:me.id,pact_id:P.id,body}); if(error)toast(error.message); await load(); render(); const cb=$('#chatbox'); cb.scrollTop=cb.scrollHeight; $('#chatIn').focus();};
     $('#chatSend').onclick=send; ci.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)send()}; ci.oninput=()=>$('#chatSend').classList.toggle('ready',!!ci.value.trim());
   }
+  /* pacts */
+  const jb=$('#joinBtn'); if(jb){const go=async()=>{if(await joinCode($('#joinCode').value)){location.hash='#home';}};jb.onclick=go;$('#joinCode').onkeydown=e=>{if(e.key==='Enter')go()};}
+  const np=$('#newPact'); if(np) np.onclick=openCreate;
+  q('[data-open]',b=>b.onclick=()=>{selectPact(b.dataset.open);location.hash='#home';if(window.__v==='home')render();});
+  q('[data-joinp]',b=>b.onclick=()=>joinPublic(b.dataset.joinp));
+  q('[data-editpact]',b=>b.onclick=()=>openEdit(b.dataset.editpact));
+  q('[data-sharep]',b=>b.onclick=()=>shareInvite(S.pacts.find(x=>x.id===b.dataset.sharep)));
+  q('[data-copylink]',b=>b.onclick=()=>copyText(inviteLink(S.pacts.find(x=>x.id===b.dataset.copylink)),'Invite link copied'));
+  q('[data-copycode]',b=>b.onclick=()=>copyText(S.pacts.find(x=>x.id===b.dataset.copycode).code,'Code copied'));
+  q('[data-leave]',b=>b.onclick=()=>leavePact(b.dataset.leave));
+  q('[data-delp]',b=>b.onclick=()=>deletePact(b.dataset.delp));
+  q('[data-rmm]',b=>b.onclick=()=>removeMember(b.dataset.pid,b.dataset.rmm));
+  q('[data-own]',b=>b.onclick=()=>makeOwner(b.dataset.pid,b.dataset.own));
 }
-$('#gCancel').onclick=()=>$('#goalDlg').close();
-$('#gSave').onclick=async()=>{
-  const title=$('#gTitle').value.trim(), target=parseInt($('#gTarget').value,10), ends_on=$('#gEnd').value;
-  if(!title||!target||target<1||!ends_on){toast('Fill in all three fields');return;}
-  const {error}=await sb.from('settings').upsert({id:1,title,target,ends_on}); if(error)return toast(error.message);
-  $('#goalDlg').close(); toast('Goal updated'); await refresh();
-};
 </script>
+
 </body>
 </html>
