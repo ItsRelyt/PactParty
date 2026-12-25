@@ -8,21 +8,21 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Pact Party</title>
 <meta name="description" content="Group challenges. Log every entry, hit the goal together.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2226%22 fill=%22%232b37f0%22/><path d=%22M26 54l16 16 32-38%22 fill=%22none%22 stroke=%22%23ffe14d%22 stroke-width=%2212%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/></svg>">
+<link rel="icon" href="data:image/svg+xml,%3Csvg class=%22gor gor-mark%22 viewBox=%220 0 64 64%22 aria-hidden=%22true%22%3E%3Ccircle cx=%2210%22 cy=%2235%22 r=%227%22 fill=%22%233d4268%22/%3E%3Ccircle cx=%2254%22 cy=%2235%22 r=%227%22 fill=%22%233d4268%22/%3E%3Ccircle cx=%2210%22 cy=%2235%22 r=%223.3%22 fill=%22%23f0d6ba%22/%3E%3Ccircle cx=%2254%22 cy=%2235%22 r=%223.3%22 fill=%22%23f0d6ba%22/%3E%3Cpath d=%22M32 5c-10 0-18 4-20 15-2 10 0 19 4 25 4 6 10 10 16 10s12-4 16-10c4-6 6-15 4-25C50 9 42 5 32 5z%22 fill=%22%233d4268%22/%3E%3Cpath d=%22M32 24c-9 0-15 5-15 13 0 9 6 15 15 15s15-6 15-15c0-8-6-13-15-13z%22 fill=%22%23f0d6ba%22/%3E%3Cpath d=%22M16 30c3-8 29-8 32 0v-9c-4-7-28-7-32 0z%22 fill=%22%233d4268%22/%3E%3Ccircle cx=%2225.5%22 cy=%2233%22 r=%222.6%22 fill=%22%23191c33%22/%3E%3Ccircle cx=%2238.5%22 cy=%2233%22 r=%222.6%22 fill=%22%23191c33%22/%3E%3Ccircle cx=%2226.4%22 cy=%2232.1%22 r=%22.9%22 fill=%22%23fff%22/%3E%3Ccircle cx=%2239.4%22 cy=%2232.1%22 r=%22.9%22 fill=%22%23fff%22/%3E%3Cellipse cx=%2229.3%22 cy=%2242%22 rx=%221.7%22 ry=%222.3%22 fill=%22%238d6c5a%22/%3E%3Cellipse cx=%2234.7%22 cy=%2242%22 rx=%221.7%22 ry=%222.3%22 fill=%22%238d6c5a%22/%3E%3Cpath d=%22M26.5 47.5c3.4 2.8 7.6 2.8 11 0%22 stroke=%22%238d6c5a%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 fill=%22none%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400;500;600;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --paper:#f3f4fa; --card:#ffffff; --ink:#0e1127; --mute:#676c88; --line:#e1e3ee; --chip:#eceef8;
-  --cobalt:#2b37f0; --hi:#ffe14d; --hi-soft:#fff6bd; --hi-edge:#ecc800; --good:#168a5c; --bad:#cf3b35;
+  --paper:#f5f5f9; --card:#ffffff; --ink:#1b1e38; --mute:#6b7090; --line:#e7e9f2; --chip:#eef0f8;
+  --cobalt:#3b46d6; --hero:#3b46d6; --hi:#fbdd63; --hi-soft:#fff4c7; --hi-edge:#e8c43a; --good:#1b8a60; --bad:#c9443e;
   --display:'Bricolage Grotesque',system-ui,sans-serif; --sans:'Instrument Sans',system-ui,sans-serif; --script:'Caveat',cursive;
   --ease:cubic-bezier(.2,.8,.2,1); --spring:cubic-bezier(.34,1.56,.64,1);
   --pad:clamp(14px,4vw,24px); --safe-b:env(safe-area-inset-bottom,0px);
   --r-card:18px; --r-ctl:12px;
 }
-:root[data-theme="dark"]{--paper:#0b0d1d;--card:#141733;--ink:#eef0ff;--mute:#8d92b3;--line:#252a50;--chip:#1c2043;--hi-soft:#38330f;--bad:#ff6b64}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#0b0d1d;--card:#141733;--ink:#eef0ff;--mute:#8d92b3;--line:#252a50;--chip:#1c2043;--hi-soft:#38330f;--bad:#ff6b64}}
+:root[data-theme="dark"]{--paper:#12152b;--card:#1a1e3b;--ink:#eceefb;--mute:#979cc0;--line:#2b3060;--chip:#232850;--hi-soft:#3b3615;--bad:#ff7a73;--cobalt:#7a83ff;--hero:#2e37a6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#12152b;--card:#1a1e3b;--ink:#eceefb;--mute:#979cc0;--line:#2b3060;--chip:#232850;--hi-soft:#3b3615;--bad:#ff7a73;--cobalt:#7a83ff;--hero:#2e37a6}}
 *{box-sizing:border-box;margin:0}
 html{background:var(--paper);-webkit-text-size-adjust:100%}
 body{font-family:var(--sans);color:var(--ink);background:var(--paper);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100dvh;transition:background .3s,color .3s}
@@ -65,18 +65,16 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .new{animation:flash 1.6s ease-out both,rise .45s var(--ease) both!important}
 .msgw.new{animation:bubble .4s var(--spring) both!important;background:none}
 .liked-pop svg{animation:heart .5s var(--ease)}
-.loading{display:flex;gap:6px;justify-content:center;padding:60px}
-.loading i{width:9px;height:9px;border-radius:50%;background:var(--cobalt);animation:dots 1s infinite}
-.loading i:nth-child(2){animation-delay:.15s}.loading i:nth-child(3){animation-delay:.3s}
+.loading{display:grid;place-items:center;padding:70px}.loading .gor{width:72px;animation:hop .9s var(--ease) infinite}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 /* ---------- shell ---------- */
 #side{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--line)}
 .side-in{max-width:780px;margin:0 auto;height:58px;display:flex;align-items:center;gap:10px;padding:0 var(--pad)}
 .logo{display:flex;align-items:center;gap:9px;font-family:var(--display);font-weight:750;font-size:17px;letter-spacing:-.02em;text-decoration:none;white-space:nowrap}
-.logo .mark{width:26px;height:26px;border-radius:8px;background:var(--cobalt);display:grid;place-items:center;transition:transform .4s var(--spring)}
+.logo .mark{width:32px;height:32px;border-radius:10px;background:var(--hi);display:grid;place-items:center;padding:3px;transition:transform .4s var(--spring)}
 .logo:hover .mark{transform:rotate(-12deg) scale(1.08)}
-.logo .mark svg{width:15px;height:15px;stroke:var(--hi);stroke-width:3}
+.logo .mark svg{width:100%;height:100%}
 #pactPick{flex:1;min-width:0;display:flex;justify-content:flex-end}
 .psel select{appearance:none;-webkit-appearance:none;max-width:100%;border:1px solid var(--line);border-radius:var(--r-ctl);padding:8px 34px 8px 12px;font-weight:600;font-size:13.5px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 11px center;cursor:pointer;text-overflow:ellipsis;transition:border-color .2s,transform .2s var(--ease)}
 .psel select:hover{border-color:var(--ink)}
@@ -125,7 +123,7 @@ main{width:100%;max-width:780px;margin:0 auto;padding:var(--pad) var(--pad) calc
 }
 
 /* ---------- primitives ---------- */
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:clamp(16px,4vw,22px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:clamp(16px,4vw,22px);box-shadow:0 1px 2px rgba(27,30,56,.04)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .view{display:flex;flex-direction:column;gap:clamp(12px,3vw,18px)}
 .stack{display:flex;flex-direction:column;gap:clamp(12px,3vw,18px);min-width:0}
@@ -161,9 +159,9 @@ main{width:100%;max-width:780px;margin:0 auto;padding:var(--pad) var(--pad) calc
 .page-title h1{font-size:clamp(28px,7vw,38px)}
 
 /* ---------- hero ---------- */
-.hero{position:relative;background:var(--cobalt);color:#fff;border-radius:clamp(22px,5vw,30px);padding:clamp(20px,5vw,34px);display:grid;gap:26px;overflow:hidden}
+.hero{position:relative;background:var(--hero);color:#f4f5ff;border-radius:clamp(22px,5vw,30px);padding:clamp(20px,5vw,34px);display:grid;gap:26px;overflow:hidden}
 .hl{min-width:0}
-.hrow{display:flex;align-items:center;gap:10px;padding-right:96px;min-height:36px}
+.hrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding-right:140px;min-height:38px}
 .hname{font-family:var(--display);font-weight:600;font-size:clamp(15px,4vw,17px);opacity:.92;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .badge{background:var(--hi);color:#0e1127;font-size:12px;font-weight:700;padding:4px 11px;border-radius:99px;white-space:nowrap;flex:none}
 .total{font-family:var(--display);font-weight:720;font-size:clamp(64px,21vw,128px);line-height:.92;letter-spacing:-.045em;margin-top:clamp(14px,4vw,26px);font-variant-numeric:tabular-nums}
@@ -285,7 +283,7 @@ main{width:100%;max-width:780px;margin:0 auto;padding:var(--pad) var(--pad) calc
 .msgw.me{align-items:flex-end}
 .msgw .who{font-size:12px;color:var(--mute);margin:0 0 4px 8px;font-weight:500}
 .bub{max-width:min(84%,470px);padding:10px 16px;border-radius:20px 20px 20px 6px;background:var(--chip);font-size:14.5px;overflow-wrap:anywhere;white-space:pre-wrap}
-.msgw.me .bub{background:var(--cobalt);color:#fff;border-radius:20px 20px 6px 20px}
+.msgw.me .bub{background:var(--hero);color:#f4f5ff;border-radius:20px 20px 6px 20px}
 .msgw .tm{font-size:11px;color:var(--mute);margin:4px 8px 0;display:flex;align-items:center;gap:6px}
 .msgw .tm button{color:var(--mute);display:inline-grid;place-items:center;padding:2px;transition:color .2s}.msgw .tm button:hover{color:var(--bad)}
 .msgw .tm svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -293,7 +291,7 @@ main{width:100%;max-width:780px;margin:0 auto;padding:var(--pad) var(--pad) calc
 .chatbar{display:flex;gap:10px;padding:12px;border-top:1px solid var(--line)}
 .chatbar .field{flex:1;border-radius:99px;padding:0 20px}
 .send{width:46px;height:46px;border-radius:50%;background:var(--chip);color:var(--mute);display:grid;place-items:center;flex:none;transition:background .25s,color .25s,transform .3s var(--spring)}
-.send.ready{background:var(--cobalt);color:#fff}.send.ready:hover{transform:translateX(2px) rotate(-8deg)}.send:active{transform:scale(.88)}
+.send.ready{background:var(--hero);color:#f4f5ff}.send.ready:hover{transform:translateX(2px) rotate(-8deg)}.send:active{transform:scale(.88)}
 .crew{display:none}
 @media(min-width:1024px){.crew{display:block}}
 .crew .m{display:flex;align-items:center;gap:12px;padding:10px 0}
@@ -385,9 +383,9 @@ main{width:100%;max-width:780px;margin:0 auto;padding:var(--pad) var(--pad) calc
 .auth-art{display:none}
 @media(min-width:900px){
   #authView{grid-template-columns:1.1fr 1fr}
-  .auth-art{display:flex;flex-direction:column;justify-content:space-between;background:var(--cobalt);color:#fff;padding:52px}
+  .auth-art{display:flex;flex-direction:column;justify-content:space-between;background:var(--hero);color:#f4f5ff;padding:52px}
   .auth-art h2{font-size:clamp(56px,6.4vw,92px);font-weight:720;letter-spacing:-.045em;line-height:.95;max-width:560px;animation:rise .8s var(--ease) .1s both}
-  .auth-art .logo .mark{background:var(--hi)}.auth-art .logo .mark svg{stroke:var(--cobalt)}
+  
   .auth-art .sigline{font-family:var(--script);font-size:34px;color:var(--hi);animation:sig 1.4s var(--ease) .8s both}
 }
 .err{color:var(--bad);font-size:13.5px;margin:8px 0;min-height:20px;font-weight:500}
@@ -414,6 +412,40 @@ dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
 .toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translate(-50%,16px) scale(.96);background:var(--ink);color:var(--paper);padding:12px 20px;border-radius:99px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s,transform .4s var(--spring);z-index:50;max-width:90vw;text-align:center}
 @media(min-width:640px){.toast{bottom:28px}}
 .toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
+
+/* ---------- mascot ---------- */
+.gor{display:block;width:100%;height:auto;overflow:visible}
+:root[data-theme="dark"] .gor{filter:brightness(1.35)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gor{filter:brightness(1.35)}}
+.empty .gor{width:min(132px,42vw);margin:0 auto 8px}.empty.sm .gor{width:92px}
+.empty p{max-width:30ch;margin:0 auto}.empty h3{margin-bottom:2px}
+.sleepcard{display:grid;place-items:center;padding:clamp(22px,6vw,48px)}.sleepcard .gor{width:min(360px,100%)}
+.ended{display:flex;align-items:center;gap:12px;margin-top:10px;background:var(--chip);border-radius:var(--r-ctl);padding:8px 14px 8px 8px}.ended .gor{width:76px;flex:none}.ended .warn{margin:0}
+.hero-gor{position:absolute;right:-34px;bottom:-36px;width:min(230px,46%);opacity:.12;pointer-events:none;mix-blend-mode:soft-light}.hero-gor .gor{filter:none}
+.hero .hl,.hero .hr{position:relative;z-index:1}.htools{z-index:2}
+.side-mascot{display:none}
+@media(min-width:1024px){.side-mascot{display:block;width:118px;margin:0 auto 2px}}
+.auth-gor{width:min(380px,64%);align-self:flex-end;margin-right:4%}
+@keyframes hop{0%,100%{transform:translateY(0) scale(1,1)}45%{transform:translateY(-14px) scale(.96,1.04)}85%{transform:translateY(0) scale(1.06,.94)}}
+@keyframes zfloat{0%{opacity:0;transform:translate(-4px,8px) scale(.7)}30%{opacity:1}100%{opacity:0;transform:translate(8px,-14px) scale(1.15)}}
+@keyframes breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.03)}}
+@keyframes bub{0%,100%{transform:scale(.25);opacity:.2}55%{transform:scale(1.5);opacity:.95}}
+@keyframes wave{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(13deg)}}
+.zz{animation:zfloat 3.2s ease-in infinite;transform-box:fill-box;transform-origin:center}.zz2{animation-delay:1.05s}.zz3{animation-delay:2.1s}
+.g-body{transform-box:fill-box;transform-origin:50% 100%;animation:breathe 3.6s ease-in-out infinite}
+.g-bubble{transform-box:fill-box;transform-origin:0% 50%;animation:bub 3.6s ease-in-out infinite}
+.g-wave{transform-box:fill-box;transform-origin:35% 100%;animation:wave 1.7s ease-in-out infinite}
+.fact b.ahead{color:var(--hi)}.fact b em{font:500 12px var(--sans);font-style:normal;opacity:.95;margin-left:7px}
+.icon-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rules-list li{animation:none}.anim .rules-list li{animation:rise .5s var(--ease) both;animation-delay:calc(var(--n,0)*60ms + 150ms)}
+.redit{align-items:flex-start}.redit .icon-btn{margin-top:4px;flex:none}.redit .icon-btn:hover{color:var(--bad)}
+.rfields{flex:1;min-width:0}
+.rfields input,.rfields textarea{display:block;width:calc(100% + 20px);margin-left:-10px;border:1px dashed color-mix(in srgb,var(--line) 85%,transparent);background:transparent;border-radius:10px;padding:5px 10px;outline:0;resize:none;transition:border-color .2s,background .2s,box-shadow .25s var(--ease)}
+.rfields input{font-family:var(--display);font-size:16px;font-weight:650}
+.rfields textarea{font-size:14.5px;color:var(--mute);line-height:1.5}
+.rfields input:hover,.rfields textarea:hover{border-color:var(--mute)}.rfields textarea{overflow:hidden}.rfields input{margin-bottom:2px}
+.rfields input:focus,.rfields textarea:focus{border-color:var(--cobalt);background:var(--card);box-shadow:0 0 0 4px color-mix(in srgb,var(--cobalt) 14%,transparent);color:var(--ink)}
+.rfields input::placeholder,.rfields textarea::placeholder{color:var(--mute);opacity:.6;font-weight:400}
 @media(hover:none) and (pointer:coarse){.chip{padding:13px 0}.act button{padding:9px 11px}.mseg button{padding:8px 15px}}
 @media(max-width:380px){.sq{width:80px;height:80px}.mini span{font-size:11px}}
 </style>
@@ -423,9 +455,9 @@ dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
 <div id="setup" class="setup hidden"><h1 style="font-size:24px">Connect Supabase</h1><p class="sub" style="margin-top:8px">Add your project URL and anon key to <code>config.js</code>.</p></div>
 
 <div id="authView" class="hidden">
-  <div class="auth-art"><a class="logo" href="#"><span class="mark"><svg class="i" viewBox="0 0 24 24"><path d="M5 13l4 4 10-11"/></svg></span>Pact Party</a><h2>Hit the number together.</h2><div class="sigline">signed, the crew</div></div>
+  <div class="auth-art"><a class="logo" href="#"><span class="mark"><svg class="gor gor-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="10" cy="35" r="7" fill="#3d4268"/><circle cx="54" cy="35" r="7" fill="#3d4268"/><circle cx="10" cy="35" r="3.3" fill="#f0d6ba"/><circle cx="54" cy="35" r="3.3" fill="#f0d6ba"/><path d="M32 5c-10 0-18 4-20 15-2 10 0 19 4 25 4 6 10 10 16 10s12-4 16-10c4-6 6-15 4-25C50 9 42 5 32 5z" fill="#3d4268"/><path d="M32 24c-9 0-15 5-15 13 0 9 6 15 15 15s15-6 15-15c0-8-6-13-15-13z" fill="#f0d6ba"/><path d="M16 30c3-8 29-8 32 0v-9c-4-7-28-7-32 0z" fill="#3d4268"/><circle cx="25.5" cy="33" r="2.6" fill="#191c33"/><circle cx="38.5" cy="33" r="2.6" fill="#191c33"/><circle cx="26.4" cy="32.1" r=".9" fill="#fff"/><circle cx="39.4" cy="32.1" r=".9" fill="#fff"/><ellipse cx="29.3" cy="42" rx="1.7" ry="2.3" fill="#8d6c5a"/><ellipse cx="34.7" cy="42" rx="1.7" ry="2.3" fill="#8d6c5a"/><path d="M26.5 47.5c3.4 2.8 7.6 2.8 11 0" stroke="#8d6c5a" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></span>Pact Party</a><h2>Hit the number together.</h2><div class="auth-gor"><svg class="gor gor-idle" viewBox="0 0 220 198" aria-hidden="true"><ellipse cx="110" cy="190" rx="86" ry="7" fill="#191c33" opacity=".08"/><g class="g-body"><path d="M18 182C18 118 56 92 110 92s92 26 92 90z" fill="#3d4268"/><ellipse cx="110" cy="150" rx="46" ry="36" fill="#4a5080"/><path d="M50 156c-8 10-8 20-4 24" stroke="#2f3358" stroke-width="30" stroke-linecap="round" fill="none"/><g class="g-wave"><path d="M168 150c10-14 14-30 14-46" stroke="#353a60" stroke-width="28" stroke-linecap="round" fill="none"/><circle cx="182" cy="96" r="17" fill="#353a60"/></g></g><g ><circle cx="62" cy="88" r="12" fill="#3d4268"/><circle cx="158" cy="88" r="12" fill="#3d4268"/><circle cx="62" cy="88" r="6" fill="#f0d6ba"/><circle cx="158" cy="88" r="6" fill="#f0d6ba"/><circle cx="110" cy="84" r="49" fill="#3d4268"/><path d="M110 72c-24 0-36 15-36 32 0 19 16 32 36 32s36-13 36-32c0-17-12-32-36-32z" fill="#f0d6ba"/><path d="M68 82c8-17 76-17 84 0v-13c-9-13-75-13-84 0z" fill="#3d4268"/><circle cx="95" cy="90" r="6.5" fill="#fff"/><circle cx="125" cy="90" r="6.5" fill="#fff"/><circle cx="96.5" cy="91" r="3.8" fill="#191c33"/><circle cx="123.5" cy="91" r="3.8" fill="#191c33"/><circle cx="97.8" cy="89.6" r="1.2" fill="#fff"/><circle cx="124.8" cy="89.6" r="1.2" fill="#fff"/><ellipse cx="102" cy="108" rx="3" ry="4" fill="#8d6c5a"/><ellipse cx="118" cy="108" rx="3" ry="4" fill="#8d6c5a"/><path d="M96 117q14 13 28 0" stroke="#8d6c5a" stroke-width="3.4" stroke-linecap="round" fill="none"/></g></svg></div><div class="sigline">signed, the crew</div></div>
   <div class="auth-form">
-    <a class="logo" href="#"><span class="mark"><svg class="i" viewBox="0 0 24 24"><path d="M5 13l4 4 10-11"/></svg></span>Pact Party</a>
+    <a class="logo" href="#"><span class="mark"><svg class="gor gor-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="10" cy="35" r="7" fill="#3d4268"/><circle cx="54" cy="35" r="7" fill="#3d4268"/><circle cx="10" cy="35" r="3.3" fill="#f0d6ba"/><circle cx="54" cy="35" r="3.3" fill="#f0d6ba"/><path d="M32 5c-10 0-18 4-20 15-2 10 0 19 4 25 4 6 10 10 16 10s12-4 16-10c4-6 6-15 4-25C50 9 42 5 32 5z" fill="#3d4268"/><path d="M32 24c-9 0-15 5-15 13 0 9 6 15 15 15s15-6 15-15c0-8-6-13-15-13z" fill="#f0d6ba"/><path d="M16 30c3-8 29-8 32 0v-9c-4-7-28-7-32 0z" fill="#3d4268"/><circle cx="25.5" cy="33" r="2.6" fill="#191c33"/><circle cx="38.5" cy="33" r="2.6" fill="#191c33"/><circle cx="26.4" cy="32.1" r=".9" fill="#fff"/><circle cx="39.4" cy="32.1" r=".9" fill="#fff"/><ellipse cx="29.3" cy="42" rx="1.7" ry="2.3" fill="#8d6c5a"/><ellipse cx="34.7" cy="42" rx="1.7" ry="2.3" fill="#8d6c5a"/><path d="M26.5 47.5c3.4 2.8 7.6 2.8 11 0" stroke="#8d6c5a" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></span>Pact Party</a>
     <h1 id="authTitle">Create account</h1>
     <div class="field" id="nameField"><input id="aName" placeholder="Your name" autocomplete="name"></div>
     <div class="field"><input id="aEmail" type="email" placeholder="Email" autocomplete="email"></div>
@@ -438,7 +470,7 @@ dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
 
 <div id="app" class="hidden">
   <aside id="side"><div class="side-in">
-    <a class="logo" href="#home"><span class="mark"><svg class="i" viewBox="0 0 24 24"><path d="M5 13l4 4 10-11"/></svg></span>Pact Party</a>
+    <a class="logo" href="#home"><span class="mark"><svg class="gor gor-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="10" cy="35" r="7" fill="#3d4268"/><circle cx="54" cy="35" r="7" fill="#3d4268"/><circle cx="10" cy="35" r="3.3" fill="#f0d6ba"/><circle cx="54" cy="35" r="3.3" fill="#f0d6ba"/><path d="M32 5c-10 0-18 4-20 15-2 10 0 19 4 25 4 6 10 10 16 10s12-4 16-10c4-6 6-15 4-25C50 9 42 5 32 5z" fill="#3d4268"/><path d="M32 24c-9 0-15 5-15 13 0 9 6 15 15 15s15-6 15-15c0-8-6-13-15-13z" fill="#f0d6ba"/><path d="M16 30c3-8 29-8 32 0v-9c-4-7-28-7-32 0z" fill="#3d4268"/><circle cx="25.5" cy="33" r="2.6" fill="#191c33"/><circle cx="38.5" cy="33" r="2.6" fill="#191c33"/><circle cx="26.4" cy="32.1" r=".9" fill="#fff"/><circle cx="39.4" cy="32.1" r=".9" fill="#fff"/><ellipse cx="29.3" cy="42" rx="1.7" ry="2.3" fill="#8d6c5a"/><ellipse cx="34.7" cy="42" rx="1.7" ry="2.3" fill="#8d6c5a"/><path d="M26.5 47.5c3.4 2.8 7.6 2.8 11 0" stroke="#8d6c5a" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></span>Pact Party</a>
     <div id="pactPick"></div>
     <nav id="tabs" aria-label="Main">
       <a href="#home" data-v="home"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
@@ -449,6 +481,7 @@ dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
       <a href="#rules" data-v="rules"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/></svg><span>Rules</span></a>
     </nav>
     <div class="side-foot">
+      <div class="side-mascot" aria-hidden="true"><svg class="gor gor-idle" viewBox="0 0 220 198" aria-hidden="true"><ellipse cx="110" cy="190" rx="86" ry="7" fill="#191c33" opacity=".08"/><g class="g-body"><path d="M18 182C18 118 56 92 110 92s92 26 92 90z" fill="#3d4268"/><ellipse cx="110" cy="150" rx="46" ry="36" fill="#4a5080"/><path d="M50 156c-8 10-8 20-4 24" stroke="#2f3358" stroke-width="30" stroke-linecap="round" fill="none"/><g class="g-wave"><path d="M168 150c10-14 14-30 14-46" stroke="#353a60" stroke-width="28" stroke-linecap="round" fill="none"/><circle cx="182" cy="96" r="17" fill="#353a60"/></g></g><g ><circle cx="62" cy="88" r="12" fill="#3d4268"/><circle cx="158" cy="88" r="12" fill="#3d4268"/><circle cx="62" cy="88" r="6" fill="#f0d6ba"/><circle cx="158" cy="88" r="6" fill="#f0d6ba"/><circle cx="110" cy="84" r="49" fill="#3d4268"/><path d="M110 72c-24 0-36 15-36 32 0 19 16 32 36 32s36-13 36-32c0-17-12-32-36-32z" fill="#f0d6ba"/><path d="M68 82c8-17 76-17 84 0v-13c-9-13-75-13-84 0z" fill="#3d4268"/><circle cx="95" cy="90" r="6.5" fill="#fff"/><circle cx="125" cy="90" r="6.5" fill="#fff"/><circle cx="96.5" cy="91" r="3.8" fill="#191c33"/><circle cx="123.5" cy="91" r="3.8" fill="#191c33"/><circle cx="97.8" cy="89.6" r="1.2" fill="#fff"/><circle cx="124.8" cy="89.6" r="1.2" fill="#fff"/><ellipse cx="102" cy="108" rx="3" ry="4" fill="#8d6c5a"/><ellipse cx="118" cy="108" rx="3" ry="4" fill="#8d6c5a"/><path d="M96 117q14 13 28 0" stroke="#8d6c5a" stroke-width="3.4" stroke-linecap="round" fill="none"/></g></svg></div>
       <a class="userchip" href="#you" id="userChip"></a>
       <div class="foot-btns">
         <button id="theme" aria-label="Toggle dark mode"><svg class="i" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg><span class="lab">Theme</span></button>
@@ -466,7 +499,6 @@ dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
     <div class="f"><label class="lbl" for="nName">Name</label><div class="field"><input id="nName" maxlength="60"></div></div>
     <div class="f hidden" id="unitF"><label class="lbl" for="nUnit">Unit</label><div class="field"><input id="nUnit" maxlength="20" placeholder="miles, laps, pages"></div></div>
     <div class="f two"><div><label class="lbl" for="nTarget">Target</label><div class="field"><input id="nTarget" type="number" min="1" step="any" inputmode="decimal"></div></div><div><label class="lbl" for="nEnd">Ends</label><div class="field"><input id="nEnd" type="date"></div></div></div>
-    <div class="f"><label class="lbl" for="nRules">Rules</label><div class="field area"><textarea id="nRules" rows="3" maxlength="1000" placeholder="Optional"></textarea></div></div>
     <div class="f"><span class="lbl">Visibility</span><div class="visctl" id="nVis"><button type="button" data-vis="private" class="on"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Private</button><button type="button" data-vis="public"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Public</button></div><p class="visnote" id="nVisNote"></p></div>
   </div>
   <div class="acts"><button class="btn sm ghost" id="nCancel">Cancel</button><button class="btn sm" id="nCreate">Create</button></div>
@@ -476,7 +508,6 @@ dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
   <div class="dlg-scroll">
     <div class="f"><label class="lbl" for="eName">Name</label><div class="field"><input id="eName" maxlength="60"></div></div>
     <div class="f two"><div><label class="lbl" for="eTarget">Target</label><div class="field"><input id="eTarget" type="number" min="1" step="any" inputmode="decimal"></div></div><div><label class="lbl" for="eEnd">Ends</label><div class="field"><input id="eEnd" type="date"></div></div></div>
-    <div class="f"><label class="lbl" for="eRules">Rules</label><div class="field area"><textarea id="eRules" rows="4" maxlength="1000"></textarea></div></div>
     <div class="f"><span class="lbl">Visibility</span><div class="visctl" id="eVis"><button type="button" data-vis="private"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Private</button><button type="button" data-vis="public"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Public</button></div><p class="visnote" id="eVisNote"></p></div>
   </div>
   <div class="acts"><button class="btn sm ghost" id="eCancel">Cancel</button><button class="btn sm" id="eSave">Save</button></div>
@@ -510,6 +541,8 @@ const ICON={
  lock:svg('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
  globe:svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>')
 };
+
+const GOR={mark:"<svg class=\"gor gor-mark\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"35\" r=\"7\" fill=\"#3d4268\"/><circle cx=\"54\" cy=\"35\" r=\"7\" fill=\"#3d4268\"/><circle cx=\"10\" cy=\"35\" r=\"3.3\" fill=\"#f0d6ba\"/><circle cx=\"54\" cy=\"35\" r=\"3.3\" fill=\"#f0d6ba\"/><path d=\"M32 5c-10 0-18 4-20 15-2 10 0 19 4 25 4 6 10 10 16 10s12-4 16-10c4-6 6-15 4-25C50 9 42 5 32 5z\" fill=\"#3d4268\"/><path d=\"M32 24c-9 0-15 5-15 13 0 9 6 15 15 15s15-6 15-15c0-8-6-13-15-13z\" fill=\"#f0d6ba\"/><path d=\"M16 30c3-8 29-8 32 0v-9c-4-7-28-7-32 0z\" fill=\"#3d4268\"/><circle cx=\"25.5\" cy=\"33\" r=\"2.6\" fill=\"#191c33\"/><circle cx=\"38.5\" cy=\"33\" r=\"2.6\" fill=\"#191c33\"/><circle cx=\"26.4\" cy=\"32.1\" r=\".9\" fill=\"#fff\"/><circle cx=\"39.4\" cy=\"32.1\" r=\".9\" fill=\"#fff\"/><ellipse cx=\"29.3\" cy=\"42\" rx=\"1.7\" ry=\"2.3\" fill=\"#8d6c5a\"/><ellipse cx=\"34.7\" cy=\"42\" rx=\"1.7\" ry=\"2.3\" fill=\"#8d6c5a\"/><path d=\"M26.5 47.5c3.4 2.8 7.6 2.8 11 0\" stroke=\"#8d6c5a\" stroke-width=\"2.2\" stroke-linecap=\"round\" fill=\"none\"/></svg>",sleep:"<svg class=\"gor gor-sleep\" viewBox=\"0 0 220 198\" aria-hidden=\"true\"><ellipse cx=\"110\" cy=\"190\" rx=\"86\" ry=\"7\" fill=\"#191c33\" opacity=\".08\"/><g class=\"g-body\"><path d=\"M18 182C18 118 56 92 110 92s92 26 92 90z\" fill=\"#3d4268\"/><ellipse cx=\"110\" cy=\"150\" rx=\"46\" ry=\"36\" fill=\"#4a5080\"/><path d=\"M44 152c22-16 60-8 84 22\" stroke=\"#2f3358\" stroke-width=\"30\" stroke-linecap=\"round\" fill=\"none\"/><path d=\"M176 152c-22-16-60-8-84 22\" stroke=\"#353a60\" stroke-width=\"30\" stroke-linecap=\"round\" fill=\"none\"/><circle cx=\"130\" cy=\"176\" r=\"16\" fill=\"#2f3358\"/><circle cx=\"90\" cy=\"176\" r=\"16\" fill=\"#353a60\"/></g><g transform=\"rotate(-8 110 92)\"><circle cx=\"62\" cy=\"88\" r=\"12\" fill=\"#3d4268\"/><circle cx=\"158\" cy=\"88\" r=\"12\" fill=\"#3d4268\"/><circle cx=\"62\" cy=\"88\" r=\"6\" fill=\"#f0d6ba\"/><circle cx=\"158\" cy=\"88\" r=\"6\" fill=\"#f0d6ba\"/><circle cx=\"110\" cy=\"84\" r=\"49\" fill=\"#3d4268\"/><path d=\"M110 72c-24 0-36 15-36 32 0 19 16 32 36 32s36-13 36-32c0-17-12-32-36-32z\" fill=\"#f0d6ba\"/><path d=\"M68 82c8-17 76-17 84 0v-13c-9-13-75-13-84 0z\" fill=\"#3d4268\"/><path d=\"M86 90q8 8 16 0M118 90q8 8 16 0\" stroke=\"#191c33\" stroke-width=\"4\" stroke-linecap=\"round\" fill=\"none\"/><ellipse cx=\"102\" cy=\"108\" rx=\"3\" ry=\"4\" fill=\"#8d6c5a\"/><ellipse cx=\"118\" cy=\"108\" rx=\"3\" ry=\"4\" fill=\"#8d6c5a\"/><path d=\"M98 120q12 8 24 0\" stroke=\"#8d6c5a\" stroke-width=\"3.4\" stroke-linecap=\"round\" fill=\"none\"/><path d=\"M64 68C70 34 112 16 154 38c12 6 22 16 27 32-14-9-34-13-54-13-24 0-46 4-63 11z\" fill=\"#fbdd63\"/><path d=\"M64 68c17-7 39-11 63-11 20 0 40 4 54 13l-3-9c-15-7-33-10-51-10-26 0-47 5-60 12z\" fill=\"#e8c43a\" opacity=\".55\"/><circle cx=\"182\" cy=\"72\" r=\"10\" fill=\"#fff4c7\"/><circle class=\"g-bubble\" cx=\"121\" cy=\"113\" r=\"4.5\" fill=\"#fff\" fill-opacity=\".75\" stroke=\"#c4c9ff\" stroke-width=\"1.6\"/></g><g class=\"zzs\" fill=\"#fbdd63\" style=\"font-family:var(--display),system-ui,sans-serif;font-weight:800\"><text class=\"zz\" x=\"180\" y=\"42\" font-size=\"22\">z</text><text class=\"zz zz2\" x=\"195\" y=\"24\" font-size=\"18\">z</text><text class=\"zz zz3\" x=\"207\" y=\"9\" font-size=\"14\">z</text></g></svg>",idle:"<svg class=\"gor gor-idle\" viewBox=\"0 0 220 198\" aria-hidden=\"true\"><ellipse cx=\"110\" cy=\"190\" rx=\"86\" ry=\"7\" fill=\"#191c33\" opacity=\".08\"/><g class=\"g-body\"><path d=\"M18 182C18 118 56 92 110 92s92 26 92 90z\" fill=\"#3d4268\"/><ellipse cx=\"110\" cy=\"150\" rx=\"46\" ry=\"36\" fill=\"#4a5080\"/><path d=\"M50 156c-8 10-8 20-4 24\" stroke=\"#2f3358\" stroke-width=\"30\" stroke-linecap=\"round\" fill=\"none\"/><g class=\"g-wave\"><path d=\"M168 150c10-14 14-30 14-46\" stroke=\"#353a60\" stroke-width=\"28\" stroke-linecap=\"round\" fill=\"none\"/><circle cx=\"182\" cy=\"96\" r=\"17\" fill=\"#353a60\"/></g></g><g ><circle cx=\"62\" cy=\"88\" r=\"12\" fill=\"#3d4268\"/><circle cx=\"158\" cy=\"88\" r=\"12\" fill=\"#3d4268\"/><circle cx=\"62\" cy=\"88\" r=\"6\" fill=\"#f0d6ba\"/><circle cx=\"158\" cy=\"88\" r=\"6\" fill=\"#f0d6ba\"/><circle cx=\"110\" cy=\"84\" r=\"49\" fill=\"#3d4268\"/><path d=\"M110 72c-24 0-36 15-36 32 0 19 16 32 36 32s36-13 36-32c0-17-12-32-36-32z\" fill=\"#f0d6ba\"/><path d=\"M68 82c8-17 76-17 84 0v-13c-9-13-75-13-84 0z\" fill=\"#3d4268\"/><circle cx=\"95\" cy=\"90\" r=\"6.5\" fill=\"#fff\"/><circle cx=\"125\" cy=\"90\" r=\"6.5\" fill=\"#fff\"/><circle cx=\"96.5\" cy=\"91\" r=\"3.8\" fill=\"#191c33\"/><circle cx=\"123.5\" cy=\"91\" r=\"3.8\" fill=\"#191c33\"/><circle cx=\"97.8\" cy=\"89.6\" r=\"1.2\" fill=\"#fff\"/><circle cx=\"124.8\" cy=\"89.6\" r=\"1.2\" fill=\"#fff\"/><ellipse cx=\"102\" cy=\"108\" rx=\"3\" ry=\"4\" fill=\"#8d6c5a\"/><ellipse cx=\"118\" cy=\"108\" rx=\"3\" ry=\"4\" fill=\"#8d6c5a\"/><path d=\"M96 117q14 13 28 0\" stroke=\"#8d6c5a\" stroke-width=\"3.4\" stroke-linecap=\"round\" fill=\"none\"/></g></svg>"};
 
 if(!CFG.supabaseUrl || CFG.supabaseUrl.includes('YOUR')){ $('#setup').classList.remove('hidden'); throw new Error('Supabase not configured'); }
 const sb = supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey);
@@ -548,7 +581,7 @@ const phrase=(p,n)=>isSetType(p)?`<span class="sub">did a set of</span> <span cl
 
 /* ---------- state ---------- */
 let me=null, authUser=null, isAdmin=false, S={profiles:[],pacts:[],members:[],sets:[],reactions:[],comments:[],messages:[],bans:[]};
-let curId=null, P=null, PS=[], PM=[], PMSG=[];
+let curId=null, P=null, PS=[], PM=[], PMSG=[], rulesEdit=null;
 let openComments=new Set(), boardWin='today', draft=null, pendingKind=null, viewUser=null, viewPact=null, feedFilter='all', feedLimit=0, pickSig='';
 
 const isMemberOf=id=>S.members.some(m=>m.pact_id===id&&m.user_id===me.id);
@@ -597,7 +630,7 @@ $('#signOut').onclick=()=>sb.auth.signOut();
 let booted=false;
 sb.auth.onAuthStateChange((ev,session)=>{ if(session){ if(!booted){booted=true;boot(session.user);} } else {booted=false;showAuth();} });
 function showAuth(){me=null;$('#app').classList.add('hidden');$('#authView').classList.remove('hidden');authMode();}
-const LOADING='<div class="loading" aria-label="Loading"><i></i><i></i><i></i></div>';
+const LOADING=`<div class="loading" role="status" aria-label="Loading">${GOR.mark}</div>`;
 
 async function boot(user){
   authUser=user; $('#authView').classList.add('hidden');$('#app').classList.remove('hidden');
@@ -630,7 +663,7 @@ const avatar=(id,cls='')=>{const p=prof(id)||{name:'?'};return `<div class="av $
 /* ---------- routing ---------- */
 const VIEWS=['home','board','chat','pacts','you','rules'];
 function route(){
-  const h=location.hash.slice(1); draft=null; feedLimit=0;
+  const h=location.hash.slice(1); draft=null; feedLimit=0; rulesEdit=null;
   if(h.startsWith('join/')){ $('#main').innerHTML=LOADING; joinCode(h.slice(5)).finally(()=>{location.hash='#home'}); return; }
   if(h.startsWith('u/')){window.__v='user';viewUser=h.slice(2);}
   else if(h.startsWith('pact/')){window.__v='pact';viewPact=h.slice(5);}
@@ -686,19 +719,20 @@ function restore(o){
   const si=$('#chatIn'); if(si) $('#chatSend').classList.toggle('ready',!!si.value.trim());
   const rp=$('#reps'); if(rp) document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.pick===rp.value));
 }
-function render(fresh){
+function render(fresh,skipSnap){
   if(!me)return; setCtx(); const v=window.__v||'home';
   NEWS=new Set();NEWM=new Set();
   if(seeded&&!fresh){PS.forEach(s=>{if(!seenSets.has(s.id))NEWS.add(s.id)});PMSG.forEach(m=>{if(!seenMsgs.has(m.id))NEWM.add(m.id)});}
   S.sets.forEach(s=>seenSets.add(s.id));S.messages.forEach(m=>seenMsgs.add(m.id));seeded=true;
-  const snap=fresh?{}:snapshot(), y=scrollY, main=$('#main');
+  const snap=(fresh||skipSnap)?{}:snapshot(), y=scrollY, main=$('#main');
   main.classList.toggle('anim',!!fresh);
   main.innerHTML=`<div class="view">${({home,board,chat,pacts:pactsView,pact:pactPage,you,rules,user:userPage})[v]()}</div>`;
   updateSide(); bind(); restore(snap); runCounts(); if(!fresh)scrollTo(0,y);
 }
 
 /* ---------- shared bits ---------- */
-const noPact=()=>`<div class="card empty"><h3 style="font-size:20px;color:var(--ink)">No pacts yet</h3><p style="margin-top:6px">Create one or join with a code.</p><a class="btn" href="#pacts">Find a pact</a></div>`;
+const empty=(t,sm=0)=>`<div class="empty${sm?' sm':''}">${GOR.idle}<p>${t}</p></div>`;
+const noPact=()=>`<div class="card empty">${GOR.idle}<h3 style="font-size:20px;color:var(--ink)">No pacts yet</h3><p style="margin-top:4px">Create one or join with a code.</p><a class="btn" href="#pacts">Find a pact</a></div>`;
 const inviteLink=p=>`${location.origin}${location.pathname}#join/${p.code}`;
 async function copyText(t,msg){
   try{await navigator.clipboard.writeText(t);}catch(e){const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(_){}ta.remove();}
@@ -715,13 +749,15 @@ const visTag=p=>`<span class="vis">${p.is_public?ICON.globe+'Public':ICON.lock+'
 function home(){
   if(!P) return noPact();
   const c=calc(), G=goal(), A=act(P), pct=Math.min(100,c.total/G.target*100), left=Math.max(0,G.target-c.total), dl=daysLeft();
-  const need=left?left/Math.max(1,dl):0, ended=hasEnded(), sets=isSetType(P), u=esc(P.unit);
+  const ended=hasEnded(), sets=isSetType(P), u=esc(P.unit);
+  const quota=(G.target-(c.total-c.todayReps))/Math.max(1,dl), needToday=sets?Math.ceil(quota-c.todayReps):Math.ceil((quota-c.todayReps)*10)/10;
   const diff=c.weekReps-c.lastReps, mx=Math.max(...c.days,1), todayIdx=(new Date().getDay()+6)%7;
   const signed=PM.filter(m=>m.signed_at).sort((a,b)=>new Date(a.signed_at)-new Date(b.signed_at)), meM=PM.find(m=>m.user_id===me.id);
   const w0=c.ws, w1=new Date(+c.ws+6*864e5), mo=d=>d.toLocaleString('en-GB',{month:'short'});
   const us=userStats(me.id), shown=PS.filter(s=>feedFilter==='all'||s.user_id===me.id), lim=feedLimit||pageSize(), ex=A.chips[2];
   return `
   <div class="hero">
+    <span class="hero-gor" aria-hidden="true">${GOR.mark}</span>
     <div class="hl">
       <div class="hrow"><span class="hname">${esc(G.title)}</span><span class="badge">${leftTxt()}</span></div>
       <div class="total"><span data-count="${c.total}" data-key="total-${P.id}">${fmt(c.total)}</span></div>
@@ -732,7 +768,7 @@ function home(){
     <div class="hr">
       <div class="fact"><span>Today</span><b><span data-count="${c.todayReps}" data-key="today-${P.id}">${fmt(c.todayReps)}</span></b></div>
       <div class="fact"><span>Crew</span><b>${c.crew}</b></div>
-      <div class="fact"><span>Needed per day</span><b>${!left?'Done':ended?'-':fmt(sets?Math.ceil(need):Math.ceil(need*10)/10)}</b></div>
+      <div class="fact" title="What the crew still has to log today to stay on pace. Below zero means ahead of schedule."><span>Needed today</span><b class="${needToday<0&&left&&!ended?'ahead':''}">${!left?'Done':ended?'-':`<span data-count="${needToday}" data-key="need-${P.id}">${fmt(needToday)}</span>${needToday<0?'<em>ahead</em>':''}`}</b></div>
     </div>
     <div class="htools"><button id="invite" aria-label="Invite">${ICON.link}</button><a href="#pact/${P.id}" aria-label="Manage pact">${svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>')}</a>${canManage(P)?`<button id="editGoal" aria-label="Edit pact">${ICON.edit}</button>`:''}</div>
   </div>
@@ -740,7 +776,7 @@ function home(){
    <div class="stack">
     <div class="card">
       <div class="row"><h3>Log ${sets?'a set':u}</h3>${us.todayReps?`<span class="pill up">${fmt(us.todayReps)} today</span>`:''}</div>
-      ${ended?`<p class="warn">This pact has ended.</p>`:''}
+      ${ended?`<div class="ended">${GOR.sleep}<p class="warn">This pact has ended.</p></div>`:''}
       <div class="chips">${A.chips.map((n,i)=>`<button class="chip" style="--n:${i}" data-pick="${n}">${fmt(n)}</button>`).join('')}</div>
       <div class="logrow"><label class="field num"><input id="reps" type="number" inputmode="decimal" step="${A.step}" min="0" placeholder="${fmt(ex)}" aria-label="Amount"><span class="unit">${esc(ushort(P))}</span></label><button class="btn hi" id="logBtn">Log</button></div>
       <label class="field note"><input id="note" maxlength="140" placeholder="Note (optional)"></label>
@@ -761,7 +797,7 @@ function home(){
    <div class="stack">
     <div class="card feed">
       <div class="feedhead"><h2>Feed</h2><div class="mseg"><button class="${feedFilter==='all'?'on':''}" data-ff="all">All</button><button class="${feedFilter==='mine'?'on':''}" data-ff="mine">Me</button></div></div>
-      ${shown.length?shown.slice(0,lim).map((s,i)=>feedItem(s,i)).join(''):`<div class="empty">${feedFilter==='mine'?'You have not logged anything yet.':'No entries yet.'}</div>`}
+      ${shown.length?shown.slice(0,lim).map((s,i)=>feedItem(s,i)).join(''):empty(feedFilter==='mine'?'You have not logged anything yet.':'No entries yet.',1)}
       ${shown.length>lim?`<button class="seeall" id="more">Show ${Math.min(pageSize(),shown.length-lim)} more</button>`:''}
     </div>
    </div>
@@ -780,7 +816,7 @@ function feedItem(s,i=0){
   </div></div>`;
 }
 
-const PALETTE=['#2b37f0','#ffe14d','#0e1127','#8f96ff','#c9a800','#6a6f8a','#5560ff','#d8dbf5','#3b3f66'];
+const PALETTE=['#3b46d6','#fbdd63','#1b1e38','#8f96ff','#c9a800','#6b7090','#5560ff','#d8dbf5','#3b3f66'];
 function board(){
   if(!P) return noPact();
   const inWin=s=>{const d=new Date(s.created_at);return boardWin==='today'?d>=startOfDay(new Date()):boardWin==='week'?d>=weekStart(0):boardWin==='month'?d>=monthStart():true};
@@ -799,13 +835,13 @@ function board(){
   return `
   <div class="seg" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${boardWin===k}" class="${boardWin===k?'on':''}" data-win="${k}">${l}</button>`).join('')}</div>
   <div class="bgrid">
-  <div class="card ranks">${rows.length?rows.map(([id,a],i)=>`<div class="rank ${id===me.id?'me':''}" style="--n:${Math.min(i,10)}"><span class="n">${i+1}</span>${avatar(id,'md')}<div class="mid"><a class="nm" href="#u/${id}">${esc(pname(id))}</a><div class="bg"><i style="width:${a.reps/mx*100}%"></i></div></div><div class="v">${fmt(a.reps)}<small>${a.sets} ${a.sets===1?'entry':'entries'}</small></div></div>`).join(''):`<div class="empty">Nothing logged in this window.</div>`}</div>
+  <div class="card ranks">${rows.length?rows.map(([id,a],i)=>`<div class="rank ${id===me.id?'me':''}" style="--n:${Math.min(i,10)}"><span class="n">${i+1}</span>${avatar(id,'md')}<div class="mid"><a class="nm" href="#u/${id}">${esc(pname(id))}</a><div class="bg"><i style="width:${a.reps/mx*100}%"></i></div></div><div class="v">${fmt(a.reps)}<small>${a.sets} ${a.sets===1?'entry':'entries'}</small></div></div>`).join(''):empty('Nothing logged in this window.',1)}</div>
   <div class="stack">
   <div class="card">
     <div class="row"><h3>Share of goal</h3><span class="pill">${covered.toFixed(1)}%</span></div>
     ${total?`<div class="donutwrap"><svg class="donut" viewBox="0 0 120 120" role="img" aria-label="Share of the goal by person"><g transform="rotate(-90 60 60)"><circle r="${R}" cx="60" cy="60" fill="none" stroke="var(--chip)" stroke-width="16"/>${slices}</g><text x="60" y="66" text-anchor="middle" font-size="17" font-weight="700" fill="currentColor" font-family="var(--display)">${covered>0&&covered<1?covered.toFixed(1):covered.toFixed(0)}%</text></svg>
     <div class="legend">${people.slice(0,9).map(([id,v],i)=>`<div><i style="background:${PALETTE[i%PALETTE.length]}"></i><span>${esc(pname(id))}</span><b>${(v/G.target*100).toFixed(1)}%</b></div>`).join('')}</div></div>`
-    :`<div class="empty">Nothing logged yet.</div>`}
+    :empty('Nothing logged yet.',1)}
   </div>
   <div class="card">
     <div class="row"><h3>Last 14 days</h3><span class="pill">${fmt(logged)} ${u}</span></div>
@@ -824,7 +860,7 @@ function chat(){
   });
   const t0=startOfDay(new Date()); const today={}; PS.forEach(s=>{if(new Date(s.created_at)>=t0)today[s.user_id]=(today[s.user_id]||0)+s.reps});
   const crew=PM.map(m=>prof(m.user_id)).filter(Boolean).sort((a,b)=>(today[b.id]||0)-(today[a.id]||0)||a.name.localeCompare(b.name));
-  return `<div class="cgrid"><div class="card chatcard"><div class="chat" id="chatbox">${html||'<div class="empty">No messages yet.</div>'}</div>
+  return `<div class="cgrid"><div class="card chatcard"><div class="chat" id="chatbox">${html||empty('No messages yet.',1)}</div>
   <div class="chatbar"><label class="field"><input id="chatIn" maxlength="500" placeholder="Message" autocomplete="off" aria-label="Message"></label><button class="send" id="chatSend" aria-label="Send">${ICON.send}</button></div></div>
   <div class="card crew"><div class="row" style="margin-bottom:6px"><h3>Crew</h3><span class="sub">${crew.length}</span></div>${crew.map(p=>`<div class="m">${avatar(p.id,'md')}<div><b>${esc(p.name)}</b><span>${today[p.id]?fmt(today[p.id])+' '+esc(P.unit)+' today':'Nothing today'}</span></div><i class="dot ${today[p.id]?'on':''}"></i></div>`).join('')}</div></div>`;
 }
@@ -843,14 +879,14 @@ function pactsView(){
   return `<div class="page-title"><h1>Pacts</h1><button class="btn" id="newPact">${ICON.plus} New pact</button></div>
   <div class="card"><label class="lbl" for="joinCode">Join with a code or link</label><div class="joinrow" style="max-width:520px"><label class="field" style="flex:1"><input id="joinCode" placeholder="Code" autocomplete="off" autocapitalize="characters"></label><button class="btn" id="joinBtn">Join</button></div></div>
   <div class="feedhead" style="padding:6px 2px 0"><h2>Yours</h2></div>
-  ${mine.length?`<div class="pgrid2">${mine.map(pactCard).join('')}</div>`:`<div class="card empty">You are not in any pacts.</div>`}
+  ${mine.length?`<div class="pgrid2">${mine.map(pactCard).join('')}</div>`:`<div class="card">${empty('You are not in any pacts.',1)}</div>`}
   <div class="feedhead" style="padding:6px 2px 0"><h2>Public</h2></div>
-  ${disc.length?`<div class="pgrid2">${disc.map(pactCard).join('')}</div>`:`<div class="card empty">No public pacts to join.</div>`}`;
+  ${disc.length?`<div class="pgrid2">${disc.map(pactCard).join('')}</div>`:`<div class="card">${empty('No public pacts to join.',1)}</div>`}`;
 }
 
 function pactPage(){
   const p=S.pacts.find(x=>x.id===viewPact);
-  if(!p) return `<a class="sub" href="#pacts" style="text-decoration:none">← Pacts</a><div class="card empty">This pact doesn't exist, or it's private.</div>`;
+  if(!p) return `<a class="sub" href="#pacts" style="text-decoration:none">← Pacts</a><div class="card">${empty("This pact doesn't exist, or it's private.")}</div>`;
   const joined=isMemberOf(p.id), mgr=canManage(p), A=act(p), u=esc(p.unit);
   const mem=S.members.filter(m=>m.pact_id===p.id), tot={}; S.sets.filter(s=>s.pact_id===p.id).forEach(s=>tot[s.user_id]=(tot[s.user_id]||0)+s.reps);
   mem.sort((a,b)=>(b.role==='owner')-(a.role==='owner')||(tot[b.user_id]||0)-(tot[a.user_id]||0));
@@ -860,7 +896,7 @@ function pactPage(){
   <div class="btnrow">${joined?`<button class="btn sm" data-open="${p.id}">Open</button>`:`<button class="btn sm" data-joinp="${p.id}">Join</button>`}${mgr?`<button class="btn sm ghost" data-editpact="${p.id}">${ICON.edit} Edit</button>`:''}</div></div>
   ${joined?`<div class="pgbar" style="margin-top:18px"><b style="width:${pct}%"></b></div><div class="sub" style="margin-top:7px">${fmt(total)} of ${fmt(p.target)} ${u}</div>`:''}</div>
   ${joined?`<div class="card"><h3>Invite</h3><div class="code" style="margin-top:8px">${esc(p.code)}</div><div class="btnrow"><button class="btn sm hi" data-sharep="${p.id}">${ICON.link} Share</button><button class="btn sm ghost" data-copylink="${p.id}">Copy link</button><button class="btn sm ghost" data-copycode="${p.id}">Copy code</button></div></div>`:''}
-  ${p.rules?`<div class="card"><h3>Rules</h3><p class="rtext" style="margin-top:8px">${esc(p.rules)}</p></div>`:''}
+  ${rulesOf(p).length?`<div class="card"><h3>Rules</h3>${rulesList(rulesOf(p))}</div>`:''}
   <div class="card"><div class="row"><h3>Members</h3><span class="sub">${mem.length}</span></div>
   ${mem.map((m,i)=>`<div class="member" style="--n:${Math.min(i,10)}">${avatar(m.user_id,'md')}<div class="mid"><b><a href="#u/${m.user_id}" style="text-decoration:none">${esc(pname(m.user_id))}</a>${m.role==='owner'?'<span class="owner-tag">Owner</span>':''}${m.user_id===me.id?'<span class="sub">you</span>':''}</b><span class="sub">${joined?`${fmt(tot[m.user_id]||0)} ${u}`:'Joined '+dshort(m.joined_at)}</span></div>
   ${mgr&&m.role!=='owner'?`<div class="macts"><button data-own="${m.user_id}" data-pid="${p.id}">Make owner</button><button class="rm" data-rmm="${m.user_id}" data-pid="${p.id}">Remove</button></div>`:''}</div>`).join('')}</div>
@@ -895,7 +931,7 @@ function you(){
 }
 
 function userPage(){
-  const p=prof(viewUser); if(!p) return `<div class="card empty">Person not found.</div><a class="link" href="#board">Back</a>`;
+  const p=prof(viewUser); if(!p) return `<div class="card">${empty('Person not found.')}</div><a class="link" href="#board">Back</a>`;
   const us=userStats(p.id), ph=(u,c,l)=>u?`<div><span class="lbl">${l}</span><div class="photo has"><img src="${esc(u)}" alt="${l} photo"></div>${c?`<div class="sub" style="margin-top:6px">${esc(c)}</div>`:''}</div>`:'';
   const pics=ph(p.before_url,p.before_caption,'Before')+ph(p.after_url,p.after_caption,'After');
   const signedHere=PM.find(m=>m.user_id===p.id)?.signed_at;
@@ -903,20 +939,22 @@ function userPage(){
   <div class="card pcard">${avatar(p.id,'lg')}<div style="min-width:0"><h2>${esc(p.name)}</h2>${p.bio?`<div class="bio">${esc(p.bio)}</div>`:''}${signedHere?`<div class="sig" style="font-size:24px;margin-top:6px">${esc(p.name)}</div>`:''}</div></div>
   ${P?`<div class="mini"><div class="card"><b>${fmt(us.tot)}</b><span>Total</span></div><div class="card"><b>${us.count}</b><span>Entries</span></div><div class="card"><b>${fmt(us.best)}</b><span>Best</span></div><div class="card"><b>${us.streak}</b><span>Streak</span></div></div>`:''}
   ${pics?`<div class="card"><div class="pgrid" style="margin-top:0;max-width:560px">${pics}</div></div>`:''}
-  ${P?`<div class="card feed"><div class="feedhead"><h2>Recent</h2></div>${us.mine.slice(0,10).map((s,i)=>feedItem(s,i)).join('')||'<div class="empty">Nothing logged yet.</div>'}</div>`:''}`;
+  ${P?`<div class="card feed"><div class="feedhead"><h2>Recent</h2></div>${us.mine.slice(0,10).map((s,i)=>feedItem(s,i)).join('')||empty('Nothing logged yet.',1)}</div>`:''}`;
 }
 
+const rulesOf=p=>Array.isArray(p?.rules_items)?p.rules_items.filter(r=>r&&r.t):[];
+const rulesList=items=>`<ul class="rules-list">${items.map((r,i)=>`<li style="--n:${Math.min(i,8)}"><div><b>${esc(r.t)}</b>${r.d?`<span>${esc(r.d)}</span>`:''}</div></li>`).join('')}</ul>`;
+function syncRules(){ if(!rulesEdit)return; rulesEdit=rulesEdit.map((r,i)=>{const t=document.getElementById('rt-'+i),d=document.getElementById('rd-'+i);return {t:t?t.value:r.t,d:d?d.value:r.d}}); }
 function rules(){
   if(!P) return noPact();
-  const end=new Date(P.ends_on+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}), u=esc(P.unit), mgr=canManage(P);
-  const items=[['Log right after','Add each entry when you finish it, not as a daily total.'],
-    ['One shared goal',`Every entry adds to the same total: ${fmt(P.target)} ${u} by ${end}.`],
-    ['Every amount counts','Small entries move the bar too.'],
-    ['The board is for fun','The goal is shared. Nobody wins alone.'],
-    ['Be kind','Cheer people on. A comment beats a lecture.']];
-  return `<div class="page-title"><h1>Rules</h1>${mgr?`<button class="btn sm ghost" data-editpact="${P.id}">${ICON.edit} Edit</button>`:''}</div>
-  ${P.rules?`<div class="card"><h3>${esc(P.name)}</h3><p class="rtext" style="margin-top:8px">${esc(P.rules)}</p></div>`:''}
-  <div class="card"><ul class="rules-list">${items.map(r=>`<li><div><b>${r[0]}</b><span>${r[1]}</span></div></li>`).join('')}</ul></div>
+  const mgr=canManage(P), items=rulesOf(P);
+  if(rulesEdit&&mgr){
+    return `<div class="page-title"><h1>Rules</h1><div class="btnrow"><button class="btn sm ghost" id="rCancel">Cancel</button><button class="btn sm" id="rSave">Save</button></div></div>
+  <div class="card"><ul class="rules-list editing">${rulesEdit.map((r,i)=>`<li class="redit" style="--n:${Math.min(i,8)}"><div class="rfields"><input id="rt-${i}" maxlength="60" placeholder="Title" value="${esc(r.t)}" aria-label="Rule ${i+1} title"><textarea id="rd-${i}" rows="1" maxlength="300" placeholder="Description" aria-label="Rule ${i+1} description">${esc(r.d)}</textarea></div><button class="icon-btn" data-rdel="${i}" aria-label="Delete rule ${i+1}">${ICON.trash}</button></li>`).join('')}</ul>
+  ${rulesEdit.length<12?`<button class="btn ghost block" id="rAdd" style="margin-top:12px">${ICON.plus} Add rule</button>`:''}</div>`;
+  }
+  return `<div class="page-title"><h1>Rules</h1>${mgr?`<button class="btn sm ghost" data-editrules="1">${ICON.edit} Edit</button>`:''}</div>
+  ${items.length?`<div class="card">${rulesList(items)}</div>`:`<div class="card sleepcard" role="img" aria-label="A sleeping gorilla. No rules yet.">${GOR.sleep}</div>`}
   <div class="card row"><div><h3>Invite</h3><div class="sub" style="margin-top:2px">${esc(P.code)}</div></div><button class="btn sm hi" data-copylink="${P.id}">${ICON.link} Copy link</button></div>`;
 }
 
@@ -989,7 +1027,7 @@ function applyPreset(){
 }
 function openCreate(){
   newAct='pushups'; nameTouched=false; newPublic=false; const d=new Date(); d.setDate(d.getDate()+30);
-  $('#nEnd').value=d.toISOString().slice(0,10); $('#nRules').value=''; $('#nUnit').value='';
+  $('#nEnd').value=d.toISOString().slice(0,10); $('#nUnit').value='';
   setVis('#nVis','#nVisNote',false); applyPreset(); $('#pactDlg').showModal();
 }
 $('#nName').oninput=()=>{nameTouched=true};
@@ -1002,7 +1040,7 @@ $('#nCreate').onclick=async()=>{
   if(!(target>0))return toast('Set a target above zero');
   if(!end||new Date(end+'T23:59:59')<new Date())return toast('Pick a future end date');
   $('#nCreate').disabled=true;
-  const {data,error}=await sb.rpc('create_pact',{p_name:name,p_activity:newAct,p_unit:unit,p_target:target,p_ends_on:end,p_is_public:newPublic,p_rules:$('#nRules').value.trim()||null});
+  const {data,error}=await sb.rpc('create_pact',{p_name:name,p_activity:newAct,p_unit:unit,p_target:target,p_ends_on:end,p_is_public:newPublic,p_rules:null});
   $('#nCreate').disabled=false; if(error)return toast(error.message);
   $('#pactDlg').close(); await load(); selectPact(data.id); toast('Pact created'); location.hash='#pact/'+data.id; if(window.__v==='pact')render();
 };
@@ -1010,14 +1048,14 @@ $('#nCreate').onclick=async()=>{
 let editId=null;
 function openEdit(id){
   const p=S.pacts.find(x=>x.id===id); if(!p)return; editId=id; editPublic=p.is_public;
-  $('#eName').value=p.name; $('#eTarget').value=p.target; $('#eEnd').value=p.ends_on; $('#eRules').value=p.rules||'';
+  $('#eName').value=p.name; $('#eTarget').value=p.target; $('#eEnd').value=p.ends_on;
   setVis('#eVis','#eVisNote',editPublic); $('#editDlg').showModal();
 }
 $('#eCancel').onclick=()=>$('#editDlg').close();
 $('#eSave').onclick=async()=>{
   const name=$('#eName').value.trim(), target=parseFloat($('#eTarget').value), end=$('#eEnd').value;
   if(!name||!(target>0)||!end)return toast('Fill in name, target and end date');
-  const payload={name,target,ends_on:end,rules:$('#eRules').value.trim()||null,is_public:editPublic};
+  const payload={name,target,ends_on:end,is_public:editPublic};
   const {data,error}=await sb.from('pacts').update(payload).eq('id',editId).select(); if(error)return toast(error.code==='42501'?"Only the owner can change this":error.message);
   if(!data?.length)return toast("You can't edit this pact");
   $('#editDlg').close(); toast('Saved'); await refresh();
@@ -1072,6 +1110,17 @@ function bind(){
   q('[data-rmm]',b=>b.onclick=()=>removeMember(b.dataset.pid,b.dataset.rmm));
   q('[data-own]',b=>b.onclick=()=>makeOwner(b.dataset.pid,b.dataset.own));
   q('[data-unban]',b=>b.onclick=async()=>{const {error}=await sb.from('pact_bans').delete().match({pact_id:b.dataset.pid,user_id:b.dataset.unban}); if(error)return toast(error.message); toast(`${pname(b.dataset.unban)} can rejoin`); await refresh();});
+  q('[data-editrules]',b=>b.onclick=()=>{const it=rulesOf(P);rulesEdit=it.length?it.map(r=>({t:r.t,d:r.d||''})):[{t:'',d:''}];render(true);});
+  q('[data-rdel]',b=>b.onclick=()=>{syncRules();rulesEdit.splice(+b.dataset.rdel,1);render(false,true);});
+  const ra=$('#rAdd'); if(ra) ra.onclick=()=>{syncRules();rulesEdit.push({t:'',d:''});render(false,true);const el=document.getElementById('rt-'+(rulesEdit.length-1));if(el)el.focus();};
+  document.querySelectorAll('.rfields textarea').forEach(t=>{const f=()=>{t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'};f();t.addEventListener('input',f);});
+  const rc=$('#rCancel'); if(rc) rc.onclick=()=>{rulesEdit=null;render(true);};
+  const rs=$('#rSave'); if(rs) rs.onclick=async()=>{
+    syncRules(); const rows=rulesEdit.map(r=>({t:r.t.trim(),d:r.d.trim()})).filter(r=>r.t||r.d);
+    if(rows.some(r=>!r.t)){toast('Every rule needs a title');return;}
+    rs.disabled=true; const {data,error}=await sb.from('pacts').update({rules_items:rows.length?rows:null}).eq('id',P.id).select(); rs.disabled=false;
+    if(error)return toast(error.message); if(!data?.length)return toast("You can't edit these rules");
+    rulesEdit=null; toast('Rules saved'); await load(); render(true);};
   q('[data-delmsg]',b=>b.onclick=async()=>{if(!confirm('Delete this message?'))return; const {error}=await sb.from('messages').delete().eq('id',+b.dataset.delmsg); if(error)toast(error.message); await refresh();});
 }
 </script>

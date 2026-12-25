@@ -3,12 +3,13 @@
 Group challenges (push-ups, pull-ups, study hours, anything custom). Static site + Supabase.
 
 - **Pacts**: anyone can create one and choose **private** (invite link or 6-character code) or **public** (listed for everyone to join). Up to 10 owned pacts per person.
-- **Owners** edit the pact and its rules, switch visibility, remove members (they can't rejoin until allowed back), transfer ownership and delete the pact.
+- **Rules** are a list of titled rows the owner edits in place (add, edit, delete). With none, the sleeping gorilla shows.
+- **Owners** edit the pact, switch visibility, remove members (they can't rejoin until allowed back), transfer ownership and delete the pact.
 - **Admin**: the account with email `someoneplaysrocketleague@outlook.com` becomes admin on first sign-up (email must be confirmed). Admins can moderate public pacts.
 
 ## Setup
 1. Create a Supabase project. In the SQL editor run, in order:
-   `schema.sql`, `migration_multi_pacts.sql`, `migration_hardening.sql`, `migration_public_for_all.sql`
+   `schema.sql`, `migration_multi_pacts.sql`, `migration_hardening.sql`, `migration_public_for_all.sql`, `migration_rules_items.sql`
    (in `migration_hardening.sql`, replace `YOUR-PROJECT-REF` with your project ref).
 2. Auth → Providers → Email: keep "Confirm email" ON (the admin auto-grant needs a confirmed email).
 3. Put your URL and anon key in `config.js`.
