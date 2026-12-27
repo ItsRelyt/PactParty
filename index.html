@@ -340,7 +340,7 @@ main{width:100%;max-width:780px;margin:0 auto;padding:var(--pad) var(--pad) calc
 .mini{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(8px,2.5vw,12px)}
 .mini .card{padding:clamp(12px,3.5vw,16px) 6px;text-align:center}
 .mini b{display:block;font-family:var(--display);font-size:clamp(22px,6vw,30px);font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.mini span{font-size:12px;color:var(--mute)}
+.mini .card>span{font-size:12px;color:var(--mute)}
 .ygrid{display:grid;gap:clamp(12px,3vw,18px);align-items:start}
 @media(min-width:1024px){
   .ygrid{grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:"p d" "m d" "r d" "s d" ". d";grid-template-rows:auto auto auto auto 1fr;gap:20px}
@@ -452,7 +452,7 @@ dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
 .rfields input:focus,.rfields textarea:focus{border-color:var(--cobalt);background:var(--card);box-shadow:0 0 0 4px color-mix(in srgb,var(--cobalt) 14%,transparent);color:var(--ink)}
 .rfields input::placeholder,.rfields textarea::placeholder{color:var(--mute);opacity:.6;font-weight:400}
 @media(hover:none) and (pointer:coarse){.chip{padding:13px 0}.act button{padding:9px 11px}.mseg button{padding:8px 15px}}
-@media(max-width:380px){.sq{width:80px;height:80px}.mini span{font-size:11px}}
+@media(max-width:380px){.sq{width:80px;height:80px}.mini .card>span{font-size:11px}}
 </style>
 </head>
 <body>
@@ -527,11 +527,15 @@ dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
 const CFG = window.PACT_CONFIG || {};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt = n => Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+const fmt = n => Number(n).toLocaleString(undefined,{maximumFractionDigits:2});
 const initials = n => (n||'?').trim().split(/\s+/).map(w => w[0]).join('').slice(0,2).toUpperCase();
-const dshort = d => new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+const dshort = d => new Date(d).toLocaleDateString(undefined,{day:'numeric',month:'short'});
 const tm = d => new Date(d).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}).toLowerCase();
-function ago(d){const s=(Date.now()-new Date(d))/1000;if(s<60)return'now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return Math.floor(s/3600)+'h';return Math.floor(s/86400)+'d';}
+function ago(d){const s=(Date.now()-new Date(d))/1000;if(s<60)return'now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return Math.floor(s/3600)+'h';if(s<7*86400)return Math.floor(s/86400)+'d';return dshort(d);}
+const TZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||null}catch(e){return null}})();
+const pad2=n=>String(n).padStart(2,'0');
+const localISO=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+const fullTime=d=>new Date(d).toLocaleString(undefined,{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2600);}
 const svg=(d,x='')=>`<svg class="i" viewBox="0 0 24 24" ${x}>${d}</svg>`;
 const ICON={
@@ -587,7 +591,7 @@ const phrase=(p,n)=>isSetType(p)?`<span class="sub">did a set of</span> <span cl
 
 /* ---------- state ---------- */
 let me=null, authUser=null, isAdmin=false, S={profiles:[],pacts:[],members:[],sets:[],reactions:[],comments:[],messages:[],bans:[]};
-let curId=null, P=null, PS=[], PM=[], PMSG=[], rulesEdit=null;
+let curId=null, P=null, PS=[], PM=[], PMSG=[], rulesEdit=null, rt=null;
 let openComments=new Set(), boardWin='today', draft=null, pendingKind=null, viewUser=null, viewPact=null, feedFilter='all', feedLimit=0, pickSig='';
 
 const isMemberOf=id=>S.members.some(m=>m.pact_id===id&&m.user_id===me.id);
@@ -635,25 +639,48 @@ $('#authBtn').onclick=async()=>{
 $('#signOut').onclick=()=>sb.auth.signOut();
 let booted=false;
 sb.auth.onAuthStateChange((ev,session)=>{ if(session){ if(!booted){booted=true;boot(session.user);} } else {booted=false;showAuth();} });
-function showAuth(){me=null;$('#app').classList.add('hidden');$('#authView').classList.remove('hidden');authMode();}
+function showAuth(){
+  if(rt){sb.removeChannel(rt);rt=null}
+  me=null;authUser=null;isAdmin=false;S={profiles:[],pacts:[],members:[],sets:[],reactions:[],comments:[],messages:[],bans:[]};
+  curId=null;P=null;PS=[];PM=[];PMSG=[];rulesEdit=null;draft=null;pickSig='';seeded=false;seenSets.clear();seenMsgs.clear();openComments.clear();
+  Object.keys(prevVals).forEach(k=>delete prevVals[k]);
+  $('#main').innerHTML='';$('#pactPick').innerHTML='';
+  $('#app').classList.add('hidden');$('#authView').classList.remove('hidden');authMode();
+}
 const LOADING=`<div class="loading" role="status" aria-label="Loading">${BLOB.loading}</div>`;
 
 async function boot(user){
   authUser=user; $('#authView').classList.add('hidden');$('#app').classList.remove('hidden');
   $('#main').innerHTML=LOADING;
   let {data:p}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
-  if(!p){const name=user.user_metadata?.name||user.email.split('@')[0];const r=await sb.from('profiles').insert({id:user.id,name}).select().single();p=r.data;}
+  if(!p){
+    const nm=String(user.user_metadata?.name||(user.email||'').split('@')[0]||'').trim().slice(0,40)||'Member';
+    const r=await sb.from('profiles').insert({id:user.id,name:nm,tz:TZ}).select().single(); p=r.data;
+    if(!p){toast('Could not set up your profile. Please try again.'); booted=false; await sb.auth.signOut(); return;}
+  } else if(TZ&&p.tz!==TZ){
+    const r=await sb.from('profiles').update({tz:TZ}).eq('id',user.id).select().single(); if(r.data&&r.data.id)p=r.data;
+  }
   me=p; await load(); route();
-  sb.channel('pp').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(boot.t);boot.t=setTimeout(()=>load().then(render),250)}).subscribe();
+  if(rt)sb.removeChannel(rt);
+  rt=sb.channel('pp').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(boot.t);boot.t=setTimeout(()=>load().then(render),250)}).subscribe();
+}
+async function fetchAll(make){
+  const out=[];
+  for(let from=0;from<100000;from+=1000){
+    const {data,error}=await make().range(from,from+999);
+    if(error) return {data:out,error};
+    out.push(...(data||[])); if(!data||data.length<1000) break;
+  }
+  return {data:out,error:null};
 }
 async function load(){
   const [p,pa,pm,s,r,c,m,ad,bn]=await Promise.all([
-    sb.from('profiles').select('*'),
-    sb.from('pacts').select('*').order('created_at'),
-    sb.from('pact_members').select('*'),
-    sb.from('sets').select('*').order('created_at',{ascending:false}).limit(5000),
-    sb.from('reactions').select('*'),
-    sb.from('comments').select('*').order('created_at'),
+    fetchAll(()=>sb.from('profiles').select('*').order('created_at').order('id')),
+    fetchAll(()=>sb.from('pacts').select('*').order('created_at').order('id')),
+    fetchAll(()=>sb.from('pact_members').select('*').order('pact_id').order('user_id')),
+    fetchAll(()=>sb.from('sets').select('*').order('created_at',{ascending:false}).order('id',{ascending:false})),
+    fetchAll(()=>sb.from('reactions').select('*').order('set_id').order('user_id')),
+    fetchAll(()=>sb.from('comments').select('*').order('created_at').order('id')),
     sb.from('messages').select('*').order('created_at',{ascending:false}).limit(600),
     sb.from('admins').select('user_id').eq('user_id',me.id).maybeSingle(),
     sb.from('pact_bans').select('*')]);
@@ -759,7 +786,7 @@ function home(){
   const quota=(G.target-(c.total-c.todayReps))/Math.max(1,dl), needToday=sets?Math.ceil(quota-c.todayReps):Math.ceil((quota-c.todayReps)*10)/10;
   const diff=c.weekReps-c.lastReps, mx=Math.max(...c.days,1), todayIdx=(new Date().getDay()+6)%7;
   const signed=PM.filter(m=>m.signed_at).sort((a,b)=>new Date(a.signed_at)-new Date(b.signed_at)), meM=PM.find(m=>m.user_id===me.id);
-  const w0=c.ws, w1=new Date(+c.ws+6*864e5), mo=d=>d.toLocaleString('en-GB',{month:'short'});
+  const w0=c.ws, w1=new Date(+c.ws+6*864e5), mo=d=>d.toLocaleString(undefined,{month:'short'});
   const us=userStats(me.id), shown=PS.filter(s=>feedFilter==='all'||s.user_id===me.id), lim=feedLimit||pageSize(), ex=A.chips[2];
   return `
   <div class="hero">
@@ -813,7 +840,7 @@ function feedItem(s,i=0){
   const likes=S.reactions.filter(r=>r.set_id===s.id), liked=likes.some(r=>r.user_id===me.id);
   const cm=S.comments.filter(c=>c.set_id===s.id), open=openComments.has(s.id), pp=S.pacts.find(x=>x.id===s.pact_id)||P;
   return `<div class="row-item ${NEWS.has(s.id)?'new':''}" style="--n:${Math.min(i,10)}">${avatar(s.user_id)}<div class="who">
-    <div class="top"><span><b>${esc(pname(s.user_id))}</b> ${phrase(pp,s.reps)}</span><span class="sub">${ago(s.created_at)}</span></div>
+    <div class="top"><span><b>${esc(pname(s.user_id))}</b> ${phrase(pp,s.reps)}</span><span class="sub" title="${esc(fullTime(s.created_at))}">${ago(s.created_at)}</span></div>
     ${s.note?`<div class="nt">${esc(s.note)}</div>`:''}
     <div class="act"><button class="${liked?'liked':''} ${popId===s.id?'liked-pop':''}" data-like="${s.id}" aria-pressed="${liked}" aria-label="Like">${ICON.heart}${likes.length||''}</button>
     <button data-cm="${s.id}" aria-label="Comments">${ICON.chat}${cm.length||''}</button>
@@ -860,9 +887,9 @@ function chat(){
   if(!P) return noPact();
   let last='', html='';
   PMSG.forEach((m,i)=>{
-    const dk=dayKey(m.created_at); if(dk!==last){last=dk;const d=new Date(m.created_at);html+=`<div class="dsep">${dk===dayKey(new Date())?'Today':d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</div>`}
+    const dk=dayKey(m.created_at); if(dk!==last){last=dk;const d=new Date(m.created_at);html+=`<div class="dsep">${dk===dayKey(new Date())?'Today':d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})}</div>`}
     const mine=m.user_id===me.id, prev=PMSG[i-1], showName=!mine&&(!prev||prev.user_id!==m.user_id||dayKey(prev.created_at)!==dk);
-    html+=`<div class="msgw ${mine?'me':''} ${NEWM.has(m.id)?'new':''}">${showName?`<div class="who">${esc(pname(m.user_id))}</div>`:''}<div class="bub">${esc(m.body)}</div><div class="tm">${tm(m.created_at)}${mine||canManage(P)?`<button data-delmsg="${m.id}" aria-label="Delete message">${ICON.trash}</button>`:''}</div></div>`;
+    html+=`<div class="msgw ${mine?'me':''} ${NEWM.has(m.id)?'new':''}">${showName?`<div class="who">${esc(pname(m.user_id))}</div>`:''}<div class="bub">${esc(m.body)}</div><div class="tm" title="${esc(fullTime(m.created_at))}">${tm(m.created_at)}${mine||canManage(P)?`<button data-delmsg="${m.id}" aria-label="Delete message">${ICON.trash}</button>`:''}</div></div>`;
   });
   const t0=startOfDay(new Date()); const today={}; PS.forEach(s=>{if(new Date(s.created_at)>=t0)today[s.user_id]=(today[s.user_id]||0)+s.reps});
   const crew=PM.map(m=>prof(m.user_id)).filter(Boolean).sort((a,b)=>(today[b.id]||0)-(today[a.id]||0)||a.name.localeCompare(b.name));
@@ -917,7 +944,7 @@ function you(){
     <div class="links"><button data-up="${k}">${d[k+'_url']?'Replace':'Upload'}</button>${d[k+'_url']?`<button class="mute" data-rm="${k}">Remove</button>`:''}</div>`;
   const myP=myPacts();
   return `<div class="ygrid">
-  <div class="card pcard a-p">${avatar(me.id,'lg')}<div style="min-width:0"><h2>${esc(me.name)}${isAdmin?'<span class="owner-tag">Admin</span>':''}</h2><div class="em">${esc(authUser?.email||'')}</div>${me.bio?`<div class="bio">${esc(me.bio)}</div>`:''}<a class="vp" href="#u/${me.id}">View my page</a></div></div>
+  <div class="card pcard a-p">${avatar(me.id,'lg')}<div style="min-width:0"><h2>${esc(me.name)}${isAdmin?'<span class="owner-tag">Admin</span>':''}</h2><div class="em">${esc(authUser?.email||'')}</div>${TZ?`<div class="em">Time zone: ${esc(TZ.replace(/_/g,' '))}</div>`:''}${me.bio?`<div class="bio">${esc(me.bio)}</div>`:''}<a class="vp" href="#u/${me.id}">View my page</a></div></div>
   <div class="mini a-m"><div class="card"><b><span data-count="${us.tot}" data-key="me-tot-${P?.id}">${fmt(us.tot)}</span></b><span>Total</span></div><div class="card"><b>${us.count}</b><span>Entries</span></div><div class="card"><b>${fmt(us.best)}</b><span>Best</span></div><div class="card"><b>${us.streak}</b><span>Streak</span></div></div>
   <div class="card a-d">
     <h3 style="margin-bottom:18px">Details</h3>
@@ -926,8 +953,8 @@ function you(){
     <div class="pgrid">
       <div class="ppic"><div><span class="lbl">Picture</span><div class="sq">${d.avatar_url?`<img src="${esc(d.avatar_url)}" alt="Profile picture">`:esc(initials(me.name))}</div></div>
         <div class="links" style="margin-top:24px"><button data-up="avatar">${d.avatar_url?'Replace':'Upload'}</button>${d.avatar_url?`<button class="mute" data-rm="avatar">Remove</button>`:''}</div></div>
-      <div>${photo('before','Before')}<div class="field"><input id="cBefore" maxlength="80" placeholder="Caption" aria-label="Before caption" value="${esc(me.before_caption||'')}"></div></div>
-      <div>${photo('after','After')}<div class="field"><input id="cAfter" maxlength="80" placeholder="Caption" aria-label="After caption" value="${esc(me.after_caption||'')}"></div></div>
+      <div>${photo('before','Before')}<div class="field"><input id="cBefore" maxlength="80" placeholder="Caption" aria-label="Before caption" value="${esc(me.before_caption||'')}"></div></div></div>
+      <div>${photo('after','After')}<div class="field"><input id="cAfter" maxlength="80" placeholder="Caption" aria-label="After caption" value="${esc(me.after_caption||'')}"></div></div></div>
     </div>
     <button class="btn" id="saveProfile" style="margin-top:22px">Save</button>
   </div>
@@ -1033,7 +1060,7 @@ function applyPreset(){
 }
 function openCreate(){
   newAct='pushups'; nameTouched=false; newPublic=false; const d=new Date(); d.setDate(d.getDate()+30);
-  $('#nEnd').value=d.toISOString().slice(0,10); $('#nUnit').value='';
+  $('#nEnd').value=localISO(d); $('#nUnit').value='';
   setVis('#nVis','#nVisNote',false); applyPreset(); $('#pactDlg').showModal();
 }
 $('#nName').oninput=()=>{nameTouched=true};

@@ -9,7 +9,7 @@ Group challenges (push-ups, pull-ups, study hours, anything custom). Static site
 
 ## Setup
 1. Create a Supabase project. In the SQL editor run, in order:
-   `schema.sql`, `migration_multi_pacts.sql`, `migration_hardening.sql`, `migration_public_for_all.sql`, `migration_rules_items.sql`
+   `schema.sql`, `migration_multi_pacts.sql`, `migration_hardening.sql`, `migration_public_for_all.sql`, `migration_rules_items.sql`, `migration_timezones.sql`
    (in `migration_hardening.sql`, replace `YOUR-PROJECT-REF` with your project ref).
 2. Auth → Providers → Email: keep "Confirm email" ON (the admin auto-grant needs a confirmed email).
 3. Put your URL and anon key in `config.js`.
