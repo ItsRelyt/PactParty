@@ -579,10 +579,18 @@ const TZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||null
 const pad2=n=>String(n).padStart(2,'0');
 const localISO=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
 const fullTime=d=>new Date(d).toLocaleString(undefined,{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
-function toast(m){
+function toast(m,ms=2600){
   if(undoDel)finalizeUndo();
   const t=$('#toast');t.textContent=m;t.classList.remove('has-act');toast.undoFn=null;
-  t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2600);
+  t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),ms);
+}
+function loadErr(err){
+  const msg=String(err?.message||err||'');
+  if(/paus|wake|inactiv|resume/i.test(msg)||err?.status===503)
+    return 'Supabase project is paused — free projects pause after 7 days of inactivity. Resume it in Supabase, then reload.';
+  if(/failed to fetch|network|fetch|offline/i.test(msg)||err?.status>=500||!navigator.onLine)
+    return 'Supabase is unreachable. Check your connection, or resume a paused free-tier project in Supabase, then reload.';
+  return msg?'Could not load data: '+msg:'Could not load data. Check your connection or Supabase project status.';
 }
 function finalizeUndo(){
   if(!undoDel)return;
@@ -714,11 +722,11 @@ $('#authBtn').onclick=async()=>{
 };
 ['#aEmail','#aPass','#aName'].forEach(s=>$(s).addEventListener('keydown',e=>{if(e.key==='Enter')$('#authBtn').click()}));
 $('#signOut').onclick=()=>sb.auth.signOut();
-let booted=false;
+let booted=false, rtTables=new Set();
 sb.auth.onAuthStateChange((ev,session)=>{ if(session){ if(!booted){booted=true;boot(session.user);} } else {booted=false;showAuth();} });
 function showAuth(){
   if(rt){sb.removeChannel(rt);rt=null}
-  finalizeUndo();clearTimeout(chatJumpingT);
+  finalizeUndo();clearTimeout(boot.t);rtTables.clear();clearTimeout(chatJumpingT);
   tourPending=false;closeTour();
   me=null;authUser=null;isAdmin=false;S={profiles:[],pacts:[],members:[],sets:[],reactions:[],comments:[],messages:[],bans:[]};
   curId=null;P=null;PS=[];PM=[];PMSG=[];rulesEdit=null;draft=null;pickSig='';seeded=false;seenSets.clear();seenMsgs.clear();openComments.clear();
@@ -744,7 +752,15 @@ async function boot(user){
   if(user.user_metadata?.tutorial==='pending'&&!tourSeen(user.id)) tourPending=true;
   me=p; await load(); route();
   if(rt)sb.removeChannel(rt);
-  rt=sb.channel('pp').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(boot.t);boot.t=setTimeout(()=>load().then(render),250)}).subscribe();
+  rt=sb.channel('pp').on('postgres_changes',{event:'*',schema:'public'},p=>{
+    const t=p?.table; if(!TABLE_Q[t])return;
+    rtTables.add(t); clearTimeout(boot.t);
+    boot.t=setTimeout(async()=>{
+      const ts=[...rtTables];rtTables.clear();
+      const oks=await Promise.all(ts.map(loadTable));
+      if(oks.some(Boolean))render();
+    },250);
+  }).subscribe();
 }
 async function fetchAll(make){
   const out=[];
@@ -755,22 +771,40 @@ async function fetchAll(make){
   }
   return {data:out,error:null};
 }
+const TABLE_Q={
+  profiles:()=>fetchAll(()=>sb.from('profiles').select('*').order('created_at').order('id')),
+  pacts:()=>fetchAll(()=>sb.from('pacts').select('*').order('created_at').order('id')),
+  pact_members:()=>fetchAll(()=>sb.from('pact_members').select('*').order('pact_id').order('user_id')),
+  sets:()=>fetchAll(()=>sb.from('sets').select('*').order('created_at',{ascending:false}).order('id',{ascending:false})),
+  reactions:()=>fetchAll(()=>sb.from('reactions').select('*').order('set_id').order('user_id')),
+  comments:()=>fetchAll(()=>sb.from('comments').select('*').order('created_at').order('id')),
+  messages:()=>sb.from('messages').select('*').order('created_at',{ascending:false}).limit(600),
+  admins:()=>sb.from('admins').select('user_id').eq('user_id',me.id).maybeSingle(),
+  pact_bans:()=>sb.from('pact_bans').select('*')
+};
+const TABLE_KEY={profiles:'profiles',pacts:'pacts',pact_members:'members',sets:'sets',reactions:'reactions',comments:'comments',messages:'messages',admins:'admins',pact_bans:'bans'};
+function applyTable(t,data){
+  if(t==='pacts')S.pacts=(data||[]).map(x=>({...x,target:+x.target}));
+  else if(t==='sets'){S.sets=(data||[]).map(x=>({...x,reps:+x.reps}));if(undoDel)S.sets=S.sets.filter(x=>x.id!==undoDel.row.id);}
+  else if(t==='messages')S.messages=(data||[]).reverse();
+  else if(t==='admins')isAdmin=!!data;
+  else S[TABLE_KEY[t]]=data||[];
+  if(t==='profiles')me=S.profiles.find(x=>x.id===me.id)||me;
+}
 async function load(){
-  const [p,pa,pm,s,r,c,m,ad,bn]=await Promise.all([
-    fetchAll(()=>sb.from('profiles').select('*').order('created_at').order('id')),
-    fetchAll(()=>sb.from('pacts').select('*').order('created_at').order('id')),
-    fetchAll(()=>sb.from('pact_members').select('*').order('pact_id').order('user_id')),
-    fetchAll(()=>sb.from('sets').select('*').order('created_at',{ascending:false}).order('id',{ascending:false})),
-    fetchAll(()=>sb.from('reactions').select('*').order('set_id').order('user_id')),
-    fetchAll(()=>sb.from('comments').select('*').order('created_at').order('id')),
-    sb.from('messages').select('*').order('created_at',{ascending:false}).limit(600),
-    sb.from('admins').select('user_id').eq('user_id',me.id).maybeSingle(),
-    sb.from('pact_bans').select('*')]);
-  if(p.error||pa.error||s.error) toast('Could not load data. Check your connection.');
-  S={profiles:p.data||[],pacts:(pa.data||[]).map(x=>({...x,target:+x.target})),members:pm.data||[],sets:(s.data||[]).map(x=>({...x,reps:+x.reps})),reactions:r.data||[],comments:c.data||[],messages:(m.data||[]).reverse(),bans:bn.data||[]};
-  if(undoDel)S.sets=S.sets.filter(x=>x.id!==undoDel.row.id);
-  isAdmin=!!ad.data;
-  me=S.profiles.find(x=>x.id===me.id)||me; setCtx();
+  let res;
+  try{res=await Promise.all(Object.keys(TABLE_Q).map(t=>TABLE_Q[t]()));}catch(err){toast(loadErr(err),5200);return;}
+  const bad=res.find(x=>x&&x.error);
+  if(bad){toast(loadErr(bad.error),5200);return;}
+  Object.keys(TABLE_Q).forEach((t,i)=>applyTable(t,res[i].data));
+  setCtx();
+}
+async function loadTable(t){
+  const fn=TABLE_Q[t];if(!fn||!me)return false;
+  let res;
+  try{res=await fn();}catch(err){toast(loadErr(err),5200);return false;}
+  if(res.error){toast(loadErr(res.error),5200);return false;}
+  applyTable(t,res.data);setCtx();return true;
 }
 const prof=id=>S.profiles.find(p=>p.id===id);
 const pname=id=>(prof(id)||{name:'Someone'}).name;
@@ -1183,14 +1217,24 @@ addEventListener('resize',placeTour); addEventListener('scroll',placeTour,{passi
 
 /* ---------- images ---------- */
 function resize(file,max){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const r=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('Could not process image')),'image/jpeg',.85)};img.onerror=()=>rej(new Error('That file is not an image'));img.src=u})}
+const photoPath=url=>{
+  if(!url)return '';
+  const pre=`/storage/v1/object/public/photos/${me.id}/`, s=String(url), i=s.indexOf(pre);
+  if(i<0)return '';
+  try{return decodeURIComponent(s.slice(i+'/storage/v1/object/public/photos/'.length).split('?')[0]);}catch(e){return '';}
+};
 $('#fileIn').onchange=async e=>{
   const f=e.target.files[0]; e.target.value=''; if(!f||!pendingKind)return; const k=pendingKind;
   if(f.size>15*1024*1024){toast('Image is over 15 MB');return;}
+  const oldDraft=draft?.[k+'_url'];
   toast('Uploading…');
   try{
     const blob=await resize(f,k==='avatar'?600:1400), path=`${me.id}/${k}-${Date.now()}.jpg`;
     const {error}=await sb.storage.from('photos').upload(path,blob,{contentType:'image/jpeg'}); if(error)throw error;
-    draft[k+'_url']=sb.storage.from('photos').getPublicUrl(path).data.publicUrl; render(); toast('Photo added. Save to keep it.');
+    draft[k+'_url']=sb.storage.from('photos').getPublicUrl(path).data.publicUrl;
+    const oldP=oldDraft&&oldDraft!==me[k+'_url']?photoPath(oldDraft):'';
+    if(oldP)sb.storage.from('photos').remove([oldP]).catch(()=>{});
+    render(); toast('Photo added. Save to keep it.');
   }catch(err){toast(err.message||'Upload failed')}
 };
 
@@ -1294,17 +1338,27 @@ function bind(){
     const amt=Math.round(parseFloat($('#reps').value)*100)/100; if(!(amt>0)||amt>10000){toast('Enter an amount up to 10,000');return;}
     if(isSetType(P)&&!Number.isInteger(amt)){toast('Whole numbers only');return;}
     if(hasEnded()){toast('This pact has ended');return;}
-    lb.disabled=true; const {error}=await sb.from('sets').insert({user_id:me.id,pact_id:P.id,reps:amt,note:$('#note').value.trim()||null});
-    if(error){toast(error.message);lb.disabled=false;return;} $('#reps').value='';$('#note').value=''; toast(`Logged ${fmt(amt)} ${P.unit}`); await refresh();};
+    lb.disabled=true; const {data,error}=await sb.from('sets').insert({user_id:me.id,pact_id:P.id,reps:amt,note:$('#note').value.trim()||null}).select().single();
+    if(error){toast(error.message);lb.disabled=false;return;}
+    if(data)S.sets.unshift({...data,reps:+data.reps});
+    $('#reps').value='';$('#note').value=''; toast(`Logged ${fmt(amt)} ${P.unit}`); render();};
   const eg=$('#editGoal'); if(eg) eg.onclick=()=>openEdit(P.id);
   const sg=$('#signBtn'); if(sg) sg.onclick=async()=>{const {error}=await sb.rpc('sign_pact',{p:P.id}); if(error)return toast(error.message); toast('Signed'); await refresh();};
   q('[data-ff]',b=>b.onclick=()=>{feedFilter=b.dataset.ff;feedLimit=0;render();});
   const mo=$('#more'); if(mo) mo.onclick=()=>{feedLimit=(feedLimit||pageSize())+pageSize();render();};
   q('[data-like]',b=>b.onclick=async()=>{const id=+b.dataset.like; const has=S.reactions.some(x=>x.set_id===id&&x.user_id===me.id); popId=has?null:id;
-    const {error}=has?await sb.from('reactions').delete().match({set_id:id,user_id:me.id}):await sb.from('reactions').insert({set_id:id,user_id:me.id}); if(error)toast(error.message); await refresh(); popId=null;});
+    if(has){
+      const {error}=await sb.from('reactions').delete().match({set_id:id,user_id:me.id});
+      if(error)toast(error.message); else S.reactions=S.reactions.filter(x=>!(x.set_id===id&&x.user_id===me.id));
+    } else {
+      const {data,error}=await sb.from('reactions').insert({set_id:id,user_id:me.id}).select().single();
+      if(error)toast(error.message); else if(data)S.reactions.push(data);
+    }
+    popId=null; render();});
   q('[data-cm]',b=>b.onclick=()=>{const id=+b.dataset.cm; openComments.has(id)?openComments.delete(id):openComments.add(id); render(); const i=document.querySelector(`[data-ci="${id}"]`); if(i)i.focus();});
   q('[data-cs]',b=>b.onclick=async()=>{const id=+b.dataset.cs, inp=document.querySelector(`[data-ci="${id}"]`), body=inp.value.trim(); if(!body)return; inp.value='';
-    const {error}=await sb.from('comments').insert({set_id:id,user_id:me.id,body}); if(error)toast(error.message); await refresh();});
+    const {data,error}=await sb.from('comments').insert({set_id:id,user_id:me.id,body}).select().single();
+    if(error){toast(error.message); inp.value=body; return;} if(data)S.comments.push(data); render();});
   q('[data-ci]',i=>i.onkeydown=e=>{if(e.key==='Enter')document.querySelector(`[data-cs="${i.dataset.ci}"]`).click()});
   q('[data-del]',b=>b.onclick=()=>deleteEntry(+b.dataset.del));
   q('[data-edit]',b=>b.onclick=()=>{const id=+b.dataset.edit;editEntry=editEntry?.id===id?null:{id};render();if(editEntry)document.getElementById('edReps-'+id)?.focus();});
@@ -1318,10 +1372,11 @@ function bind(){
     if(isSetType(pp)&&!Number.isInteger(amt)){toast('Whole numbers only');return;}
     const note=nt?nt.value.trim():s.note||'';
     b.disabled=true;
-    const {error}=await sb.from('sets').update({reps:amt,note:note||null}).eq('id',id);
+    const {data,error}=await sb.from('sets').update({reps:amt,note:note||null}).eq('id',id).select().single();
     b.disabled=false;
     if(error)return toast(error.message);
-    editEntry=null;toast('Entry updated');await refresh();
+    if(data){const i=S.sets.findIndex(x=>x.id===id);if(i>=0)S.sets[i]={...S.sets[i],...data,reps:+data.reps};}
+    editEntry=null;toast('Entry updated');render();
   });
   q('.edit-row input',i=>i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();document.querySelector(`[data-edsave="${i.dataset.ed}"]`)?.click();}else if(e.key==='Escape'){editEntry=null;render();}});
   q('[data-qscope]',i=>i.oninput=e=>{if(e.isComposing)return;if(i.dataset.qscope==='feed')feedQ=i.value;else boardQ=i.value;render();});
@@ -1331,13 +1386,25 @@ function bind(){
   q('[data-rm]',b=>b.onclick=()=>{draft[b.dataset.rm+'_url']='';render();});
   const sp=$('#saveProfile'); if(sp) sp.onclick=async()=>{
     const name=$('#pName').value.trim(); if(!name){toast('Name can\'t be empty');return;}
+    const keys=['avatar','before','after'];
+    const oldPaths=keys.map(k=>draft[k+'_url']!==me[k+'_url']?photoPath(me[k+'_url']):'').filter(Boolean);
+    const payload={name,bio:$('#pBio').value.trim()||null,
+      avatar_url:draft.avatar_url||null,before_url:draft.before_url||null,after_url:draft.after_url||null,
+      before_caption:$('#cBefore').value.trim()||null,after_caption:$('#cAfter').value.trim()||null};
     sp.disabled=true;
-    const {error}=await sb.from('profiles').update({name,bio:$('#pBio').value.trim()||null,avatar_url:draft.avatar_url||null,before_url:draft.before_url||null,after_url:draft.after_url||null,before_caption:$('#cBefore').value.trim()||null,after_caption:$('#cAfter').value.trim()||null}).eq('id',me.id);
-    sp.disabled=false; if(error)return toast(error.message); draft=null; toast('Saved'); await load(); render(true);};
+    const {data,error}=await sb.from('profiles').update(payload).eq('id',me.id).select().single();
+    sp.disabled=false; if(error)return toast(error.message);
+    if(oldPaths.length)sb.storage.from('photos').remove(oldPaths).catch(()=>{});
+    if(data){me={...me,...data};const i=S.profiles.findIndex(x=>x.id===me.id);if(i>=0)S.profiles[i]=me;}
+    draft=null; toast('Saved'); render(true);};
   const tr=$('#replayTour'); if(tr) tr.onclick=startTour;
   const so=$('#signOut2'); if(so) so.onclick=()=>sb.auth.signOut();
   const ci=$('#chatIn'); if(ci){
-    const send=async()=>{const body=ci.value.trim(); if(!body)return; ci.value=''; $('#chatSend').classList.remove('ready'); const {error}=await sb.from('messages').insert({user_id:me.id,pact_id:P.id,body}); if(error)toast(error.message); await load(); render(); const cb=$('#chatbox'); cb.scrollTop=cb.scrollHeight; $('#chatIn').focus();};
+    const send=async()=>{const body=ci.value.trim(); if(!body)return; ci.value=''; $('#chatSend').classList.remove('ready');
+      const {data,error}=await sb.from('messages').insert({user_id:me.id,pact_id:P.id,body}).select().single();
+      if(error){toast(error.message);ci.value=body;$('#chatSend').classList.add('ready');return;}
+      if(data)S.messages.push(data);
+      render(); const cb=$('#chatbox'); cb.scrollTop=cb.scrollHeight; $('#chatIn').focus();};
     $('#chatSend').onclick=send; ci.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)send()}; ci.oninput=()=>$('#chatSend').classList.toggle('ready',!!ci.value.trim());
     const cb=$('#chatbox');
     if(cb)cb.onscroll=()=>{
@@ -1361,7 +1428,7 @@ function bind(){
   q('[data-delp]',b=>b.onclick=()=>deletePact(b.dataset.delp));
   q('[data-rmm]',b=>b.onclick=()=>removeMember(b.dataset.pid,b.dataset.rmm));
   q('[data-own]',b=>b.onclick=()=>makeOwner(b.dataset.pid,b.dataset.own));
-  q('[data-unban]',b=>b.onclick=async()=>{const {error}=await sb.from('pact_bans').delete().match({pact_id:b.dataset.pid,user_id:b.dataset.unban}); if(error)return toast(error.message); toast(`${pname(b.dataset.unban)} can rejoin`); await refresh();});
+  q('[data-unban]',b=>b.onclick=async()=>{const {error}=await sb.from('pact_bans').delete().match({pact_id:b.dataset.pid,user_id:b.dataset.unban}); if(error)return toast(error.message); S.bans=S.bans.filter(x=>!(x.pact_id===b.dataset.pid&&x.user_id===b.dataset.unban)); toast(`${pname(b.dataset.unban)} can rejoin`); render();});
   q('[data-editrules]',b=>b.onclick=()=>{const it=rulesOf(P);rulesEdit=it.length?it.map(r=>({t:r.t,d:r.d||''})):[{t:'',d:''}];render(true);});
   q('[data-rdel]',b=>b.onclick=()=>{syncRules();rulesEdit.splice(+b.dataset.rdel,1);render(false,true);});
   const ra=$('#rAdd'); if(ra) ra.onclick=()=>{syncRules();rulesEdit.push({t:'',d:''});render(false,true);const el=document.getElementById('rt-'+(rulesEdit.length-1));if(el)el.focus();};
@@ -1373,7 +1440,7 @@ function bind(){
     rs.disabled=true; const {data,error}=await sb.from('pacts').update({rules_items:rows.length?rows:null}).eq('id',P.id).select(); rs.disabled=false;
     if(error)return toast(error.message); if(!data?.length)return toast("You can't edit these rules");
     rulesEdit=null; toast('Rules saved'); await load(); render(true);};
-  q('[data-delmsg]',b=>b.onclick=async()=>{if(!confirm('Delete this message?'))return; const {error}=await sb.from('messages').delete().eq('id',+b.dataset.delmsg); if(error)toast(error.message); await refresh();});
+  q('[data-delmsg]',b=>b.onclick=async()=>{if(!confirm('Delete this message?'))return; const id=+b.dataset.delmsg; const {error}=await sb.from('messages').delete().eq('id',id); if(error)return toast(error.message); S.messages=S.messages.filter(m=>m.id!==id); render();});
 }
 addEventListener('keydown',e=>{
   if(!me||$('dialog[open]'))return;
