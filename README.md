@@ -5,6 +5,7 @@ Group challenges (push-ups, pull-ups, study hours, anything custom). Static site
 - **Pacts**: anyone can create one and choose **private** (invite link or 6-character code) or **public** (listed for everyone to join). Up to 10 owned pacts per person.
 - **Rules** are a list of titled rows the owner edits in place (add, edit, delete). With none, the sleeping gorilla shows.
 - **Owners** edit the pact, switch visibility, remove members (they can't rejoin until allowed back), transfer ownership and delete the pact.
+- **Tutorial**: starts the first time an account signs in, and can be replayed from the You tab. Its status is kept in the user's Supabase auth metadata (`tutorial`), so no migration is needed.
 - **Admin**: the account with email `someoneplaysrocketleague@outlook.com` becomes admin on first sign-up (email must be confirmed). Admins can moderate public pacts.
 
 ## Setup
