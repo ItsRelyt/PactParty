@@ -230,13 +230,24 @@ main{width:100%;max-width:780px;margin:0 auto;padding:var(--pad) var(--pad) calc
 .act button.liked{background:var(--hi);color:#0e1127}
 .act button.liked svg{fill:#0e1127}
 .act button.del{margin-left:auto}.act button.del:hover{color:var(--bad)}
+.act button.edit-ent{margin-left:auto}.act button.edit-ent+.del{margin-left:0}
 .act svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.edit-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.edit-row .field.num{flex:1;min-width:110px;height:42px}
+.edit-row .field.num input{font-size:18px}
+.edit-note{margin-top:8px}
 .cmts{margin-top:8px;display:flex;flex-direction:column;gap:5px;font-size:13.5px}
 .cform{display:flex;gap:6px;margin-top:9px}
 .cform input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13.5px;background:var(--card);outline:0;transition:border-color .2s}
 .cform input:focus{border-color:var(--cobalt)}
 .seeall{display:block;width:100%;padding:14px;border-top:1px solid var(--line);font-size:13.5px;font-weight:600;color:var(--mute);transition:background .2s,color .2s}
 .seeall:hover{background:var(--chip);color:var(--ink)}
+.searchbar{display:flex;gap:8px;align-items:center}
+.card.feed .searchbar{padding:2px clamp(16px,4vw,22px) 10px}
+.search-field{flex:1;height:38px;border-radius:99px;padding:0 14px;gap:8px;color:var(--mute)}
+.search-field input{font-size:13.5px}
+.search-clear{color:var(--mute);font-size:18px;line-height:1;padding:0 2px}
+.search-clear:hover{color:var(--ink)}
 
 /* ---------- board ---------- */
 .seg{display:grid;grid-template-columns:repeat(4,1fr);background:var(--chip);border-radius:99px;padding:4px;gap:2px}
@@ -278,7 +289,7 @@ main{width:100%;max-width:780px;margin:0 auto;padding:var(--pad) var(--pad) calc
 /* ---------- chat ---------- */
 .cgrid{display:grid;gap:20px;align-items:start}
 @media(min-width:1024px){.cgrid{grid-template-columns:minmax(0,1fr) 290px}}
-.chatcard{padding:0;overflow:hidden;display:flex;flex-direction:column;height:max(340px,calc(100dvh - 190px - var(--safe-b)))}
+.chatcard{position:relative;padding:0;overflow:hidden;display:flex;flex-direction:column;height:max(340px,calc(100dvh - 190px - var(--safe-b)))}
 @media(min-width:1024px){.chatcard{height:max(480px,calc(100dvh - 120px))}}
 .chat{flex:1;overflow-y:auto;padding:14px clamp(14px,3.5vw,24px);display:flex;flex-direction:column;gap:2px;overscroll-behavior:contain}
 .msgw{display:flex;flex-direction:column;align-items:flex-start;margin-top:8px;max-width:100%}
@@ -292,6 +303,10 @@ main{width:100%;max-width:780px;margin:0 auto;padding:var(--pad) var(--pad) calc
 .dsep{align-self:center;font-size:12px;color:var(--mute);margin:16px 0 4px;font-weight:500}
 .chatbar{display:flex;gap:10px;padding:12px;border-top:1px solid var(--line)}
 .chatbar .field{flex:1;border-radius:99px;padding:0 20px}
+.jump-btn{position:absolute;left:50%;bottom:82px;transform:translateX(-50%);z-index:3;display:inline-flex;align-items:center;gap:7px;background:var(--ink);color:var(--paper);border-radius:99px;padding:8px 16px;font-size:12.5px;font-weight:600;box-shadow:0 6px 18px rgba(14,17,39,.2);white-space:nowrap;transition:opacity .2s,transform .25s var(--spring)}
+.jump-btn:hover{transform:translateX(-50%) translateY(-2px)}
+.jump-btn:active{transform:translateX(-50%) scale(.95)}
+.jump-btn .new-dot{width:7px;height:7px;border-radius:50%;background:var(--hi);flex:none}
 .send{width:46px;height:46px;border-radius:50%;background:var(--chip);color:var(--mute);display:grid;place-items:center;flex:none;transition:background .25s,color .25s,transform .3s var(--spring)}
 .send.ready{background:var(--hero);color:#f4f5ff}.send.ready:hover{transform:translateX(2px) rotate(-8deg)}.send:active{transform:scale(.88)}
 .crew{display:none}
@@ -415,6 +430,10 @@ dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
 .toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translate(-50%,16px) scale(.96);background:var(--ink);color:var(--paper);padding:12px 20px;border-radius:99px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s,transform .4s var(--spring);z-index:50;max-width:90vw;text-align:center}
 @media(min-width:640px){.toast{bottom:28px}}
 .toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
+.toast.has-act{display:flex;align-items:center;gap:12px;padding:8px 10px 8px 18px;text-align:left}
+.toast .toast-act{background:var(--hi);color:#0e1127;border-radius:99px;padding:6px 13px;font-size:13px;font-weight:700;flex:none;transition:transform .25s var(--spring),filter .2s}
+.toast .toast-act:hover{transform:scale(1.05);filter:brightness(1.04)}
+.toast .toast-act:active{transform:scale(.94)}
 
 /* ---------- mascot: the blob ---------- */
 .blob{display:block;width:100%;height:auto;overflow:visible}
@@ -560,9 +579,42 @@ const TZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||null
 const pad2=n=>String(n).padStart(2,'0');
 const localISO=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
 const fullTime=d=>new Date(d).toLocaleString(undefined,{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
-function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2600);}
+function toast(m){
+  if(undoDel)finalizeUndo();
+  const t=$('#toast');t.textContent=m;t.classList.remove('has-act');toast.undoFn=null;
+  t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2600);
+}
+function finalizeUndo(){
+  if(!undoDel)return;
+  const d=undoDel;undoDel=null;clearTimeout(d.timer);
+  const t=$('#toast');clearTimeout(toast.t);toast.undoFn=null;t.classList.remove('show','has-act');t.textContent='';
+  sb.from('sets').delete().eq('id',d.row.id).then(({error})=>{
+    if(error){S.sets.splice(Math.min(d.idx,S.sets.length),0,d.row);render();toast(error.message);}
+  });
+}
+function showUndoToast(m,onUndo,ms=5000){
+  const t=$('#toast');clearTimeout(toast.t);toast.undoFn=null;
+  t.innerHTML=`<span>${esc(m)}</span><button class="toast-act" type="button">Undo</button>`;
+  t.classList.add('has-act','show');
+  t.querySelector('.toast-act').onclick=()=>{clearTimeout(toast.t);toast.undoFn=null;t.classList.remove('show');onUndo();};
+  toast.undoFn=()=>{toast.undoFn=null;t.classList.remove('show');finalizeUndo();};
+  toast.t=setTimeout(toast.undoFn,ms);
+}
+function deleteEntry(id){
+  const idx=S.sets.findIndex(s=>s.id===id);if(idx<0)return;
+  if(!confirm('Delete this entry?'))return;
+  if(undoDel)finalizeUndo();
+  const row=S.sets.splice(idx,1)[0];
+  render();
+  showUndoToast('Entry deleted',()=>{
+    undoDel=null;S.sets.splice(Math.min(idx,S.sets.length),0,row);
+    render();toast('Entry restored');
+  });
+  undoDel={row,idx,timer:toast.t};
+}
 const svg=(d,x='')=>`<svg class="i" viewBox="0 0 24 24" ${x}>${d}</svg>`;
 const ICON={
+  search:svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
  send:svg('<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>'),
  img:svg('<path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7M16 5h6M19 2v6M21 15l-5-5L5 21"/>'),
  out:svg('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'),
@@ -617,6 +669,7 @@ const phrase=(p,n)=>isSetType(p)?`<span class="sub">did a set of</span> <span cl
 let me=null, authUser=null, isAdmin=false, S={profiles:[],pacts:[],members:[],sets:[],reactions:[],comments:[],messages:[],bans:[]};
 let curId=null, P=null, PS=[], PM=[], PMSG=[], rulesEdit=null, rt=null;
 let openComments=new Set(), boardWin='today', draft=null, pendingKind=null, viewUser=null, viewPact=null, feedFilter='all', feedLimit=0, pickSig='';
+let undoDel=null, editEntry=null, feedQ='', boardQ='', chatNew=false, chatPinned=true, chatJumping=false, chatJumpingT=null, focusChat=false;
 
 const isMemberOf=id=>S.members.some(m=>m.pact_id===id&&m.user_id===me.id);
 const isOwnerOf=id=>S.members.some(m=>m.pact_id===id&&m.user_id===me.id&&m.role==='owner');
@@ -665,9 +718,11 @@ let booted=false;
 sb.auth.onAuthStateChange((ev,session)=>{ if(session){ if(!booted){booted=true;boot(session.user);} } else {booted=false;showAuth();} });
 function showAuth(){
   if(rt){sb.removeChannel(rt);rt=null}
+  finalizeUndo();clearTimeout(chatJumpingT);
   tourPending=false;closeTour();
   me=null;authUser=null;isAdmin=false;S={profiles:[],pacts:[],members:[],sets:[],reactions:[],comments:[],messages:[],bans:[]};
   curId=null;P=null;PS=[];PM=[];PMSG=[];rulesEdit=null;draft=null;pickSig='';seeded=false;seenSets.clear();seenMsgs.clear();openComments.clear();
+  editEntry=null;feedQ='';boardQ='';chatNew=false;chatPinned=true;chatJumping=false;focusChat=false;
   Object.keys(prevVals).forEach(k=>delete prevVals[k]);
   $('#main').innerHTML='';$('#pactPick').innerHTML='';
   $('#app').classList.add('hidden');$('#authView').classList.remove('hidden');authMode();
@@ -713,6 +768,7 @@ async function load(){
     sb.from('pact_bans').select('*')]);
   if(p.error||pa.error||s.error) toast('Could not load data. Check your connection.');
   S={profiles:p.data||[],pacts:(pa.data||[]).map(x=>({...x,target:+x.target})),members:pm.data||[],sets:(s.data||[]).map(x=>({...x,reps:+x.reps})),reactions:r.data||[],comments:c.data||[],messages:(m.data||[]).reverse(),bans:bn.data||[]};
+  if(undoDel)S.sets=S.sets.filter(x=>x.id!==undoDel.row.id);
   isAdmin=!!ad.data;
   me=S.profiles.find(x=>x.id===me.id)||me; setCtx();
 }
@@ -724,7 +780,7 @@ const avatar=(id,cls='')=>{const p=prof(id)||{name:'?'};return `<div class="av $
 /* ---------- routing ---------- */
 const VIEWS=['home','board','chat','pacts','you','rules'];
 function route(){
-  const h=location.hash.slice(1); draft=null; feedLimit=0; rulesEdit=null;
+  const h=location.hash.slice(1); draft=null; feedLimit=0; rulesEdit=null; editEntry=null; chatNew=false; chatPinned=true; chatJumping=false;
   if(h.startsWith('join/')){ $('#main').innerHTML=LOADING; joinCode(h.slice(5)).finally(()=>{location.hash='#home'}); return; }
   if(h.startsWith('u/')){window.__v='user';viewUser=h.slice(2);}
   else if(h.startsWith('pact/')){window.__v='pact';viewPact=h.slice(5);}
@@ -732,6 +788,7 @@ function route(){
   const tab=window.__v==='pact'?'pacts':window.__v==='user'?'board':window.__v;
   document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===tab));
   $('#main').innerHTML=''; window.scrollTo(0,0); render(true);
+  if(focusChat){focusChat=false;$('#chatIn')?.focus();}
   if(tourPending) startTour();
 }
 addEventListener('hashchange',()=>{if(me)route()});
@@ -790,7 +847,7 @@ function render(fresh,skipSnap){
   const snap=(fresh||skipSnap)?{}:snapshot(), y=scrollY, main=$('#main');
   main.classList.toggle('anim',!!fresh);
   main.innerHTML=`<div class="view">${({home,board,chat,pacts:pactsView,pact:pactPage,you,rules,user:userPage})[v]()}</div>`;
-  updateSide(); bind(); restore(snap); runCounts(); if(!fresh)scrollTo(0,y);
+  updateSide(); bind(); restore(snap); if(v==='chat')syncChatJump(!!fresh,NEWM.size); runCounts(); if(!fresh)scrollTo(0,y);
   placeTour();
 }
 
@@ -808,6 +865,31 @@ async function shareInvite(p){
   copyText(url,'Invite link copied');
 }
 const visTag=p=>`<span class="vis">${p.is_public?ICON.globe+'Public':ICON.lock+'Private'}</span>`;
+const searchField=(scope,q)=>`<div class="searchbar"><div class="field search-field">${ICON.search}<input id="${scope}Search" data-qscope="${scope}" type="search" value="${esc(q)}" placeholder="Search members" autocomplete="off" aria-label="Search by member name">${q?`<button type="button" class="search-clear" data-clearq="${scope}" aria-label="Clear search">×</button>`:''}</div></div>`;
+const editRow=(s,pp)=>`<div class="edit-row"><label class="field num"><input id="edReps-${s.id}" data-ed="${s.id}" type="number" inputmode="decimal" step="${act(pp).step}" min="0" value="${s.reps}" aria-label="Amount"><span class="unit">${esc(ushort(pp))}</span></label><button class="btn sm hi" data-edsave="${s.id}">Save</button><button class="btn sm ghost" data-edcancel="${s.id}">Cancel</button></div>
+  <label class="field note edit-note"><input id="edNote-${s.id}" data-ed="${s.id}" maxlength="140" value="${esc(s.note||'')}" placeholder="Note (optional)"></label>`;
+const chatAtBottom=()=>{const cb=$('#chatbox');return !cb||cb.scrollHeight-cb.scrollTop-cb.clientHeight<48};
+function updateJump(){
+  const btn=$('#chatJump');if(!btn)return;
+  btn.classList.toggle('hidden',chatAtBottom());
+  btn.innerHTML=chatNew?'<i class="new-dot"></i> New messages':'↓ Jump to bottom';
+}
+function syncChatJump(fresh,newCount){
+  const cb=$('#chatbox');if(!cb)return;
+  const at=chatAtBottom();
+  if(!fresh&&newCount&&!at)chatNew=true;
+  chatPinned=at;
+  if(at&&chatNew){chatNew=false;NEWM.clear();cb.querySelectorAll('.msgw.new').forEach(el=>el.classList.remove('new'));}
+  updateJump();
+}
+function jumpChatBottom(){
+  const cb=$('#chatbox');if(!cb)return;
+  chatJumping=true;chatPinned=true;chatNew=false;NEWM.clear();
+  cb.querySelectorAll('.msgw.new').forEach(el=>el.classList.remove('new'));
+  updateJump();
+  cb.scrollTo({top:cb.scrollHeight,behavior:REDUCED?'auto':'smooth'});
+  clearTimeout(chatJumpingT);chatJumpingT=setTimeout(()=>{chatJumping=false;updateJump();},700);
+}
 
 /* ---------- views ---------- */
 function home(){
@@ -818,7 +900,8 @@ function home(){
   const diff=c.weekReps-c.lastReps, mx=Math.max(...c.days,1), todayIdx=(new Date().getDay()+6)%7;
   const signed=PM.filter(m=>m.signed_at).sort((a,b)=>new Date(a.signed_at)-new Date(b.signed_at)), meM=PM.find(m=>m.user_id===me.id);
   const w0=c.ws, w1=new Date(+c.ws+6*864e5), mo=d=>d.toLocaleString(undefined,{month:'short'});
-  const us=userStats(me.id), shown=PS.filter(s=>feedFilter==='all'||s.user_id===me.id), lim=feedLimit||pageSize(), ex=A.chips[2];
+  const fq=feedQ.trim().toLowerCase();
+  const us=userStats(me.id), shown=PS.filter(s=>(feedFilter==='all'||s.user_id===me.id)&&(!fq||pname(s.user_id).toLowerCase().includes(fq))), lim=feedLimit||pageSize(), ex=A.chips[2];
   return `
   <div class="hero">
     <span class="hero-blob" aria-hidden="true">${BLOB.happy}</span>
@@ -861,7 +944,8 @@ function home(){
    <div class="stack">
     <div class="card feed">
       <div class="feedhead"><h2>Feed</h2><div class="mseg"><button class="${feedFilter==='all'?'on':''}" data-ff="all">All</button><button class="${feedFilter==='mine'?'on':''}" data-ff="mine">Me</button></div></div>
-      ${shown.length?shown.slice(0,lim).map((s,i)=>feedItem(s,i)).join(''):empty(feedFilter==='mine'?'You have not logged anything yet.':'No entries yet.',1)}
+      ${searchField('feed',feedQ)}
+      ${shown.length?shown.slice(0,lim).map((s,i)=>feedItem(s,i)).join(''):empty(fq?'No matching entries.':feedFilter==='mine'?'You have not logged anything yet.':'No entries yet.',1)}
       ${shown.length>lim?`<button class="seeall" id="more">Show ${Math.min(pageSize(),shown.length-lim)} more</button>`:''}
     </div>
    </div>
@@ -870,12 +954,13 @@ function home(){
 function feedItem(s,i=0){
   const likes=S.reactions.filter(r=>r.set_id===s.id), liked=likes.some(r=>r.user_id===me.id);
   const cm=S.comments.filter(c=>c.set_id===s.id), open=openComments.has(s.id), pp=S.pacts.find(x=>x.id===s.pact_id)||P;
+  if(editEntry?.id===s.id)return `<div class="row-item ${NEWS.has(s.id)?'new':''}" style="--n:${Math.min(i,10)}">${avatar(s.user_id)}<div class="who">${editRow(s,pp)}</div></div>`;
   return `<div class="row-item ${NEWS.has(s.id)?'new':''}" style="--n:${Math.min(i,10)}">${avatar(s.user_id)}<div class="who">
     <div class="top"><span><b>${uname(s.user_id)}</b> ${phrase(pp,s.reps)}</span><span class="sub" title="${esc(fullTime(s.created_at))}">${ago(s.created_at)}</span></div>
     ${s.note?`<div class="nt">${esc(s.note)}</div>`:''}
     <div class="act"><button class="${liked?'liked':''} ${popId===s.id?'liked-pop':''}" data-like="${s.id}" aria-pressed="${liked}" aria-label="Like">${ICON.heart}${likes.length||''}</button>
     <button data-cm="${s.id}" aria-label="Comments">${ICON.chat}${cm.length||''}</button>
-    ${s.user_id===me.id||canManage(pp)?`<button class="del" data-del="${s.id}" aria-label="Delete entry">${ICON.trash}</button>`:''}</div>
+    ${s.user_id===me.id?`<button class="edit-ent" data-edit="${s.id}" aria-label="Edit entry">${ICON.edit}</button>`:''}${s.user_id===me.id||canManage(pp)?`<button class="del" data-del="${s.id}" aria-label="Delete entry">${ICON.trash}</button>`:''}</div>
     ${open?`<div class="cmts">${cm.map(c=>`<div><b>${uname(c.user_id)}</b> ${esc(c.body)}</div>`).join('')}</div><div class="cform"><input data-ci="${s.id}" maxlength="280" placeholder="Comment"><button class="btn sm" data-cs="${s.id}">Post</button></div>`:''}
   </div></div>`;
 }
@@ -884,11 +969,12 @@ const PALETTE=['#3b46d6','#fbdd63','#1b1e38','#8f96ff','#c9a800','#6b7090','#556
 function board(){
   if(!P) return noPact();
   const inWin=s=>{const d=new Date(s.created_at);return boardWin==='today'?d>=startOfDay(new Date()):boardWin==='week'?d>=weekStart(0):boardWin==='month'?d>=monthStart():true};
+  const bq=boardQ.trim().toLowerCase(), match=id=>!bq||pname(id).toLowerCase().includes(bq);
   const agg={}; PS.filter(inWin).forEach(s=>{(agg[s.user_id]??={reps:0,sets:0});agg[s.user_id].reps+=s.reps;agg[s.user_id].sets++});
-  const rows=Object.entries(agg).sort((a,b)=>b[1].reps-a[1].reps), mx=rows[0]?rows[0][1].reps:1;
+  const rows=Object.entries(agg).filter(([id])=>match(id)).sort((a,b)=>b[1].reps-a[1].reps), mx=rows[0]?rows[0][1].reps:1;
   const G=goal(), allBy={}; PS.forEach(s=>allBy[s.user_id]=(allBy[s.user_id]||0)+s.reps);
-  const total=Object.values(allBy).reduce((a,b)=>a+b,0), covered=Math.min(100,total/G.target*100);
-  const people=Object.entries(allBy).sort((a,b)=>b[1]-a[1]);
+  const people=Object.entries(allBy).filter(([id])=>match(id)).sort((a,b)=>b[1]-a[1]);
+  const total=people.reduce((a,[,v])=>a+v,0), covered=Math.min(100,total/G.target*100);
   const R=48,C=2*Math.PI*R; let off=0; const u=esc(P.unit);
   const slices=people.map(([id,v],i)=>{const len=Math.min(C-off,v/G.target*C);const d=Math.max(0,len-.8);const el=`<circle r="${R}" cx="60" cy="60" fill="none" stroke="${PALETTE[i%PALETTE.length]}" stroke-width="16" stroke-dasharray="${d} ${C-d}" stroke-dashoffset="${-off}"/>`;off+=len;return el}).join('');
   const days=[]; for(let i=13;i>=0;i--){const d=startOfDay(new Date());d.setDate(d.getDate()-i);days.push({d,v:0,today:i===0})}
@@ -898,8 +984,9 @@ function board(){
   const tabs=[['today','Today'],['week',wide?'This week':'Week'],['month',wide?'This month':'Month'],['all',wide?'All time':'All']];
   return `
   <div class="seg" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${boardWin===k}" class="${boardWin===k?'on':''}" data-win="${k}">${l}</button>`).join('')}</div>
+  ${searchField('board',boardQ)}
   <div class="bgrid">
-  <div class="card ranks">${rows.length?rows.map(([id,a],i)=>`<div class="rank ${id===me.id?'me':''}" style="--n:${Math.min(i,10)}"><span class="n">${i+1}</span>${avatar(id,'md')}<div class="mid">${uname(id,'nm')}<div class="bg"><i style="width:${a.reps/mx*100}%"></i></div></div><div class="v">${fmt(a.reps)}<small>${a.sets} ${a.sets===1?'entry':'entries'}</small></div></div>`).join(''):empty('Nothing logged in this window.',1)}</div>
+  <div class="card ranks">${rows.length?rows.map(([id,a],i)=>`<div class="rank ${id===me.id?'me':''}" style="--n:${Math.min(i,10)}"><span class="n">${i+1}</span>${avatar(id,'md')}<div class="mid">${uname(id,'nm')}<div class="bg"><i style="width:${a.reps/mx*100}%"></i></div></div><div class="v">${fmt(a.reps)}<small>${a.sets} ${a.sets===1?'entry':'entries'}</small></div></div>`).join(''):empty(bq?'No matching members.':'Nothing logged in this window.',1)}</div>
   <div class="stack">
   <div class="card">
     <div class="row"><h3>Share of goal</h3><span class="pill">${covered.toFixed(1)}%</span></div>
@@ -925,7 +1012,8 @@ function chat(){
   const t0=startOfDay(new Date()); const today={}; PS.forEach(s=>{if(new Date(s.created_at)>=t0)today[s.user_id]=(today[s.user_id]||0)+s.reps});
   const crew=PM.map(m=>prof(m.user_id)).filter(Boolean).sort((a,b)=>(today[b.id]||0)-(today[a.id]||0)||a.name.localeCompare(b.name));
   return `<div class="cgrid"><div class="card chatcard"><div class="chat" id="chatbox">${html||empty('No messages yet.',1)}</div>
-  <div class="chatbar"><label class="field"><input id="chatIn" maxlength="500" placeholder="Message" autocomplete="off" aria-label="Message"></label><button class="send" id="chatSend" aria-label="Send">${ICON.send}</button></div></div>
+  <button class="jump-btn hidden" id="chatJump" type="button">↓ Jump to bottom</button>
+  <div class="chatbar"><label class="field"><input id="chatIn" maxlength="500" placeholder="Message" autocomplete="off" aria-label="Message" aria-keyshortcuts="/"></label><button class="send" id="chatSend" aria-label="Send">${ICON.send}</button></div></div>
   <div class="card crew"><div class="row" style="margin-bottom:6px"><h3>Crew</h3><span class="sub">${crew.length}</span></div>${crew.map(p=>`<div class="m">${avatar(p.id,'md')}<div><b>${uname(p.id)}</b><span>${today[p.id]?fmt(today[p.id])+' '+esc(P.unit)+' today':'Nothing today'}</span></div><i class="dot ${today[p.id]?'on':''}"></i></div>`).join('')}</div></div>`;
 }
 
@@ -990,7 +1078,7 @@ function you(){
     <button class="btn" id="saveProfile" style="margin-top:22px">Save</button>
   </div>
   <div class="a-r stack">${myP.length?`<div class="card"><h3>Your pacts</h3>${myP.map(p=>{const s=userStats(me.id,p.id);return `<div class="recent"><span><a href="#pact/${p.id}" style="font-weight:600;text-decoration:none">${esc(p.name)}</a><br><span class="sub">${fmt(s.tot)} ${esc(p.unit)} · ${s.streak}-day streak</span></span><button data-open="${p.id}">Open</button></div>`}).join('')}</div>`:''}
-  ${mine.length?`<div class="card"><h3>Recent</h3>${mine.slice(0,6).map(s=>`<div class="recent"><span><b>${fmt(s.reps)}</b> <span class="sub">${esc(P.unit)} · ${s.note?esc(s.note)+' · ':''}${ago(s.created_at)}</span></span><button class="rm" data-del="${s.id}" aria-label="Delete entry">Delete</button></div>`).join('')}</div>`:''}</div>
+  ${mine.length?`<div class="card"><h3>Recent</h3>${mine.slice(0,6).map(s=>`<div class="recent">${editEntry?.id===s.id?`<div style="flex:1;min-width:0">${editRow(s,S.pacts.find(x=>x.id===s.pact_id)||P)}</div>`:`<span><b>${fmt(s.reps)}</b> <span class="sub">${esc(P.unit)} · ${s.note?esc(s.note)+' · ':''}${ago(s.created_at)}</span></span><div class="btnrow"><button data-edit="${s.id}">Edit</button><button class="rm" data-del="${s.id}" aria-label="Delete entry">Delete</button></div>`}</div>`).join('')}</div>`:''}</div>
   <button class="signout a-s" id="signOut2">${ICON.out} Sign out</button></div>`;
 }
 
@@ -1218,7 +1306,26 @@ function bind(){
   q('[data-cs]',b=>b.onclick=async()=>{const id=+b.dataset.cs, inp=document.querySelector(`[data-ci="${id}"]`), body=inp.value.trim(); if(!body)return; inp.value='';
     const {error}=await sb.from('comments').insert({set_id:id,user_id:me.id,body}); if(error)toast(error.message); await refresh();});
   q('[data-ci]',i=>i.onkeydown=e=>{if(e.key==='Enter')document.querySelector(`[data-cs="${i.dataset.ci}"]`).click()});
-  q('[data-del]',b=>b.onclick=async()=>{if(!confirm('Delete this entry?'))return; const {error}=await sb.from('sets').delete().eq('id',+b.dataset.del); if(error)toast(error.message); await refresh();});
+  q('[data-del]',b=>b.onclick=()=>deleteEntry(+b.dataset.del));
+  q('[data-edit]',b=>b.onclick=()=>{const id=+b.dataset.edit;editEntry=editEntry?.id===id?null:{id};render();if(editEntry)document.getElementById('edReps-'+id)?.focus();});
+  q('[data-edcancel]',b=>b.onclick=()=>{editEntry=null;render();});
+  q('[data-edsave]',b=>b.onclick=async()=>{
+    const id=+b.dataset.edsave, s=S.sets.find(x=>x.id===id);if(!s)return;
+    const rp=document.getElementById('edReps-'+id), nt=document.getElementById('edNote-'+id);
+    const amt=Math.round(parseFloat(rp?.value)*100)/100;
+    if(!(amt>0)||amt>10000){toast('Enter an amount up to 10,000');return;}
+    const pp=S.pacts.find(x=>x.id===s.pact_id)||P;
+    if(isSetType(pp)&&!Number.isInteger(amt)){toast('Whole numbers only');return;}
+    const note=nt?nt.value.trim():s.note||'';
+    b.disabled=true;
+    const {error}=await sb.from('sets').update({reps:amt,note:note||null}).eq('id',id);
+    b.disabled=false;
+    if(error)return toast(error.message);
+    editEntry=null;toast('Entry updated');await refresh();
+  });
+  q('.edit-row input',i=>i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();document.querySelector(`[data-edsave="${i.dataset.ed}"]`)?.click();}else if(e.key==='Escape'){editEntry=null;render();}});
+  q('[data-qscope]',i=>i.oninput=e=>{if(e.isComposing)return;if(i.dataset.qscope==='feed')feedQ=i.value;else boardQ=i.value;render();});
+  q('[data-clearq]',b=>b.onclick=()=>{const sc=b.dataset.clearq,inp=document.getElementById(sc+'Search');if(inp)inp.value='';if(sc==='feed')feedQ='';else boardQ='';render();});
   q('[data-win]',b=>b.onclick=()=>{boardWin=b.dataset.win;render(true);});
   q('[data-up]',b=>b.onclick=()=>{pendingKind=b.dataset.up;$('#fileIn').click();});
   q('[data-rm]',b=>b.onclick=()=>{draft[b.dataset.rm+'_url']='';render();});
@@ -1232,6 +1339,15 @@ function bind(){
   const ci=$('#chatIn'); if(ci){
     const send=async()=>{const body=ci.value.trim(); if(!body)return; ci.value=''; $('#chatSend').classList.remove('ready'); const {error}=await sb.from('messages').insert({user_id:me.id,pact_id:P.id,body}); if(error)toast(error.message); await load(); render(); const cb=$('#chatbox'); cb.scrollTop=cb.scrollHeight; $('#chatIn').focus();};
     $('#chatSend').onclick=send; ci.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)send()}; ci.oninput=()=>$('#chatSend').classList.toggle('ready',!!ci.value.trim());
+    const cb=$('#chatbox');
+    if(cb)cb.onscroll=()=>{
+      const at=chatAtBottom();
+      if(chatJumping&&!at)return;
+      chatJumping=false;clearTimeout(chatJumpingT);chatPinned=at;
+      if(at){chatNew=false;NEWM.clear();cb.querySelectorAll('.msgw.new').forEach(el=>el.classList.remove('new'));}
+      updateJump();
+    };
+    const jb2=$('#chatJump'); if(jb2)jb2.onclick=jumpChatBottom;
   }
   const jb=$('#joinBtn'); if(jb){const go=async()=>{if(await joinCode($('#joinCode').value)){location.hash='#home';}};jb.onclick=go;$('#joinCode').onkeydown=e=>{if(e.key==='Enter')go()};}
   const np=$('#newPact'); if(np) np.onclick=openCreate;
@@ -1259,6 +1375,14 @@ function bind(){
     rulesEdit=null; toast('Rules saved'); await load(); render(true);};
   q('[data-delmsg]',b=>b.onclick=async()=>{if(!confirm('Delete this message?'))return; const {error}=await sb.from('messages').delete().eq('id',+b.dataset.delmsg); if(error)toast(error.message); await refresh();});
 }
+addEventListener('keydown',e=>{
+  if(!me||$('dialog[open]'))return;
+  const t=e.target, typing=t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable);
+  if(e.key==='Escape'&&document.activeElement===$('#chatIn')){e.preventDefault();$('#chatIn').blur();return;}
+  if(typing||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==='/'){e.preventDefault();if(window.__v==='chat')$('#chatIn')?.focus();else{focusChat=true;location.hash='#chat';}}
+  else if(e.key==='End'&&window.__v==='chat'){e.preventDefault();jumpChatBottom();}
+});
 </script>
 
 </body>
