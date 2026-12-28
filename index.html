@@ -334,9 +334,10 @@ main{width:100%;max-width:780px;margin:0 auto;padding:var(--pad) var(--pad) calc
 .pcard h2{font-size:clamp(21px,5.4vw,26px);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .pcard .em{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
 .pcard .bio{font-size:14.5px;margin-top:4px;overflow-wrap:anywhere}
-.pcard a.vp{display:inline-flex;font-size:13px;font-weight:600;color:var(--cobalt);text-decoration:none;margin-top:8px}
-:root[data-theme="dark"] .pcard a.vp{color:var(--hi)}
-.pcard a.vp:hover{text-decoration:underline}
+.pcard .vp{display:inline-flex;font-size:13px;font-weight:600;color:var(--cobalt);text-decoration:none;margin-top:8px}
+:root[data-theme="dark"] .pcard .vp{color:var(--hi)}
+.pcard .vp:hover{text-decoration:underline}
+.pcard .vp+.vp{margin-left:16px}
 .mini{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(8px,2.5vw,12px)}
 .mini .card{padding:clamp(12px,3.5vw,16px) 6px;text-align:center}
 .mini b{display:block;font-family:var(--display);font-size:clamp(22px,6vw,30px);font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
@@ -451,6 +452,19 @@ dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
 .rfields input:hover,.rfields textarea:hover{border-color:var(--mute)}.rfields textarea{overflow:hidden}.rfields input{margin-bottom:2px}
 .rfields input:focus,.rfields textarea:focus{border-color:var(--cobalt);background:var(--card);box-shadow:0 0 0 4px color-mix(in srgb,var(--cobalt) 14%,transparent);color:var(--ink)}
 .rfields input::placeholder,.rfields textarea::placeholder{color:var(--mute);opacity:.6;font-weight:400}
+/* ---------- tutorial ---------- */
+#tour{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:none;overflow:hidden}
+#tour[open]{animation:fade .3s}
+#tour::backdrop{background:none;backdrop-filter:none}
+.tour-hole{position:absolute;border-radius:16px;box-shadow:0 0 0 3px var(--hi),0 0 0 200vmax rgba(10,12,30,.62);pointer-events:none;transition:left .4s var(--ease),top .4s var(--ease),width .4s var(--ease),height .4s var(--ease)}
+.tour-hole.none{box-shadow:0 0 0 200vmax rgba(10,12,30,.62)}
+.tour-card{position:absolute;width:min(360px,calc(100vw - 24px));background:var(--card);border-radius:20px;padding:20px;transition:left .4s var(--ease),top .4s var(--ease)}
+.tour-card .blob{width:104px;margin:0 0 12px}
+.tour-card h3{font-size:20px;margin:0 0 6px}
+.tour-card p{font-size:14.5px;color:var(--mute)}
+.tour-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px}
+.tour-acts .skip{margin-right:auto;font-size:13.5px;font-weight:500;color:var(--mute);padding:8px 0}
+.tour-acts .skip:hover{color:var(--ink);text-decoration:underline}
 @media(hover:none) and (pointer:coarse){.chip{padding:13px 0}.act button{padding:9px 11px}.mseg button{padding:8px 15px}}
 @media(max-width:380px){.sq{width:80px;height:80px}.mini .card>span{font-size:11px}}
 </style>
@@ -517,6 +531,14 @@ dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
     <div class="f"><span class="lbl">Visibility</span><div class="visctl" id="eVis"><button type="button" data-vis="private"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Private</button><button type="button" data-vis="public"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Public</button></div><p class="visnote" id="eVisNote"></p></div>
   </div>
   <div class="acts"><button class="btn sm ghost" id="eCancel">Cancel</button><button class="btn sm" id="eSave">Save</button></div>
+</dialog>
+<dialog id="tour" aria-labelledby="tourTitle">
+  <div class="tour-hole" id="tourHole"></div>
+  <div class="tour-card" id="tourCard">
+    <div id="tourArt"></div>
+    <div aria-live="polite"><h3 id="tourTitle"></h3><p id="tourText"></p></div>
+    <div class="tour-acts"><button class="skip" id="tourSkip">Skip</button><span class="sub num-tab" id="tourCount"></span><button class="btn sm ghost" id="tourBack">Back</button><button class="btn sm hi" id="tourNext" autofocus>Next</button></div>
+  </div>
 </dialog>
 <input type="file" id="fileIn" accept="image/*" hidden>
 <div class="toast" id="toast" role="status"></div>
@@ -641,6 +663,7 @@ let booted=false;
 sb.auth.onAuthStateChange((ev,session)=>{ if(session){ if(!booted){booted=true;boot(session.user);} } else {booted=false;showAuth();} });
 function showAuth(){
   if(rt){sb.removeChannel(rt);rt=null}
+  tourPending=false;closeTour();
   me=null;authUser=null;isAdmin=false;S={profiles:[],pacts:[],members:[],sets:[],reactions:[],comments:[],messages:[],bans:[]};
   curId=null;P=null;PS=[];PM=[];PMSG=[];rulesEdit=null;draft=null;pickSig='';seeded=false;seenSets.clear();seenMsgs.clear();openComments.clear();
   Object.keys(prevVals).forEach(k=>delete prevVals[k]);
@@ -657,9 +680,11 @@ async function boot(user){
     const nm=String(user.user_metadata?.name||(user.email||'').split('@')[0]||'').trim().slice(0,40)||'Member';
     const r=await sb.from('profiles').insert({id:user.id,name:nm,tz:TZ}).select().single(); p=r.data;
     if(!p){toast('Could not set up your profile. Please try again.'); booted=false; await sb.auth.signOut(); return;}
+    tourPending=true; saveTour('pending');
   } else if(TZ&&p.tz!==TZ){
     const r=await sb.from('profiles').update({tz:TZ}).eq('id',user.id).select().single(); if(r.data&&r.data.id)p=r.data;
   }
+  if(user.user_metadata?.tutorial==='pending'&&!tourSeen(user.id)) tourPending=true;
   me=p; await load(); route();
   if(rt)sb.removeChannel(rt);
   rt=sb.channel('pp').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(boot.t);boot.t=setTimeout(()=>load().then(render),250)}).subscribe();
@@ -704,6 +729,7 @@ function route(){
   const tab=window.__v==='pact'?'pacts':window.__v==='user'?'board':window.__v;
   document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===tab));
   $('#main').innerHTML=''; window.scrollTo(0,0); render(true);
+  if(tourPending) startTour();
 }
 addEventListener('hashchange',()=>{if(me)route()});
 
@@ -761,6 +787,7 @@ function render(fresh,skipSnap){
   main.classList.toggle('anim',!!fresh);
   main.innerHTML=`<div class="view">${({home,board,chat,pacts:pactsView,pact:pactPage,you,rules,user:userPage})[v]()}</div>`;
   updateSide(); bind(); restore(snap); runCounts(); if(!fresh)scrollTo(0,y);
+  placeTour();
 }
 
 /* ---------- shared bits ---------- */
@@ -807,7 +834,7 @@ function home(){
   </div>
   <div class="hgrid">
    <div class="stack">
-    <div class="card">
+    <div class="card" id="logCard">
       <div class="row"><h3>Log ${sets?'a set':u}</h3>${us.todayReps?`<span class="pill up">${fmt(us.todayReps)} today</span>`:''}</div>
       ${ended?`<div class="ended">${BLOB.sleeping}<p class="warn">This pact has ended.</p></div>`:''}
       <div class="chips">${A.chips.map((n,i)=>`<button class="chip" style="--n:${i}" data-pick="${n}">${fmt(n)}</button>`).join('')}</div>
@@ -944,7 +971,7 @@ function you(){
     <div class="links"><button data-up="${k}">${d[k+'_url']?'Replace':'Upload'}</button>${d[k+'_url']?`<button class="mute" data-rm="${k}">Remove</button>`:''}</div>`;
   const myP=myPacts();
   return `<div class="ygrid">
-  <div class="card pcard a-p">${avatar(me.id,'lg')}<div style="min-width:0"><h2>${esc(me.name)}${isAdmin?'<span class="owner-tag">Admin</span>':''}</h2><div class="em">${esc(authUser?.email||'')}</div>${TZ?`<div class="em">Time zone: ${esc(TZ.replace(/_/g,' '))}</div>`:''}${me.bio?`<div class="bio">${esc(me.bio)}</div>`:''}<a class="vp" href="#u/${me.id}">View my page</a></div></div>
+  <div class="card pcard a-p">${avatar(me.id,'lg')}<div style="min-width:0"><h2>${esc(me.name)}${isAdmin?'<span class="owner-tag">Admin</span>':''}</h2><div class="em">${esc(authUser?.email||'')}</div>${TZ?`<div class="em">Time zone: ${esc(TZ.replace(/_/g,' '))}</div>`:''}${me.bio?`<div class="bio">${esc(me.bio)}</div>`:''}<a class="vp" href="#u/${me.id}">View my page</a><button class="vp" id="replayTour">Replay tutorial</button></div></div>
   <div class="mini a-m"><div class="card"><b><span data-count="${us.tot}" data-key="me-tot-${P?.id}">${fmt(us.tot)}</span></b><span>Total</span></div><div class="card"><b>${us.count}</b><span>Entries</span></div><div class="card"><b>${fmt(us.best)}</b><span>Best</span></div><div class="card"><b>${us.streak}</b><span>Streak</span></div></div>
   <div class="card a-d">
     <h3 style="margin-bottom:18px">Details</h3>
@@ -990,6 +1017,77 @@ function rules(){
   ${items.length?`<div class="card">${rulesList(items)}</div>`:`<div class="card sleepcard" role="img" aria-label="A sleeping blob. No rules yet.">${BLOB.sleeping}</div>`}
   <div class="card row"><div><h3>Invite</h3><div class="sub" style="margin-top:2px">${esc(P.code)}</div></div><button class="btn sm hi" data-copylink="${P.id}">${ICON.link} Copy link</button></div>`;
 }
+
+/* ---------- tutorial ----------
+   Starts by itself the first time an account signs in. Progress lives in the user's auth metadata
+   ("pending" until finished or skipped), so a reload resumes it and other devices don't repeat it. */
+let tourPending=false, tourSteps=[], tourAt=0;
+const tourSeen=id=>{try{return localStorage.getItem('pp-tour-'+id)==='done'}catch(e){return false}};
+const saveTour=state=>sb.auth.updateUser({data:{tutorial:state}}).catch(()=>{});
+function buildTour(){
+  const hi={art:'waving',title:`Welcome, ${me.name}`,text:'In a pact, a group chases one goal together and everyone logs what they do. Here is a quick look around.',next:'Show me'};
+  const tab=(v,title,text,go)=>({at:`#tabs [data-v="${v}"]`,title,text,go});
+  if(!P) return [hi,
+    {go:'pacts',at:'#newPact',title:'Start a pact',text:'Pick an activity, a target and an end date. Keep it private or let anyone join.'},
+    {go:'pacts',at:'.joinrow',title:'Or join one',text:'Got a code or invite link from a friend? Enter it here. Public pacts are listed further down.'},
+    tab('home','Log on Home','Once you are in a pact, add your entries here and watch the total climb.','pacts'),
+    tab('board','See who leads','Board ranks everyone by day, week, month or all time.','pacts'),
+    tab('chat','Talk to your crew','Every pact has its own chat.','pacts'),
+    {go:'pacts',art:'happy',title:'Ready to go',text:'All you need now is a pact.',skip:'Not now',alt:'Enter a code',onAlt:()=>$('#joinCode')?.focus(),next:'Create a pact',done:openCreate}];
+  return [hi,
+    {go:'home',at:'.hero .hl',title:'The shared goal',text:'Everything the group logs adds up here. The badge shows how long is left.'},
+    {go:'home',at:'#logCard',title:'Log what you did',text:'Tap a quick amount or type your own, then press Log. A note is optional.'},
+    ...(PM.some(m=>m.user_id===me.id&&!m.signed_at)?[{go:'home',at:'#signBtn',title:'Sign the pact',text:'Add your signature to show the group you are in.'}]:[]),
+    tab('board','See who leads','Board ranks everyone by day, week, month or all time.','board'),
+    tab('chat','Talk to your crew','Every pact has its own chat.','chat'),
+    tab('pacts','More pacts','Create or join other pacts, and find the invite code for this one.','pacts'),
+    {go:'home',art:'happy',title:'Ready to go',text:hasEnded()?'This pact has ended, but you can join or start another from Pacts.':'Log your first entry whenever you like.',next:hasEnded()?'Done':'Log an entry',done:()=>{if(!hasEnded())$('#reps')?.focus()}}];
+}
+function startTour(){
+  tourPending=false; if($('#tour').open)return;
+  tourSteps=buildTour(); $('#tour').showModal(); showStep(0);
+}
+function showStep(i){
+  const s=tourSteps[i], last=i===tourSteps.length-1; tourAt=i;
+  if(s.go&&location.hash!=='#'+s.go){history.replaceState(null,'','#'+s.go);route();}
+  $('#main').classList.remove('anim');
+  $('#tourArt').innerHTML=s.art?BLOB[s.art]:'';
+  $('#tourTitle').textContent=s.title; $('#tourText').textContent=s.text;
+  $('#tourCount').textContent=last?'':`${i+1} of ${tourSteps.length}`;
+  $('#tourSkip').textContent=s.skip||'Skip'; $('#tourSkip').classList.toggle('hidden',last&&!s.skip);
+  $('#tourBack').textContent=s.alt||'Back'; $('#tourBack').classList.toggle('hidden',!i);
+  $('#tourNext').textContent=s.next||'Next';
+  const el=s.at&&$(s.at);
+  if(el&&el.closest('#main')){const r=el.getBoundingClientRect(), top=mqD.matches?40:78; scrollTo(0,Math.max(0,scrollY+r.top-top));}
+  placeTour(); $('#tourNext').focus({preventScroll:true});
+}
+function placeTour(){
+  if(!$('#tour').open||!tourSteps[tourAt])return;
+  const s=tourSteps[tourAt], el=s.at&&$(s.at), hole=$('#tourHole'), card=$('#tourCard');
+  const W=innerWidth, H=innerHeight, w=card.offsetWidth, h=card.offsetHeight, gap=16, m=12;
+  const clamp=(v,max)=>Math.max(m,Math.min(v,max-m));
+  const set=(n,o)=>Object.entries(o).forEach(([k,v])=>n.style[k]=v+'px');
+  hole.classList.toggle('none',!el);
+  if(!el){set(hole,{left:W/2,top:H/2,width:0,height:0}); set(card,{left:(W-w)/2,top:Math.max(m,(H-h)/2)}); return;}
+  const r=el.getBoundingClientRect(), p=5;
+  set(hole,{left:r.left-p,top:r.top-p,width:r.width+2*p,height:r.height+2*p});
+  let left=clamp(r.left+r.width/2-w/2,W-w), top;
+  if(mqD.matches&&el.closest('#side')){left=r.right+gap+p; top=clamp(r.top-10,H-h);}
+  else if(r.bottom+gap+h+m<=H) top=r.bottom+gap;
+  else if(r.top-gap-h>=m) top=r.top-gap-h;
+  else top=H-h-m;
+  set(card,{left,top});
+}
+function closeTour(){ if($('#tour').open)$('#tour').close(); tourSteps=[]; }
+function endTour(then){
+  try{localStorage.setItem('pp-tour-'+me.id,'done')}catch(e){}
+  saveTour('done'); closeTour(); if(then)then();
+}
+$('#tourSkip').onclick=()=>endTour();
+$('#tourBack').onclick=()=>{const s=tourSteps[tourAt]; s.onAlt?endTour(s.onAlt):showStep(tourAt-1);};
+$('#tourNext').onclick=()=>{tourAt<tourSteps.length-1?showStep(tourAt+1):endTour(tourSteps[tourAt].done);};
+$('#tour').addEventListener('cancel',e=>{e.preventDefault();endTour();});
+addEventListener('resize',placeTour); addEventListener('scroll',placeTour,{passive:true});
 
 /* ---------- images ---------- */
 function resize(file,max){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const r=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('Could not process image')),'image/jpeg',.85)};img.onerror=()=>rej(new Error('That file is not an image'));img.src=u})}
@@ -1125,6 +1223,7 @@ function bind(){
     sp.disabled=true;
     const {error}=await sb.from('profiles').update({name,bio:$('#pBio').value.trim()||null,avatar_url:draft.avatar_url||null,before_url:draft.before_url||null,after_url:draft.after_url||null,before_caption:$('#cBefore').value.trim()||null,after_caption:$('#cAfter').value.trim()||null}).eq('id',me.id);
     sp.disabled=false; if(error)return toast(error.message); draft=null; toast('Saved'); await load(); render(true);};
+  const tr=$('#replayTour'); if(tr) tr.onclick=startTour;
   const so=$('#signOut2'); if(so) so.onclick=()=>sb.auth.signOut();
   const ci=$('#chatIn'); if(ci){
     const send=async()=>{const body=ci.value.trim(); if(!body)return; ci.value=''; $('#chatSend').classList.remove('ready'); const {error}=await sb.from('messages').insert({user_id:me.id,pact_id:P.id,body}); if(error)toast(error.message); await load(); render(); const cb=$('#chatbox'); cb.scrollTop=cb.scrollHeight; $('#chatIn').focus();};
