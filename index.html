@@ -443,8 +443,19 @@ dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
 .ended{display:flex;align-items:center;gap:12px;margin-top:10px;background:var(--chip);border-radius:var(--r-ctl);padding:8px 14px 8px 8px}.ended .blob{width:92px;flex:none}.ended .warn{margin:0}
 .hero-blob{position:absolute;right:-56px;bottom:-60px;width:min(250px,48%);opacity:.08;pointer-events:none;filter:brightness(0) invert(1)}
 .hero .hl,.hero .hr{position:relative;z-index:1}.htools{z-index:2}
-.side-mascot{display:none}
-@media(min-width:1024px){.side-mascot{display:block;width:104px;margin:0 auto 6px}}
+.companion{display:none;align-items:center;gap:10px;width:100%;padding:6px 4px;background:none;border:0;text-align:left;cursor:pointer;transition:transform .25s var(--spring)}
+.companion:active{transform:scale(.97)}
+#companionArt{width:54px;flex:none;display:block}
+.companion .blob{width:100%}
+.companion .say{flex:1;min-width:0;font-family:var(--script);font-size:19px;line-height:1.12;color:var(--ink);overflow-wrap:anywhere}
+.companion.bounce #companionArt{animation:gbounce .42s var(--spring)}
+.companion.talking .say{animation:fade .35s var(--ease)}
+.companion.talking .blob-happy .b-body>path:last-of-type,
+.companion.talking .blob-waving .b-body>path:last-of-type{transform-box:fill-box;transform-origin:center;animation:mouthTalk .22s ease-in-out 5 alternate}
+@keyframes gbounce{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-6px) scale(1.06)}75%{transform:translateY(1px) scale(.97)}}
+@keyframes mouthTalk{0%{transform:scaleY(1) scaleX(1)}100%{transform:scaleY(1.85) scaleX(.88)}}
+.hero-greet{font-family:var(--script);font-size:21px;line-height:1.1;color:var(--hi);margin-bottom:10px}
+@media(min-width:1024px){.companion{display:flex}.hero-greet{display:none}}
 .auth-art .logo .mark{background:rgba(255,255,255,.18)}
 .auth-mascot{width:min(360px,60%);align-self:flex-end;margin-right:6%}
 @keyframes hop{0%,100%{transform:translateY(0) scale(1,1)}45%{transform:translateY(-16px) scale(.97,1.04)}85%{transform:translateY(0) scale(1.07,.93)}}
@@ -473,6 +484,29 @@ dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
 .rfields input:hover,.rfields textarea:hover{border-color:var(--mute)}.rfields textarea{overflow:hidden}.rfields input{margin-bottom:2px}
 .rfields input:focus,.rfields textarea:focus{border-color:var(--cobalt);background:var(--card);box-shadow:0 0 0 4px color-mix(in srgb,var(--cobalt) 14%,transparent);color:var(--ink)}
 .rfields input::placeholder,.rfields textarea::placeholder{color:var(--mute);opacity:.6;font-weight:400}
+/* ---------- notifications ---------- */
+#tabs a{position:relative}
+.nbadge{min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--bad);color:#fff;font-size:10.5px;font-weight:700;display:inline-grid;place-items:center;line-height:1;margin-left:auto}
+@media(max-width:639px){.nbadge{position:absolute;top:2px;right:calc(50% - 18px);margin:0;min-width:16px;height:16px;font-size:9.5px}}
+.nlist{padding:0;overflow:hidden}
+.nitem{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;padding:15px clamp(16px,4vw,22px);border-top:1px solid var(--line);transition:background .2s,opacity .2s}
+.nitem:first-child{border-top:0}
+.nitem:hover{background:var(--chip)}
+.nitem .nbod{flex:1;min-width:0;font-size:14px;line-height:1.4}
+.nitem .nbod .ntxt{overflow-wrap:anywhere}
+.nitem .nbod .nmeta{display:flex;align-items:center;gap:8px;margin-top:3px;font-size:12px;color:var(--mute)}
+.nitem .ndot{width:9px;height:9px;border-radius:50%;background:var(--cobalt);flex:none;margin-top:6px}
+.nitem.unread{box-shadow:inset 3px 0 0 var(--cobalt)}
+.nitem.read{opacity:.55;filter:grayscale(.45)}
+.nitem.read .ndot{background:transparent}
+.nitem.read .nbod{color:var(--mute)}
+.nhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.nhead h1{margin-right:auto}
+.nitem .nico{width:34px;height:34px;border-radius:50%;background:var(--chip);display:grid;place-items:center;flex:none;color:var(--ink)}
+.nitem .nico svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.nitem.unread .nico{background:var(--hi-soft);color:#0e1127}
+:root[data-theme="dark"] .nitem.unread .nico{color:var(--hi)}
+
 /* ---------- tutorial ---------- */
 #tour{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:none;overflow:hidden}
 #tour[open]{animation:fade .3s}
@@ -519,10 +553,11 @@ dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
       <a href="#chat" data-v="chat"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg><span>Chat</span></a>
       <a href="#pacts" data-v="pacts"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .6 3.5 2.2 3.5 5.2"/></svg><span>Pacts</span></a>
       <a href="#you" data-v="you"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>You</span></a>
+      <a href="#notifications" data-v="notifications"><svg class="i" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg><span>Alerts</span><b class="nbadge hidden" id="notifBadge"></b></a>
       <a href="#rules" data-v="rules"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/></svg><span>Rules</span></a>
     </nav>
     <div class="side-foot">
-      <div class="side-mascot" aria-hidden="true"><svg class="blob blob-waving" viewBox="16 349 226 208" aria-hidden="true"><g class="b-body"><path d="M148.1 552.0C143.5 552.2 138.8 552.0 134.2 551.6C129.7 551.1 125.1 550.3 120.6 549.1C116.2 547.9 111.8 546.4 107.5 544.6C103.3 542.8 99.1 540.7 95.2 538.3C91.3 535.9 87.5 533.1 84.0 530.1C80.5 527.2 77.1 523.9 74.1 520.5C71.0 517.0 68.2 513.3 65.7 509.5C63.2 505.6 61.1 501.4 59.1 497.3C57.0 493.2 55.8 488.6 53.2 484.8C50.7 481.0 46.8 478.1 43.8 474.6C40.8 471.2 37.7 467.7 35.0 463.9C32.4 460.2 30.0 456.2 27.9 452.0C25.9 447.9 23.9 443.6 22.8 439.2C21.8 434.8 20.7 429.6 21.7 425.5C22.8 421.3 25.8 416.2 29.3 414.4C32.7 412.7 38.8 413.2 42.5 415.0C46.3 416.7 49.2 424.2 51.9 425.0C54.6 425.9 57.0 423.3 58.9 420.3C60.9 417.3 61.7 411.5 63.6 407.2C65.4 403.0 67.6 398.9 70.0 395.0C72.5 391.1 75.3 387.4 78.4 384.0C81.5 380.6 84.8 377.3 88.4 374.4C91.9 371.5 95.7 368.8 99.7 366.5C103.7 364.1 107.9 362.1 112.2 360.5C116.5 358.8 120.9 357.5 125.4 356.5C129.9 355.5 134.5 354.8 139.1 354.6C143.7 354.3 148.4 354.4 153.0 354.8C157.6 355.2 162.2 355.9 166.6 357.0C171.1 358.1 175.5 359.6 179.8 361.3C184.0 363.1 188.2 365.1 192.1 367.5C196.1 369.9 199.9 372.6 203.4 375.6C206.9 378.6 210.2 381.9 213.2 385.4C216.2 388.8 219.0 392.6 221.5 396.5C223.9 400.3 226.1 404.4 228.0 408.6C229.9 412.8 231.5 417.2 232.9 421.6C234.2 426.0 235.2 430.5 236.0 435.1C236.8 439.6 237.2 444.3 237.4 448.9C237.6 453.5 237.5 458.1 237.2 462.7C236.8 467.3 236.2 471.9 235.3 476.4C234.4 480.9 233.2 485.4 231.6 489.8C230.1 494.1 228.2 498.4 226.1 502.5C224.0 506.6 221.6 510.6 218.9 514.3C216.2 518.0 213.2 521.6 209.9 524.8C206.7 528.1 203.2 531.2 199.5 534.0C195.9 536.7 192.0 539.3 187.9 541.5C183.9 543.6 179.6 545.5 175.2 547.0C170.9 548.5 166.4 549.7 161.8 550.5C157.3 551.4 152.7 551.9 148.1 552.0Z" fill="url(#blobY) #fee02d"/><g class="b-eyes"><ellipse cx="111.3" cy="429.2" rx="12.6" ry="14.4" fill="#0c2347"/><circle cx="114.6" cy="423.9" r="3.9" fill="#ffffff"/><ellipse cx="179.3" cy="429.2" rx="12.6" ry="14.4" fill="#0c2347"/><circle cx="182.4" cy="423.9" r="3.9" fill="#ffffff"/></g><path d="M131.1 450.1C137 459.8 153.9 458.7 158.7 450.2" fill="none" stroke="#0c2347" stroke-width="5.9" stroke-linecap="round"/></g></svg></div>
+      <button type="button" class="companion" id="companion" aria-label="Your Pact Party companion"><span id="companionArt" aria-hidden="true"></span><span class="say" id="companionSay"></span></button>
       <a class="userchip" id="userChip"></a>
       <div class="foot-btns">
         <button id="theme" aria-label="Toggle dark mode"><svg class="i" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg><span class="lab">Theme</span></button>
@@ -633,7 +668,9 @@ const ICON={
  chat:'<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg>',
  trash:'<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
  lock:svg('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
- globe:svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>')
+ globe:svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
+ bell:svg('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/>'),
+ trophy:svg('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/>')
 };
 
 const BLOB={"happy": "<svg class=\"blob blob-happy\" viewBox=\"39 37 207 209\" aria-hidden=\"true\"><g class=\"b-body\"><path d=\"M146.6 241.2C138.0 241.5 129.1 240.8 120.8 238.9C112.4 237.1 104.0 234.0 96.4 230.1C88.9 226.1 81.5 221.1 75.2 215.3C68.9 209.5 63.2 202.6 58.7 195.4C54.1 188.1 50.5 180.0 48.1 171.8C45.6 163.6 44.3 154.8 44.0 146.2C43.8 137.6 44.7 128.8 46.5 120.4C48.4 112.1 51.2 103.6 55.1 96.0C59.0 88.4 64.0 81.0 69.7 74.7C75.5 68.3 82.3 62.5 89.4 57.9C96.6 53.3 104.7 49.5 112.9 46.9C121.0 44.3 129.8 42.9 138.4 42.5C146.9 42.1 155.8 42.7 164.2 44.6C172.5 46.4 180.9 49.6 188.4 53.6C196.0 57.6 203.3 62.8 209.5 68.6C215.7 74.5 221.3 81.5 225.8 88.8C230.3 96.1 233.9 104.2 236.3 112.4C238.8 120.6 240.2 129.4 240.6 137.9C241.0 146.5 240.4 155.4 238.7 163.8C236.9 172.1 234.0 180.6 230.2 188.2C226.3 195.8 221.3 203.2 215.5 209.5C209.8 215.9 202.8 221.5 195.6 226.1C188.4 230.6 180.3 234.4 172.1 236.9C163.9 239.4 155.1 240.8 146.6 241.2Z\" fill=\"url(#blobY) #fee02d\"/><path d=\"M92.8 124.7C92.4 117.3 113.2 111.3 116.1 124.9\" fill=\"none\" stroke=\"#0c2347\" stroke-width=\"6.4\" stroke-linecap=\"round\"/><path d=\"M190.3 124.7C191.9 115.6 167 113.6 167.1 125.2\" fill=\"none\" stroke=\"#0c2347\" stroke-width=\"6.2\" stroke-linecap=\"round\"/><path d=\"M125.7 144.8C131.4 154.3 150.3 155.6 157.3 144.8\" fill=\"none\" stroke=\"#0c2347\" stroke-width=\"6.3\" stroke-linecap=\"round\"/></g></svg>", "sleeping": "<svg class=\"blob blob-sleeping\" viewBox=\"353 24 255 222\" aria-hidden=\"true\"><g class=\"b-body\"><path d=\"M476.2 241.1C469.6 241.1 463.0 241.1 456.5 241.0C449.9 240.9 443.3 240.8 436.7 240.5C430.1 240.2 423.5 240.0 417.0 239.2C410.5 238.5 403.8 237.8 397.5 236.2C391.1 234.6 384.5 232.9 378.9 229.7C373.3 226.5 367.4 222.3 363.9 217.2C360.3 212.0 357.9 205.0 357.7 198.8C357.5 192.6 360.3 185.9 362.8 179.9C365.3 174.0 370.2 168.9 372.7 162.9C375.2 156.8 375.8 150.1 377.8 143.8C379.9 137.6 381.8 131.2 384.8 125.4C387.8 119.6 391.6 114.0 395.8 109.0C400.0 104.0 404.9 99.4 410.1 95.4C415.3 91.4 421.1 88.1 427.0 85.2C432.9 82.4 439.2 80.1 445.5 78.5C451.9 77.0 458.5 76.3 465.1 76.1C471.6 75.9 478.3 76.3 484.7 77.4C491.2 78.4 497.7 80.2 503.8 82.5C509.9 84.9 515.9 87.8 521.4 91.4C526.9 94.9 532.1 99.2 536.6 103.9C541.2 108.5 545.2 113.9 548.7 119.4C552.2 125.0 554.8 131.1 557.4 137.1C560.1 143.1 561.5 149.8 564.6 155.5C567.7 161.3 572.6 166.0 576.0 171.6C579.3 177.2 583.4 182.9 584.7 189.1C585.9 195.3 585.7 202.7 583.6 208.6C581.5 214.5 576.8 220.1 572.0 224.3C567.1 228.4 560.7 231.1 554.6 233.4C548.5 235.6 541.8 236.7 535.3 237.7C528.8 238.8 522.2 239.3 515.7 239.8C509.1 240.3 502.5 240.5 496.0 240.7C489.4 240.9 482.8 241.0 476.2 241.1Z\" fill=\"url(#blobY) #fee02d\"/><path d=\"M445.1 156.9C440 168.4 420.9 166.6 416.9 157.6\" fill=\"none\" stroke=\"#0c2347\" stroke-width=\"6\" stroke-linecap=\"round\"/><path d=\"M485.7 157.3C491.2 168.4 509.6 166.5 513.8 157.4\" fill=\"none\" stroke=\"#0c2347\" stroke-width=\"6.1\" stroke-linecap=\"round\"/></g><g class=\"zzs\" fill=\"#0c2347\"><path class=\"zz\" d=\"M525 67L540 67L540 71L525 71Z M525 79L540 79L540 83L525 83Z M533.4 70.4L540 70.4L531.6 79.6L525 79.6Z\"/><path class=\"zz zz2\" d=\"M550 50L567 50L567 54.3L550 54.3Z M550 64.7L567 64.7L567 69L550 69Z M560.6 53.7L567 53.7L556.4 65.3L550 65.3Z\"/><path class=\"zz zz3\" d=\"M579 29L603 29L603 35.1L579 35.1Z M579 49.9L603 49.9L603 56L579 56Z M594.6 34.5L603 34.5L587.4 50.5L579 50.5Z\"/></g></svg>", "waving": "<svg class=\"blob blob-waving\" viewBox=\"16 349 226 208\" aria-hidden=\"true\"><g class=\"b-body\"><path d=\"M148.1 552.0C143.5 552.2 138.8 552.0 134.2 551.6C129.7 551.1 125.1 550.3 120.6 549.1C116.2 547.9 111.8 546.4 107.5 544.6C103.3 542.8 99.1 540.7 95.2 538.3C91.3 535.9 87.5 533.1 84.0 530.1C80.5 527.2 77.1 523.9 74.1 520.5C71.0 517.0 68.2 513.3 65.7 509.5C63.2 505.6 61.1 501.4 59.1 497.3C57.0 493.2 55.8 488.6 53.2 484.8C50.7 481.0 46.8 478.1 43.8 474.6C40.8 471.2 37.7 467.7 35.0 463.9C32.4 460.2 30.0 456.2 27.9 452.0C25.9 447.9 23.9 443.6 22.8 439.2C21.8 434.8 20.7 429.6 21.7 425.5C22.8 421.3 25.8 416.2 29.3 414.4C32.7 412.7 38.8 413.2 42.5 415.0C46.3 416.7 49.2 424.2 51.9 425.0C54.6 425.9 57.0 423.3 58.9 420.3C60.9 417.3 61.7 411.5 63.6 407.2C65.4 403.0 67.6 398.9 70.0 395.0C72.5 391.1 75.3 387.4 78.4 384.0C81.5 380.6 84.8 377.3 88.4 374.4C91.9 371.5 95.7 368.8 99.7 366.5C103.7 364.1 107.9 362.1 112.2 360.5C116.5 358.8 120.9 357.5 125.4 356.5C129.9 355.5 134.5 354.8 139.1 354.6C143.7 354.3 148.4 354.4 153.0 354.8C157.6 355.2 162.2 355.9 166.6 357.0C171.1 358.1 175.5 359.6 179.8 361.3C184.0 363.1 188.2 365.1 192.1 367.5C196.1 369.9 199.9 372.6 203.4 375.6C206.9 378.6 210.2 381.9 213.2 385.4C216.2 388.8 219.0 392.6 221.5 396.5C223.9 400.3 226.1 404.4 228.0 408.6C229.9 412.8 231.5 417.2 232.9 421.6C234.2 426.0 235.2 430.5 236.0 435.1C236.8 439.6 237.2 444.3 237.4 448.9C237.6 453.5 237.5 458.1 237.2 462.7C236.8 467.3 236.2 471.9 235.3 476.4C234.4 480.9 233.2 485.4 231.6 489.8C230.1 494.1 228.2 498.4 226.1 502.5C224.0 506.6 221.6 510.6 218.9 514.3C216.2 518.0 213.2 521.6 209.9 524.8C206.7 528.1 203.2 531.2 199.5 534.0C195.9 536.7 192.0 539.3 187.9 541.5C183.9 543.6 179.6 545.5 175.2 547.0C170.9 548.5 166.4 549.7 161.8 550.5C157.3 551.4 152.7 551.9 148.1 552.0Z\" fill=\"url(#blobY) #fee02d\"/><g class=\"b-eyes\"><ellipse cx=\"111.3\" cy=\"429.2\" rx=\"12.6\" ry=\"14.4\" fill=\"#0c2347\"/><circle cx=\"114.6\" cy=\"423.9\" r=\"3.9\" fill=\"#ffffff\"/><ellipse cx=\"179.3\" cy=\"429.2\" rx=\"12.6\" ry=\"14.4\" fill=\"#0c2347\"/><circle cx=\"182.4\" cy=\"423.9\" r=\"3.9\" fill=\"#ffffff\"/></g><path d=\"M131.1 450.1C137 459.8 153.9 458.7 158.7 450.2\" fill=\"none\" stroke=\"#0c2347\" stroke-width=\"5.9\" stroke-linecap=\"round\"/></g></svg>", "loading": "<svg class=\"blob blob-loading\" viewBox=\"348 381 250 178\" aria-hidden=\"true\"><g class=\"b-body\"><path d=\"M472.3 554.1C465.5 554.1 458.6 554.0 451.8 553.8C445.0 553.6 438.1 553.4 431.3 553.0C424.5 552.5 417.6 552.1 410.9 551.1C404.1 550.2 397.2 549.2 390.7 547.3C384.2 545.4 377.3 543.3 371.7 539.7C366.1 536.1 360.1 531.4 356.9 525.8C353.8 520.1 352.4 512.5 353.0 506.0C353.5 499.5 357.0 492.9 360.2 487.0C363.3 481.0 368.8 476.1 371.8 470.1C374.9 464.1 376.0 457.1 378.4 450.7C380.8 444.3 382.9 437.7 386.2 431.8C389.5 425.9 393.6 420.2 398.2 415.2C402.9 410.2 408.2 405.7 413.9 401.9C419.5 398.2 425.8 395.1 432.2 392.7C438.5 390.3 445.3 388.7 452.0 387.6C458.7 386.5 465.6 386.0 472.4 386.1C479.2 386.2 486.2 386.9 492.8 388.3C499.5 389.6 506.1 391.7 512.4 394.3C518.7 397.0 524.8 400.3 530.3 404.2C535.8 408.2 541.0 412.9 545.5 418.0C549.9 423.1 553.8 428.9 557.1 434.9C560.4 440.8 562.3 447.5 565.2 453.7C568.1 459.9 570.8 466.2 574.5 471.9C578.2 477.6 584.2 481.9 587.4 487.8C590.5 493.7 593.2 500.7 593.4 507.2C593.5 513.7 591.7 521.3 588.4 526.8C585.0 532.4 578.9 536.9 573.2 540.4C567.5 543.8 560.6 545.7 554.0 547.5C547.5 549.3 540.6 550.1 533.8 550.9C527.0 551.8 520.2 552.3 513.4 552.8C506.5 553.2 499.7 553.4 492.9 553.7C486.0 553.9 479.2 554.0 472.3 554.1Z\" fill=\"url(#blobY) #fee02d\"/><g class=\"b-eyes\"><ellipse cx=\"433.6\" cy=\"454.9\" rx=\"13.4\" ry=\"15.4\" fill=\"#0c2347\"/><circle cx=\"436.8\" cy=\"449.3\" r=\"4.3\" fill=\"#ffffff\"/><ellipse cx=\"504.4\" cy=\"455\" rx=\"13.6\" ry=\"15.4\" fill=\"#0c2347\"/><circle cx=\"507.4\" cy=\"449.3\" r=\"4.3\" fill=\"#ffffff\"/></g><path d=\"M455.2 476.1C460.3 484.5 476.1 485.4 482.2 476.1\" fill=\"none\" stroke=\"#0c2347\" stroke-width=\"5.9\" stroke-linecap=\"round\"/></g></svg>"};
@@ -726,7 +763,7 @@ let booted=false, rtTables=new Set();
 sb.auth.onAuthStateChange((ev,session)=>{ if(session){ if(!booted){booted=true;boot(session.user);} } else {booted=false;showAuth();} });
 function showAuth(){
   if(rt){sb.removeChannel(rt);rt=null}
-  finalizeUndo();clearTimeout(boot.t);rtTables.clear();clearTimeout(chatJumpingT);
+  finalizeUndo();clearTimeout(boot.t);rtTables.clear();clearTimeout(chatJumpingT);clearTimeout(mascotTimer);clearTimeout(mascotTalkTimer);mascotTimer=null;mascotCur={mood:'happy',text:''};
   tourPending=false;closeTour();
   me=null;authUser=null;isAdmin=false;S={profiles:[],pacts:[],members:[],sets:[],reactions:[],comments:[],messages:[],bans:[]};
   curId=null;P=null;PS=[];PM=[];PMSG=[];rulesEdit=null;draft=null;pickSig='';seeded=false;seenSets.clear();seenMsgs.clear();openComments.clear();
@@ -812,7 +849,7 @@ const uname=(id,cls='')=>`<a class="uname${cls?' '+cls:''}" href="#u/${esc(id)}"
 const avatar=(id,cls='')=>{const p=prof(id)||{name:'?'};return `<div class="av ${cls}">${p.avatar_url?`<img src="${esc(p.avatar_url)}" alt="" loading="lazy">`:esc(initials(p.name))}</div>`};
 
 /* ---------- routing ---------- */
-const VIEWS=['home','board','chat','pacts','you','rules'];
+const VIEWS=['home','board','chat','pacts','you','notifications','rules'];
 function route(){
   const h=location.hash.slice(1); draft=null; feedLimit=0; rulesEdit=null; editEntry=null; chatNew=false; chatPinned=true; chatJumping=false;
   if(h.startsWith('join/')){ $('#main').innerHTML=LOADING; joinCode(h.slice(5)).finally(()=>{location.hash='#home'}); return; }
@@ -851,6 +888,258 @@ const hasEnded=(p=P)=>!!p&&new Date(p.ends_on+'T23:59:59')<new Date();
 const leftTxt=(p=P)=>hasEnded(p)?'Ended':(daysLeft(p)===1?'1 day left':`${daysLeft(p)} days left`);
 function daysLeft(p=P){return p?Math.max(0,Math.ceil((new Date(p.ends_on+'T23:59:59')-new Date())/86400000)):0;}
 
+/* ---------- notifications ---------- */
+const notifKey=()=>me?`pp-notifs-read-${me.id}`:'';
+const READ_TTL=24*3600*1000;
+function getReadMap(){
+  try{
+    const raw=JSON.parse(localStorage.getItem(notifKey())||'{}');
+    if(Array.isArray(raw)){const m={};const now=Date.now();raw.forEach(id=>m[id]=now);return m;}
+    return raw&&typeof raw==='object'?raw:{};
+  }catch(e){return {};}
+}
+function getReadNotifs(){return new Set(Object.keys(getReadMap()));}
+const pushSupported=()=>typeof Notification!=='undefined';
+const pushPrefKey=()=>me?`pp-push-${me.id}`:'';
+const pushSeenKey=()=>me?`pp-push-seen-${me.id}`:'';
+const isPushOn=()=>pushSupported()&&Notification.permission==='granted'&&(()=>{try{return localStorage.getItem(pushPrefKey())==='1';}catch(e){return false;}})();
+function getPushSeen(){try{return new Set(JSON.parse(localStorage.getItem(pushSeenKey())||'[]'));}catch(e){return new Set();}}
+function savePushSeen(s){try{localStorage.setItem(pushSeenKey(),JSON.stringify([...s].slice(-400)));}catch(e){}}
+let pushSeeded=false;
+function urlBase64ToUint8Array(b64){
+  const pad='='.repeat((4-b64.length%4)%4);
+  const raw=atob((b64+pad).replace(/-/g,'+').replace(/_/g,'/'));
+  const out=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out;
+}
+async function syncPushSubscription(enable){
+  if(!CFG.vapidPublicKey||!('serviceWorker' in navigator)||!('PushManager' in window))return;
+  try{
+    const reg=await navigator.serviceWorker.register('./sw.js');
+    await navigator.serviceWorker.ready;
+    if(enable){
+      const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(CFG.vapidPublicKey)});
+      const j=sub.toJSON();
+      await sb.from('push_subscriptions').upsert({user_id:me.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth},{onConflict:'endpoint'});
+    } else {
+      const sub=await reg.pushManager.getSubscription();
+      if(sub){await sb.from('push_subscriptions').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe();}
+    }
+  }catch(e){}
+}
+async function togglePush(){
+  if(!pushSupported())return toast('Browser notifications are not supported here');
+  if(isPushOn()){
+    try{localStorage.setItem(pushPrefKey(),'0');}catch(e){}
+    await syncPushSubscription(false);
+    toast('Push notifications turned off');render();return;
+  }
+  const perm=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+  if(perm!=='granted'){toast('Permission denied — enable notifications in browser settings');render();return;}
+  try{localStorage.setItem(pushPrefKey(),'1');}catch(e){}
+  const seen=getPushSeen();buildNotifications().forEach(n=>seen.add(n.id));savePushSeen(seen);pushSeeded=true;
+  await syncPushSubscription(true);
+  toast('Push notifications enabled');
+  try{new Notification('Pact Party',{body:'You will get alerts for likes, comments, chat, and overtakes.'});}catch(e){}
+  render();
+}
+function firePushNotifs(list){
+  if(!me||!isPushOn())return;
+  const seen=getPushSeen();
+  if(!pushSeeded){list.forEach(n=>seen.add(n.id));savePushSeen(seen);pushSeeded=true;return;}
+  const read=getReadNotifs(), fresh=list.filter(n=>!read.has(n.id)&&!seen.has(n.id));
+  if(!fresh.length)return;
+  fresh.forEach(n=>seen.add(n.id));savePushSeen(seen);
+  fresh.slice(0,3).forEach(n=>{
+    try{
+      const body=n.text.replace(/<[^>]+>/g,'');
+      const notif=new Notification(n.meta?`Pact Party · ${n.meta}`:'Pact Party',{body,tag:n.id});
+      notif.onclick=()=>{
+        window.focus();markNotifRead(n.id);
+        if(n.setId)openComments.add(n.setId);
+        if(n.pactId&&isMemberOf(n.pactId)&&n.pactId!==curId)selectPact(n.pactId);
+        location.hash='#'+(n.go||'notifications');
+        notif.close();render(true);
+      };
+    }catch(e){}
+  });
+}
+function saveReadMap(map){
+  try{
+    const entries=Object.entries(map).slice(-500);
+    localStorage.setItem(notifKey(),JSON.stringify(Object.fromEntries(entries)));
+  }catch(e){}
+}
+function markNotifRead(id){
+  const m=getReadMap();if(!m[id])m[id]=Date.now();saveReadMap(m);updateNotifBadge();
+}
+function markAllNotifsRead(){
+  const m=getReadMap(), now=Date.now();
+  buildNotifications().forEach(n=>{if(!m[n.id])m[n.id]=now;});
+  saveReadMap(m);updateNotifBadge();render();
+}
+let notifFilter='all';
+function buildNotifications(){
+  if(!me)return [];
+  const items=[], myPactIds=new Set(myPacts().map(p=>p.id));
+  const setById=new Map(S.sets.map(s=>[s.id,s]));
+  const pactById=new Map(S.pacts.map(p=>[p.id,p]));
+  const cutoff=Date.now()-30*864e5;
+  // Comments & replies
+  const myCommentedSets=new Map();
+  S.comments.forEach(c=>{
+    if(c.user_id===me.id){
+      const prev=myCommentedSets.get(c.set_id);
+      if(!prev||new Date(c.created_at)<new Date(prev))myCommentedSets.set(c.set_id,c.created_at);
+    }
+  });
+  S.comments.forEach(c=>{
+    if(c.user_id===me.id)return;
+    const s=setById.get(c.set_id);if(!s||!myPactIds.has(s.pact_id))return;
+    if(new Date(c.created_at).getTime()<cutoff)return;
+    const p=pactById.get(s.pact_id);
+    if(s.user_id===me.id){
+      items.push({id:`cm-${c.id}`,ts:c.created_at,kind:'comment',icon:ICON.chat,pactId:s.pact_id,setId:s.id,go:'home',
+        text:`<b>${esc(pname(c.user_id))}</b> commented on your ${fmt(s.reps)} ${esc(p?.unit||'entry')}: "${esc(c.body.slice(0,80))}"`,meta:p?.name||''});
+    } else if(myCommentedSets.has(c.set_id)&&new Date(c.created_at)>=new Date(myCommentedSets.get(c.set_id))){
+      items.push({id:`rp-${c.id}`,ts:c.created_at,kind:'reply',icon:ICON.chat,pactId:s.pact_id,setId:s.id,go:'home',
+        text:`<b>${esc(pname(c.user_id))}</b> replied on ${esc(pname(s.user_id))}'s entry: "${esc(c.body.slice(0,80))}"`,meta:p?.name||''});
+    }
+  });
+  // Likes
+  S.reactions.forEach(r=>{
+    if(r.user_id===me.id)return;
+    const s=setById.get(r.set_id);if(!s||s.user_id!==me.id||!myPactIds.has(s.pact_id))return;
+    const ts=r.created_at||s.created_at;
+    if(new Date(ts).getTime()<cutoff)return;
+    const p=pactById.get(s.pact_id);
+    items.push({id:`lk-${r.set_id}-${r.user_id}`,ts,kind:'like',icon:ICON.heart,pactId:s.pact_id,go:'home',
+      text:`<b>${esc(pname(r.user_id))}</b> liked your ${fmt(s.reps)} ${esc(p?.unit||'entry')}`,meta:p?.name||''});
+  });
+  // Chat messages
+  S.messages.forEach(m=>{
+    if(m.user_id===me.id||!myPactIds.has(m.pact_id))return;
+    if(new Date(m.created_at).getTime()<cutoff)return;
+    const p=pactById.get(m.pact_id);
+    items.push({id:`ch-${m.id}`,ts:m.created_at,kind:'chat',icon:ICON.chat,pactId:m.pact_id,go:'chat',
+      text:`<b>${esc(pname(m.user_id))}</b> in chat: "${esc(m.body.slice(0,80))}"`,meta:p?.name||''});
+  });
+  // Leaderboard overtakes (chronological scan per pact)
+  myPactIds.forEach(pid=>{
+    const p=pactById.get(pid);if(!p)return;
+    const sets=S.sets.filter(s=>s.pact_id===pid).slice().sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+    const tot={};
+    sets.forEach(s=>{
+      const beforeMe=tot[me.id]||0, beforeThem=tot[s.user_id]||0;
+      tot[s.user_id]=(tot[s.user_id]||0)+s.reps;
+      if(s.user_id!==me.id&&beforeMe>0&&beforeThem<=beforeMe&&tot[s.user_id]>beforeMe&&new Date(s.created_at).getTime()>=cutoff){
+        items.push({id:`ov-${s.id}`,ts:s.created_at,kind:'overtake',icon:ICON.trophy,pactId:pid,go:'board',
+          text:`<b>${esc(pname(s.user_id))}</b> overtook you on the leaderboard (${fmt(tot[s.user_id])} vs ${fmt(beforeMe)} ${esc(p.unit)})`,meta:p.name});
+      }
+    });
+  });
+  const readMap=getReadMap(), now=Date.now();
+  return items.filter(n=>!readMap[n.id]||(now-readMap[n.id])<READ_TTL).sort((a,b)=>new Date(b.ts)-new Date(a.ts)).slice(0,80);
+}
+function updateNotifBadge(){
+  const b=$('#notifBadge');if(!b||!me)return;
+  const list=buildNotifications(), read=getReadNotifs(), unread=list.filter(n=>!read.has(n.id)).length;
+  b.textContent=unread>99?'99+':String(unread);
+  b.classList.toggle('hidden',!unread);
+  firePushNotifs(list);
+}
+function notifications(){
+  const all=buildNotifications(), read=getReadNotifs();
+  const unread=all.filter(n=>!read.has(n.id)).length;
+  const list=notifFilter==='unread'?all.filter(n=>!read.has(n.id)):all;
+  const pushBtn=pushSupported()?`<button class="btn sm ${isPushOn()?'hi':'ghost'}" id="pushToggle">${ICON.bell} ${isPushOn()?'Push on':'Enable push'}</button>`:'';
+  return `<div class="page-title nhead"><h1>Notifications</h1><div class="mseg"><button class="${notifFilter==='all'?'on':''}" data-nf="all">All</button><button class="${notifFilter==='unread'?'on':''}" data-nf="unread">Unread${unread?` (${unread})`:''}</button></div>${pushBtn}${unread?`<button class="btn sm ghost" id="markAllRead">Mark all read</button>`:''}</div>
+  ${list.length?`<div class="card nlist">${list.map(n=>{const isRead=read.has(n.id);return `<button type="button" class="nitem ${isRead?'read':'unread'}" data-notif="${esc(n.id)}" data-npact="${esc(n.pactId)}" data-ngo="${esc(n.go)}"${n.setId?` data-nset="${esc(n.setId)}"`:''}><span class="nico">${n.icon}</span><div class="nbod"><div class="ntxt">${n.text}</div><div class="nmeta">${n.meta?`<span>${esc(n.meta)}</span><span>·</span>`:''}<span title="${esc(fullTime(n.ts))}">${ago(n.ts)}</span></div></div><span class="ndot" aria-hidden="true"></span></button>`;}).join('')}</div>`:`<div class="card">${empty(notifFilter==='unread'?'No unread notifications. You\'re all caught up!':'All caught up! No notifications yet.',1)}</div>`}`;
+}
+
+/* ---------- mascot personality ---------- */
+let mascotIdx=0, mascotCur={mood:'happy',text:''}, mascotTimer=null, mascotTalkTimer=null;
+function buildMascotLines(){
+  const name=(me?.name||'friend').trim().split(/\s+/)[0];
+  const h=new Date().getHours();
+  const greet=h<5?`Still up, ${name}?`:h<12?`Good morning, ${name}!`:h<17?`Good afternoon, ${name}!`:h<21?`Good evening, ${name}!`:`Hey night owl, ${name}!`;
+  const lines=[], mood=h<5||h>=23?'sleeping':h<10?'waving':'happy';
+  lines.push(greet);
+  if(!P){
+    lines.push(`${name}, pick a pact and let's go!`,`Ready when you are, ${name}.`);
+    return {mood,lines};
+  }
+  const c=calc(), us=userStats(me.id), sets=isSetType(P), u=P.unit;
+  const crewOthers=Math.max(0,c.todayReps-us.todayReps);
+  if(hasEnded()){
+    lines.push(`That pact's a wrap, ${name}!`,`Rest easy, ${name}. Time for a new pact?`);
+    return {mood:'sleeping',lines};
+  }
+  if(us.todaySets>0){
+    lines.push(`${us.todaySets} ${us.todaySets===1?'set':'sets'} logged today, ${name}!`);
+    lines.push(`Nice work — ${fmt(us.todayReps)} ${u} so far!`);
+  } else {
+    lines.push(h<12?`Fresh day, ${name}. First set soon?`:`You haven't logged yet today, ${name}!`);
+    if(crewOthers>0)lines.push(`The crew already hit ${fmt(crewOthers)} ${u} today!`);
+  }
+  if(crewOthers>0){
+    lines.push(`Crew's moving! ${fmt(crewOthers)} ${u} by others today.`);
+  }
+  if(us.streak>=2){
+    lines.push(`${us.streak}-day streak! Don't break it, ${name}.`);
+  }
+  // Leaderboard position
+  const agg={};PS.forEach(s=>agg[s.user_id]=(agg[s.user_id]||0)+s.reps);
+  const rank=Object.entries(agg).sort((a,b)=>b[1]-a[1]);
+  const myPos=rank.findIndex(([id])=>id===me.id);
+  if(myPos===0&&rank.length>1){
+    lines.push(`You're #1 on the board, ${name}!`);
+  } else if(myPos>0){
+    const ahead=rank[myPos-1], gap=Math.ceil((ahead[1]-agg[me.id])*10)/10;
+    lines.push(`Only ${fmt(gap)} ${u} behind ${pname(ahead[0]).split(/\s+/)[0]}!`);
+  }
+  if(h>=22||h<5)lines.push(`Don't forget to sleep, ${name}!`);
+  if(sets&&us.todaySets===0&&h>=17)lines.push(`Sneak in one quick set, ${name}?`);
+  const dow=new Date().getDay();
+  if((dow===0||dow===6)&&us.todaySets===0)lines.push(`Weekend grind, ${name}?`);
+  const pct=P.target>0?c.total/P.target*100:0;
+  if(pct>=100)lines.push(`WE HIT THE GOAL, ${name}!`);
+  else if(pct>=90)lines.push(`So close! ${Math.round(pct)}% done, ${name}!`);
+  else if(pct>=50)lines.push(`Over halfway there, ${name}!`);
+  const unread=buildNotifications().filter(n=>!getReadNotifs().has(n.id)).length;
+  if(unread>0)lines.push(`Psst, ${name} — ${unread} new ${unread===1?'alert':'alerts'}!`);
+  return {mood,lines};
+}
+function scheduleMascot(){
+  clearTimeout(mascotTimer);
+  if(!me)return;
+  mascotTimer=setTimeout(()=>{updateMascot(true);scheduleMascot();},11000+Math.random()*9000);
+}
+function triggerMascotTalk(){
+  const comp=$('#companion');if(!comp)return;
+  comp.classList.remove('talking');void comp.offsetWidth;comp.classList.add('talking');
+  clearTimeout(mascotTalkTimer);
+  mascotTalkTimer=setTimeout(()=>comp.classList.remove('talking'),1200);
+}
+function updateMascot(pickRandom=false){
+  if(!me)return;
+  const {mood,lines}=buildMascotLines();
+  let next=mascotCur.text;
+  if(pickRandom&&lines.length>1){
+    const pool=lines.filter(l=>l!==mascotCur.text);
+    next=pool[Math.floor(Math.random()*pool.length)];
+  } else if(!mascotCur.text||!lines.includes(mascotCur.text)){
+    next=lines[0];
+  }
+  const changed=next!==mascotCur.text;
+  mascotCur={mood,text:next};
+  const art=$('#companionArt'), say=$('#companionSay'), hg=$('.hero-greet');
+  if(art&&art.dataset.mood!==mood){art.innerHTML=BLOB[mood];art.dataset.mood=mood;}
+  if(say&&changed){say.textContent=mascotCur.text;triggerMascotTalk();}
+  else if(say&&!say.textContent){say.textContent=mascotCur.text;}
+  if(hg&&hg.textContent!==mascotCur.text)hg.textContent=mascotCur.text;
+  if(!mascotTimer)scheduleMascot();
+}
+
 /* ---------- shell ---------- */
 function updateSide(){
   const mine=myPacts(), sig=mine.map(p=>p.id+p.name).join('|')+'#'+curId;
@@ -860,6 +1149,8 @@ function updateSide(){
   }
   $('#userChip').href='#u/'+me.id;
   $('#userChip').innerHTML=`${avatar(me.id,'md')}<div><b>${esc(me.name)}</b><span>${isAdmin?'Admin':'Profile'}</span></div>`;
+  updateNotifBadge();
+  updateMascot();
 }
 function snapshot(){
   const o={};
@@ -880,7 +1171,7 @@ function render(fresh,skipSnap){
   S.sets.forEach(s=>seenSets.add(s.id));S.messages.forEach(m=>seenMsgs.add(m.id));seeded=true;
   const snap=(fresh||skipSnap)?{}:snapshot(), y=scrollY, main=$('#main');
   main.classList.toggle('anim',!!fresh);
-  main.innerHTML=`<div class="view">${({home,board,chat,pacts:pactsView,pact:pactPage,you,rules,user:userPage})[v]()}</div>`;
+  main.innerHTML=`<div class="view">${({home,board,chat,pacts:pactsView,pact:pactPage,you,notifications,rules,user:userPage})[v]()}</div>`;
   updateSide(); bind(); restore(snap); if(v==='chat')syncChatJump(!!fresh,NEWM.size); runCounts(); if(!fresh)scrollTo(0,y);
   placeTour();
 }
@@ -940,6 +1231,7 @@ function home(){
   <div class="hero">
     <span class="hero-blob" aria-hidden="true">${BLOB.happy}</span>
     <div class="hl">
+      <div class="hero-greet">${esc(mascotCur.text)}</div>
       <div class="hrow"><span class="hname">${esc(G.title)}</span><span class="badge">${leftTxt()}</span></div>
       <div class="total"><span data-count="${c.total}" data-key="total-${P.id}">${fmt(c.total)}</span></div>
       <div class="of">of ${fmt(G.target)} ${u}</div>
@@ -1382,6 +1674,11 @@ function bind(){
   q('[data-qscope]',i=>i.oninput=e=>{if(e.isComposing)return;if(i.dataset.qscope==='feed')feedQ=i.value;else boardQ=i.value;render();});
   q('[data-clearq]',b=>b.onclick=()=>{const sc=b.dataset.clearq,inp=document.getElementById(sc+'Search');if(inp)inp.value='';if(sc==='feed')feedQ='';else boardQ='';render();});
   q('[data-win]',b=>b.onclick=()=>{boardWin=b.dataset.win;render(true);});
+  q('[data-nf]',b=>b.onclick=()=>{notifFilter=b.dataset.nf;render();});
+  const pt=$('#pushToggle'); if(pt) pt.onclick=togglePush;
+  const mar=$('#markAllRead'); if(mar) mar.onclick=markAllNotifsRead;
+  q('[data-notif]',b=>b.onclick=()=>{markNotifRead(b.dataset.notif);const pid=b.dataset.npact,go=b.dataset.ngo||'home',sid=+b.dataset.nset;if(sid)openComments.add(sid);if(pid&&isMemberOf(pid)&&pid!==curId)selectPact(pid);location.hash='#'+go;if(window.__v===go)render(true);});
+  const comp=$('#companion'); if(comp&&!comp.dataset.bound){comp.dataset.bound='1';comp.onclick=()=>{comp.classList.remove('bounce');void comp.offsetWidth;comp.classList.add('bounce');};}
   q('[data-up]',b=>b.onclick=()=>{pendingKind=b.dataset.up;$('#fileIn').click();});
   q('[data-rm]',b=>b.onclick=()=>{draft[b.dataset.rm+'_url']='';render();});
   const sp=$('#saveProfile'); if(sp) sp.onclick=async()=>{
