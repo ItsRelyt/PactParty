@@ -355,6 +355,9 @@ main{width:100%;max-width:780px;margin:0 auto;padding:var(--pad) var(--pad) calc
 .member .macts button{color:var(--mute);font-weight:500;transition:color .2s}
 .member .macts button:hover{color:var(--ink);text-decoration:underline}
 .member .macts button.rm:hover{color:var(--bad)}
+.member .macts button.nudge-btn{display:inline-flex;align-items:center;text-decoration:none!important}
+.member .macts button.nudge-btn:disabled{opacity:.35;cursor:default;pointer-events:none}
+.member .macts button.nudge-btn .i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
 .owner-tag{font-size:11px;font-weight:700;background:var(--hi);color:#0e1127;padding:2px 8px;border-radius:99px}
 .danger{border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}
 .rtext{white-space:pre-wrap;font-size:14.5px;line-height:1.6;overflow-wrap:anywhere}
@@ -1358,6 +1361,10 @@ function pactPage(){
   const mem=S.members.filter(m=>m.pact_id===p.id), tot={}; S.sets.filter(s=>s.pact_id===p.id).forEach(s=>tot[s.user_id]=(tot[s.user_id]||0)+s.reps);
   mem.sort((a,b)=>(b.role==='owner')-(a.role==='owner')||(tot[b.user_id]||0)-(tot[a.user_id]||0));
   const total=sum(S.sets.filter(s=>s.pact_id===p.id)), pct=Math.min(100,total/p.target*100), me_=mem.find(m=>m.user_id===me.id), bans=S.bans.filter(b=>b.pact_id===p.id);
+  const t0=startOfDay(new Date()), loggedToday=new Set(S.sets.filter(s=>s.pact_id===p.id&&new Date(s.created_at)>=t0).map(s=>s.user_id));
+  const canNudge=(uid)=>joined&&uid!==me.id&&!loggedToday.has(uid);
+  const nudgedKey=(uid)=>`pp-nudged-${p.id}-${uid}-${new Date().toISOString().slice(0,10)}`;
+  const alreadyNudged=(uid)=>{try{return localStorage.getItem(nudgedKey(uid))==='1';}catch(e){return false;}};
   return `<a class="sub" href="#pacts" style="text-decoration:none">← Pacts</a>
   <div class="card"><div class="row" style="align-items:flex-start;flex-wrap:wrap"><div style="min-width:0"><h2 style="font-size:clamp(26px,7vw,34px)">${esc(p.name)}</h2><div class="sub" style="margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">${visTag(p)}<span>${A.label==='Custom'?u:A.label}</span><span>${fmt(p.target)} ${u}</span><span>${leftTxt(p)}</span></div></div>
   <div class="btnrow">${joined?`<button class="btn sm" data-open="${p.id}">Open</button>`:`<button class="btn sm" data-joinp="${p.id}">Join</button>`}${mgr?`<button class="btn sm ghost" data-editpact="${p.id}">${ICON.edit} Edit</button>`:''}</div></div>
@@ -1366,7 +1373,7 @@ function pactPage(){
   ${rulesOf(p).length?`<div class="card"><h3>Rules</h3>${rulesList(rulesOf(p))}</div>`:''}
   <div class="card"><div class="row"><h3>Members</h3><span class="sub">${mem.length}</span></div>
   ${mem.map((m,i)=>`<div class="member" style="--n:${Math.min(i,10)}">${avatar(m.user_id,'md')}<div class="mid"><b>${uname(m.user_id)}${m.role==='owner'?'<span class="owner-tag">Owner</span>':''}${m.user_id===me.id?'<span class="sub">you</span>':''}</b><span class="sub">${joined?`${fmt(tot[m.user_id]||0)} ${u}`:'Joined '+dshort(m.joined_at)}</span></div>
-  ${mgr&&m.role!=='owner'?`<div class="macts"><button data-own="${m.user_id}" data-pid="${p.id}">Make owner</button><button class="rm" data-rmm="${m.user_id}" data-pid="${p.id}">Remove</button></div>`:''}</div>`).join('')}</div>
+  ${canNudge(m.user_id)||(mgr&&m.role!=='owner')?`<div class="macts">${canNudge(m.user_id)?`<button class="nudge-btn" data-nudge="${m.user_id}" data-nudgepact="${p.id}" ${alreadyNudged(m.user_id)?'disabled':''} title="${alreadyNudged(m.user_id)?'Already nudged today':`Nudge ${esc(pname(m.user_id))} — they haven't logged today`}" aria-label="Nudge ${esc(pname(m.user_id))}">${ICON.bell}</button>`:''}${mgr&&m.role!=='owner'?`<button data-own="${m.user_id}" data-pid="${p.id}">Make owner</button><button class="rm" data-rmm="${m.user_id}" data-pid="${p.id}">Remove</button>`:''}</div>`:''}</div>`).join('')}</div>
   ${mgr&&bans.length?`<div class="card"><div class="row"><h3>Removed</h3><span class="sub">${bans.length}</span></div>${bans.map(b=>`<div class="member">${avatar(b.user_id,'md')}<div class="mid"><b>${uname(b.user_id)}</b></div><div class="macts"><button data-unban="${b.user_id}" data-pid="${p.id}">Allow back</button></div></div>`).join('')}</div>`:''}
   ${(joined&&me_?.role==='member')||mgr?`<div class="card danger"><h3>Danger zone</h3><div class="btnrow" style="margin-top:12px">${joined&&me_?.role==='member'?`<button class="btn sm ghost" data-leave="${p.id}">Leave pact</button>`:''}${mgr?`<button class="btn sm red" data-delp="${p.id}">Delete pact</button>`:''}</div>${joined&&me_?.role==='owner'?'<p class="sub" style="margin-top:12px">Make someone else owner before leaving.</p>':''}</div>`:''}`;
 }
@@ -1527,6 +1534,14 @@ async function joinCode(raw){
   const {data,error}=await sb.rpc('join_pact',{p_code:code});
   if(error){toast(/Invalid/i.test(error.message)?'No pact matches that code':error.message);return false;}
   await load(); selectPact(data); toast('Joined'); return true;
+}
+async function nudgeMember(targetId,pactId,btn){
+  if(btn)btn.disabled=true;
+  const {error}=await sb.rpc('nudge_member',{p_pact_id:pactId,p_target:targetId});
+  if(error){toast(error.message);if(btn)btn.disabled=false;return;}
+  try{localStorage.setItem(`pp-nudged-${pactId}-${targetId}-${new Date().toISOString().slice(0,10)}`,'1');}catch(e){}
+  toast(`Nudged ${pname(targetId)}`);
+  render();
 }
 async function joinPublic(id){
   const {error}=await sb.from('pact_members').insert({pact_id:id,user_id:me.id,role:'member'}); if(error)return toast(error.code==='42501'?'You were removed from this pact':error.message);
@@ -1712,6 +1727,7 @@ function bind(){
   q('[data-leave]',b=>b.onclick=()=>leavePact(b.dataset.leave));
   q('[data-delp]',b=>b.onclick=()=>deletePact(b.dataset.delp));
   q('[data-rmm]',b=>b.onclick=()=>removeMember(b.dataset.pid,b.dataset.rmm));
+  q('[data-nudge]',b=>b.onclick=()=>nudgeMember(b.dataset.nudge,b.dataset.nudgepact,b));
   q('[data-own]',b=>b.onclick=()=>makeOwner(b.dataset.pid,b.dataset.own));
   q('[data-unban]',b=>b.onclick=async()=>{const {error}=await sb.from('pact_bans').delete().match({pact_id:b.dataset.pid,user_id:b.dataset.unban}); if(error)return toast(error.message); S.bans=S.bans.filter(x=>!(x.pact_id===b.dataset.pid&&x.user_id===b.dataset.unban)); toast(`${pname(b.dataset.unban)} can rejoin`); render();});
   q('[data-editrules]',b=>b.onclick=()=>{const it=rulesOf(P);rulesEdit=it.length?it.map(r=>({t:r.t,d:r.d||''})):[{t:'',d:''}];render(true);});
