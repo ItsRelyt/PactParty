@@ -240,6 +240,9 @@ main{width:100%;max-width:780px;margin:0 auto;padding:var(--pad) var(--pad) calc
 .cform{display:flex;gap:6px;margin-top:9px}
 .cform input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13.5px;background:var(--card);outline:0;transition:border-color .2s}
 .cform input:focus{border-color:var(--cobalt)}
+.feed.capped{display:flex;flex-direction:column;max-height:70dvh}
+.feed.capped>*:not(.feedlist){flex:none}
+.feed .feedlist{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .seeall{display:block;width:100%;padding:14px;border-top:1px solid var(--line);font-size:13.5px;font-weight:600;color:var(--mute);transition:background .2s,color .2s}
 .seeall:hover{background:var(--chip);color:var(--ink)}
 .searchbar{display:flex;gap:8px;align-items:center}
@@ -738,6 +741,12 @@ document.documentElement.dataset.input=matchMedia('(hover:none) and (pointer:coa
 const onLayout=()=>{const l=layout();if(l!==curLayout){curLayout=l;document.documentElement.dataset.layout=l;feedLimit=0;if(me)render();}};
 mqD.addEventListener('change',onLayout); mqT.addEventListener('change',onLayout);
 const pageSize=()=>curLayout==='desktop'?25:15;
+function syncFeedHeight(){
+  const feed=$('#feedCard'), left=$('.hgrid>.stack');
+  if(!feed)return;
+  feed.style.maxHeight='';
+  if(curLayout==='desktop'&&left)feed.style.maxHeight=Math.max(220,Math.round(left.getBoundingClientRect().height))+'px';
+}
 
 /* theme */
 const root=document.documentElement;
@@ -901,11 +910,7 @@ function getReadMap(){
 function getReadNotifs(){return new Set(Object.keys(getReadMap()));}
 const pushSupported=()=>typeof Notification!=='undefined';
 const pushPrefKey=()=>me?`pp-push-${me.id}`:'';
-const pushSeenKey=()=>me?`pp-push-seen-${me.id}`:'';
 const isPushOn=()=>pushSupported()&&Notification.permission==='granted'&&(()=>{try{return localStorage.getItem(pushPrefKey())==='1';}catch(e){return false;}})();
-function getPushSeen(){try{return new Set(JSON.parse(localStorage.getItem(pushSeenKey())||'[]'));}catch(e){return new Set();}}
-function savePushSeen(s){try{localStorage.setItem(pushSeenKey(),JSON.stringify([...s].slice(-400)));}catch(e){}}
-let pushSeeded=false;
 function urlBase64ToUint8Array(b64){
   const pad='='.repeat((4-b64.length%4)%4);
   const raw=atob((b64+pad).replace(/-/g,'+').replace(/_/g,'/'));
@@ -936,32 +941,9 @@ async function togglePush(){
   const perm=Notification.permission==='granted'?'granted':await Notification.requestPermission();
   if(perm!=='granted'){toast('Permission denied — enable notifications in browser settings');render();return;}
   try{localStorage.setItem(pushPrefKey(),'1');}catch(e){}
-  const seen=getPushSeen();buildNotifications().forEach(n=>seen.add(n.id));savePushSeen(seen);pushSeeded=true;
   await syncPushSubscription(true);
   toast('Push notifications enabled');
-  try{new Notification('Pact Party',{body:'You will get alerts for likes, comments, chat, and overtakes.'});}catch(e){}
   render();
-}
-function firePushNotifs(list){
-  if(!me||!isPushOn())return;
-  const seen=getPushSeen();
-  if(!pushSeeded){list.forEach(n=>seen.add(n.id));savePushSeen(seen);pushSeeded=true;return;}
-  const read=getReadNotifs(), fresh=list.filter(n=>!read.has(n.id)&&!seen.has(n.id));
-  if(!fresh.length)return;
-  fresh.forEach(n=>seen.add(n.id));savePushSeen(seen);
-  fresh.slice(0,3).forEach(n=>{
-    try{
-      const body=n.text.replace(/<[^>]+>/g,'');
-      const notif=new Notification(n.meta?`Pact Party · ${n.meta}`:'Pact Party',{body,tag:n.id});
-      notif.onclick=()=>{
-        window.focus();markNotifRead(n.id);
-        if(n.setId)openComments.add(n.setId);
-        if(n.pactId&&isMemberOf(n.pactId)&&n.pactId!==curId)selectPact(n.pactId);
-        location.hash='#'+(n.go||'notifications');
-        notif.close();render(true);
-      };
-    }catch(e){}
-  });
 }
 function saveReadMap(map){
   try{
@@ -1045,7 +1027,6 @@ function updateNotifBadge(){
   const list=buildNotifications(), read=getReadNotifs(), unread=list.filter(n=>!read.has(n.id)).length;
   b.textContent=unread>99?'99+':String(unread);
   b.classList.toggle('hidden',!unread);
-  firePushNotifs(list);
 }
 function notifications(){
   const all=buildNotifications(), read=getReadNotifs();
@@ -1156,11 +1137,13 @@ function snapshot(){
   const o={};
   document.querySelectorAll('#main input:not([type=file]),#main textarea').forEach(el=>{const k=el.id||el.dataset.ci;if(k)o[k]={v:el.value,f:el===document.activeElement,s:el.selectionStart,e:el.selectionEnd}});
   const cb=$('#chatbox'); o.__chat=cb?{top:cb.scrollTop,bottom:cb.scrollHeight-cb.scrollTop-cb.clientHeight<60}:null;
+  const fl=$('#feedCard .feedlist'); o.__feed=fl?{top:fl.scrollTop}:null;
   return o;
 }
 function restore(o){
   Object.entries(o).forEach(([k,x])=>{ if(k.startsWith('__'))return; const el=document.getElementById(k)||document.querySelector(`[data-ci="${k}"]`); if(!el)return; el.value=x.v; if(x.f){el.focus({preventScroll:true});try{el.setSelectionRange(x.s,x.e)}catch(e){}} });
   const cb=$('#chatbox'); if(cb){ cb.scrollTop=(!o.__chat||o.__chat.bottom)?cb.scrollHeight:o.__chat.top; }
+  const fl=$('#feedCard .feedlist'); if(fl&&o.__feed)fl.scrollTop=o.__feed.top;
   const si=$('#chatIn'); if(si) $('#chatSend').classList.toggle('ready',!!si.value.trim());
   const rp=$('#reps'); if(rp) document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.pick===rp.value));
 }
@@ -1172,7 +1155,7 @@ function render(fresh,skipSnap){
   const snap=(fresh||skipSnap)?{}:snapshot(), y=scrollY, main=$('#main');
   main.classList.toggle('anim',!!fresh);
   main.innerHTML=`<div class="view">${({home,board,chat,pacts:pactsView,pact:pactPage,you,notifications,rules,user:userPage})[v]()}</div>`;
-  updateSide(); bind(); restore(snap); if(v==='chat')syncChatJump(!!fresh,NEWM.size); runCounts(); if(!fresh)scrollTo(0,y);
+  updateSide(); bind(); syncFeedHeight(); restore(snap); if(v==='chat')syncChatJump(!!fresh,NEWM.size); runCounts(); if(!fresh)scrollTo(0,y);
   placeTour();
 }
 
@@ -1268,11 +1251,11 @@ function home(){
     </div>
    </div>
    <div class="stack">
-    <div class="card feed">
+    <div class="card feed capped" id="feedCard">
       <div class="feedhead"><h2>Feed</h2><div class="mseg"><button class="${feedFilter==='all'?'on':''}" data-ff="all">All</button><button class="${feedFilter==='mine'?'on':''}" data-ff="mine">Me</button></div></div>
       ${searchField('feed',feedQ)}
-      ${shown.length?shown.slice(0,lim).map((s,i)=>feedItem(s,i)).join(''):empty(fq?'No matching entries.':feedFilter==='mine'?'You have not logged anything yet.':'No entries yet.',1)}
-      ${shown.length>lim?`<button class="seeall" id="more">Show ${Math.min(pageSize(),shown.length-lim)} more</button>`:''}
+      <div class="feedlist">${shown.length?shown.slice(0,lim).map((s,i)=>feedItem(s,i)).join(''):empty(fq?'No matching entries.':feedFilter==='mine'?'You have not logged anything yet.':'No entries yet.',1)}</div>
+      ${shown.length>lim?`<button class="seeall" id="more">Show more</button>`:''}
     </div>
    </div>
   </div>`;
@@ -1505,7 +1488,7 @@ $('#tourSkip').onclick=()=>endTour();
 $('#tourBack').onclick=()=>{const s=tourSteps[tourAt]; s.onAlt?endTour(s.onAlt):showStep(tourAt-1);};
 $('#tourNext').onclick=()=>{tourAt<tourSteps.length-1?showStep(tourAt+1):endTour(tourSteps[tourAt].done);};
 $('#tour').addEventListener('cancel',e=>{e.preventDefault();endTour();});
-addEventListener('resize',placeTour); addEventListener('scroll',placeTour,{passive:true});
+addEventListener('resize',()=>{placeTour();syncFeedHeight()}); addEventListener('scroll',placeTour,{passive:true});
 
 /* ---------- images ---------- */
 function resize(file,max){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const r=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('Could not process image')),'image/jpeg',.85)};img.onerror=()=>rej(new Error('That file is not an image'));img.src=u})}
