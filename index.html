@@ -724,7 +724,7 @@ const ushort=p=>act(p).short||String(p.unit).slice(0,6);
 const phrase=(p,n)=>isSetType(p)?`<span class="sub">did a set of</span> <span class="reps">${fmt(n)}</span>`:`<span class="sub">${act(p).verb}</span> <span class="reps">${fmt(n)}</span> <span class="sub">${esc(p.unit)}</span>`;
 
 /* ---------- state ---------- */
-let me=null, authUser=null, isAdmin=false, S={profiles:[],pacts:[],members:[],sets:[],reactions:[],comments:[],messages:[],bans:[]};
+let me=null, authUser=null, isAdmin=false, S={profiles:[],pacts:[],members:[],sets:[],reactions:[],comments:[],messages:[],bans:[],notifications:[]};
 let curId=null, P=null, PS=[], PM=[], PMSG=[], rulesEdit=null, rt=null;
 let openComments=new Set(), boardWin='today', draft=null, pendingKind=null, viewUser=null, viewPact=null, feedFilter='all', feedLimit=0, pickSig='';
 let undoDel=null, editEntry=null, feedQ='', boardQ='', chatNew=false, chatPinned=true, chatJumping=false, chatJumpingT=null, focusChat=false;
@@ -778,13 +778,13 @@ $('#authBtn').onclick=async()=>{
 };
 ['#aEmail','#aPass','#aName'].forEach(s=>$(s).addEventListener('keydown',e=>{if(e.key==='Enter')$('#authBtn').click()}));
 $('#signOut').onclick=()=>sb.auth.signOut();
-let booted=false, rtTables=new Set();
+let booted=false;
 sb.auth.onAuthStateChange((ev,session)=>{ if(session){ if(!booted){booted=true;boot(session.user);} } else {booted=false;showAuth();} });
 function showAuth(){
   if(rt){sb.removeChannel(rt);rt=null}
-  finalizeUndo();clearTimeout(boot.t);rtTables.clear();clearTimeout(chatJumpingT);clearTimeout(mascotTimer);clearTimeout(mascotTalkTimer);mascotTimer=null;mascotCur={mood:'happy',text:''};
+  finalizeUndo();clearInterval(boot.resync);clearTimeout(chatJumpingT);clearTimeout(mascotTimer);clearTimeout(mascotTalkTimer);mascotTimer=null;mascotCur={mood:'happy',text:''};
   tourPending=false;closeTour();
-  me=null;authUser=null;isAdmin=false;S={profiles:[],pacts:[],members:[],sets:[],reactions:[],comments:[],messages:[],bans:[]};
+  me=null;authUser=null;isAdmin=false;S={profiles:[],pacts:[],members:[],sets:[],reactions:[],comments:[],messages:[],bans:[],notifications:[]};
   curId=null;P=null;PS=[];PM=[];PMSG=[];rulesEdit=null;draft=null;pickSig='';seeded=false;seenSets.clear();seenMsgs.clear();openComments.clear();
   editEntry=null;feedQ='';boardQ='';chatNew=false;chatPinned=true;chatJumping=false;focusChat=false;
   Object.keys(prevVals).forEach(k=>delete prevVals[k]);
@@ -810,13 +810,11 @@ async function boot(user){
   if(rt)sb.removeChannel(rt);
   rt=sb.channel('pp').on('postgres_changes',{event:'*',schema:'public'},p=>{
     const t=p?.table; if(!TABLE_Q[t])return;
-    rtTables.add(t); clearTimeout(boot.t);
-    boot.t=setTimeout(async()=>{
-      const ts=[...rtTables];rtTables.clear();
-      const oks=await Promise.all(ts.map(loadTable));
-      if(oks.some(Boolean))render();
-    },250);
+    const changed=applyRealtime(t,p.eventType,p.new,p.old);
+    if(changed){setCtx();render();}
   }).subscribe();
+  clearInterval(boot.resync);
+  boot.resync=setInterval(()=>{ if(me) load().then(()=>render()); },120000);
 }
 async function fetchAll(make){
   const out=[];
@@ -831,14 +829,15 @@ const TABLE_Q={
   profiles:()=>fetchAll(()=>sb.from('profiles').select('*').order('created_at').order('id')),
   pacts:()=>fetchAll(()=>sb.from('pacts').select('*').order('created_at').order('id')),
   pact_members:()=>fetchAll(()=>sb.from('pact_members').select('*').order('pact_id').order('user_id')),
-  sets:()=>fetchAll(()=>sb.from('sets').select('*').order('created_at',{ascending:false}).order('id',{ascending:false})),
-  reactions:()=>fetchAll(()=>sb.from('reactions').select('*').order('set_id').order('user_id')),
-  comments:()=>fetchAll(()=>sb.from('comments').select('*').order('created_at').order('id')),
-  messages:()=>sb.from('messages').select('*').order('created_at',{ascending:false}).limit(600),
+  sets:()=>fetchAll(()=>sb.from('sets').select('id,user_id,pact_id,reps,note,created_at').order('created_at',{ascending:false}).order('id',{ascending:false})),
+  reactions:()=>fetchAll(()=>sb.from('reactions').select('set_id,user_id').order('set_id').order('user_id')),
+  comments:()=>fetchAll(()=>sb.from('comments').select('id,set_id,user_id,body,created_at').order('created_at').order('id')),
+  messages:()=>sb.from('messages').select('id,user_id,pact_id,body,created_at').order('created_at',{ascending:false}).limit(600),
   admins:()=>sb.from('admins').select('user_id').eq('user_id',me.id).maybeSingle(),
-  pact_bans:()=>sb.from('pact_bans').select('*')
+  pact_bans:()=>sb.from('pact_bans').select('*'),
+  notifications:()=>fetchAll(()=>sb.from('notifications').select('id,user_id,kind,pact_id,set_id,actor_id,preview,meta,created_at').order('created_at',{ascending:false}))
 };
-const TABLE_KEY={profiles:'profiles',pacts:'pacts',pact_members:'members',sets:'sets',reactions:'reactions',comments:'comments',messages:'messages',admins:'admins',pact_bans:'bans'};
+const TABLE_KEY={profiles:'profiles',pacts:'pacts',pact_members:'members',sets:'sets',reactions:'reactions',comments:'comments',messages:'messages',admins:'admins',pact_bans:'bans',notifications:'notifications'};
 function applyTable(t,data){
   if(t==='pacts')S.pacts=(data||[]).map(x=>({...x,target:+x.target}));
   else if(t==='sets'){S.sets=(data||[]).map(x=>({...x,reps:+x.reps}));if(undoDel)S.sets=S.sets.filter(x=>x.id!==undoDel.row.id);}
@@ -861,6 +860,46 @@ async function loadTable(t){
   try{res=await fn();}catch(err){toast(loadErr(err),5200);return false;}
   if(res.error){toast(loadErr(res.error),5200);return false;}
   applyTable(t,res.data);setCtx();return true;
+}
+/* Incrementally apply a single realtime change instead of re-fetching the whole table.
+   Falls back to the periodic full resync (boot.resync) if anything is ever missed. */
+function rtKeyOf(t,r){
+  if(t==='reactions')return r.set_id+':'+r.user_id;
+  if(t==='pact_members'||t==='pact_bans')return r.pact_id+':'+r.user_id;
+  return r.id;
+}
+function applyRealtime(t,ev,newRow,oldRow){
+  if(t==='admins'){
+    if(!me)return false;
+    if(ev==='DELETE'){ if(oldRow&&oldRow.user_id===me.id){isAdmin=false;return true;} return false; }
+    if(newRow&&newRow.user_id===me.id){isAdmin=true;return true;}
+    return false;
+  }
+  const key=TABLE_KEY[t]; if(!key)return false;
+  // Ignore rows for pacts we're not in (guards against any non-RLS-filtered realtime payloads).
+  const myPactIds=new Set(S.pacts.filter(p=>isMemberOf(p.id)).map(p=>p.id));
+  const row=ev==='DELETE'?oldRow:newRow;
+  if(row){
+    if('pact_id'in row && row.pact_id!=null && !myPactIds.has(row.pact_id))return false;
+    if((t==='comments'||t==='reactions')&&row.set_id!=null && !S.sets.some(s=>s.id===row.set_id) && ev!=='DELETE')return false;
+    if(t==='notifications'&&row.user_id!==me?.id)return false;
+  }
+  const arr=S[key]; if(!arr)return false;
+  if(ev==='DELETE'){
+    const id=rtKeyOf(t,oldRow);
+    S[key]=arr.filter(r=>rtKeyOf(t,r)!==id);
+    return true;
+  }
+  let r={...newRow};
+  if(t==='pacts')r.target=+r.target;
+  if(t==='sets')r.reps=+r.reps;
+  const id=rtKeyOf(t,r);
+  const i=arr.findIndex(x=>rtKeyOf(t,x)===id);
+  if(i>=0){arr[i]=r;}
+  else if(t==='sets'||t==='notifications')arr.unshift(r);
+  else arr.push(r);
+  if(t==='profiles'&&r.id===me?.id)me={...me,...r};
+  return true;
 }
 const prof=id=>S.profiles.find(p=>p.id===id);
 const pname=id=>(prof(id)||{name:'Someone'}).name;
@@ -907,17 +946,11 @@ const hasEnded=(p=P)=>!!p&&new Date(p.ends_on+'T23:59:59')<new Date();
 const leftTxt=(p=P)=>hasEnded(p)?'Ended':(daysLeft(p)===1?'1 day left':`${daysLeft(p)} days left`);
 function daysLeft(p=P){return p?Math.max(0,Math.ceil((new Date(p.ends_on+'T23:59:59')-new Date())/86400000)):0;}
 
-/* ---------- notifications ---------- */
-const notifKey=()=>me?`pp-notifs-read-${me.id}`:'';
-const READ_TTL=24*3600*1000;
-function getReadMap(){
-  try{
-    const raw=JSON.parse(localStorage.getItem(notifKey())||'{}');
-    if(Array.isArray(raw)){const m={};const now=Date.now();raw.forEach(id=>m[id]=now);return m;}
-    return raw&&typeof raw==='object'?raw:{};
-  }catch(e){return {};}
-}
-function getReadNotifs(){return new Set(Object.keys(getReadMap()));}
+/* ---------- notifications ----------
+   Notifications live in their own `notifications` table, populated server-side
+   the instant a comment/like/chat message/overtake happens. They are entirely
+   separate from the real comment/reaction/message/set rows, so marking one
+   read and deleting it never touches your actual content. */
 const pushSupported=()=>typeof Notification!=='undefined';
 const pushPrefKey=()=>me?`pp-push-${me.id}`:'';
 const isPushOn=()=>pushSupported()&&Notification.permission==='granted'&&(()=>{try{return localStorage.getItem(pushPrefKey())==='1';}catch(e){return false;}})();
@@ -955,96 +988,59 @@ async function togglePush(){
   toast('Push notifications enabled');
   render();
 }
-function saveReadMap(map){
-  try{
-    const entries=Object.entries(map).slice(-500);
-    localStorage.setItem(notifKey(),JSON.stringify(Object.fromEntries(entries)));
-  }catch(e){}
+function notifText(n){
+  const p=S.pacts.find(x=>x.id===n.pact_id), unit=p?.unit||'entry';
+  const s=n.set_id?S.sets.find(x=>x.id===n.set_id):null;
+  switch(n.kind){
+    case 'comment':
+      return {icon:ICON.chat,go:'home',text:`<b>${esc(pname(n.actor_id))}</b> commented on your ${s?`${fmt(s.reps)} ${esc(unit)}`:'entry'}: "${esc((n.preview||'').slice(0,80))}"`};
+    case 'reply':
+      return {icon:ICON.chat,go:'home',text:`<b>${esc(pname(n.actor_id))}</b> replied on ${s?esc(pname(s.user_id))+"'s":'an'} entry: "${esc((n.preview||'').slice(0,80))}"`};
+    case 'like':
+      return {icon:ICON.heart,go:'home',text:`<b>${esc(pname(n.actor_id))}</b> liked your ${s?`${fmt(s.reps)} ${esc(unit)}`:''} entry`};
+    case 'chat':
+      return {icon:ICON.chat,go:'chat',text:`<b>${esc(pname(n.actor_id))}</b> in chat: "${esc((n.preview||'').slice(0,80))}"`};
+    case 'overtake':{
+      const mt=n.meta?.my_total, tt=n.meta?.their_total;
+      return {icon:ICON.trophy,go:'board',text:`<b>${esc(pname(n.actor_id))}</b> overtook you on the leaderboard${mt!=null&&tt!=null?` (${fmt(mt)} vs ${fmt(tt)} ${esc(unit)})`:''}`};
+    }
+    default:
+      return {icon:ICON.bell,go:'home',text:''};
+  }
 }
-function markNotifRead(id){
-  const m=getReadMap();if(!m[id])m[id]=Date.now();saveReadMap(m);updateNotifBadge();
-}
-function markAllNotifsRead(){
-  const m=getReadMap(), now=Date.now();
-  buildNotifications().forEach(n=>{if(!m[n.id])m[n.id]=now;});
-  saveReadMap(m);updateNotifBadge();render();
-}
-let notifFilter='all';
-function buildNotifications(){
+function displayNotifications(){
   if(!me)return [];
-  const items=[], myPactIds=new Set(myPacts().map(p=>p.id));
-  const setById=new Map(S.sets.map(s=>[s.id,s]));
-  const pactById=new Map(S.pacts.map(p=>[p.id,p]));
-  const cutoff=Date.now()-30*864e5;
-  // Comments & replies
-  const myCommentedSets=new Map();
-  S.comments.forEach(c=>{
-    if(c.user_id===me.id){
-      const prev=myCommentedSets.get(c.set_id);
-      if(!prev||new Date(c.created_at)<new Date(prev))myCommentedSets.set(c.set_id,c.created_at);
-    }
-  });
-  S.comments.forEach(c=>{
-    if(c.user_id===me.id)return;
-    const s=setById.get(c.set_id);if(!s||!myPactIds.has(s.pact_id))return;
-    if(new Date(c.created_at).getTime()<cutoff)return;
-    const p=pactById.get(s.pact_id);
-    if(s.user_id===me.id){
-      items.push({id:`cm-${c.id}`,ts:c.created_at,kind:'comment',icon:ICON.chat,pactId:s.pact_id,setId:s.id,go:'home',
-        text:`<b>${esc(pname(c.user_id))}</b> commented on your ${fmt(s.reps)} ${esc(p?.unit||'entry')}: "${esc(c.body.slice(0,80))}"`,meta:p?.name||''});
-    } else if(myCommentedSets.has(c.set_id)&&new Date(c.created_at)>=new Date(myCommentedSets.get(c.set_id))){
-      items.push({id:`rp-${c.id}`,ts:c.created_at,kind:'reply',icon:ICON.chat,pactId:s.pact_id,setId:s.id,go:'home',
-        text:`<b>${esc(pname(c.user_id))}</b> replied on ${esc(pname(s.user_id))}'s entry: "${esc(c.body.slice(0,80))}"`,meta:p?.name||''});
-    }
-  });
-  // Likes
-  S.reactions.forEach(r=>{
-    if(r.user_id===me.id)return;
-    const s=setById.get(r.set_id);if(!s||s.user_id!==me.id||!myPactIds.has(s.pact_id))return;
-    const ts=r.created_at||s.created_at;
-    if(new Date(ts).getTime()<cutoff)return;
-    const p=pactById.get(s.pact_id);
-    items.push({id:`lk-${r.set_id}-${r.user_id}`,ts,kind:'like',icon:ICON.heart,pactId:s.pact_id,go:'home',
-      text:`<b>${esc(pname(r.user_id))}</b> liked your ${fmt(s.reps)} ${esc(p?.unit||'entry')}`,meta:p?.name||''});
-  });
-  // Chat messages
-  S.messages.forEach(m=>{
-    if(m.user_id===me.id||!myPactIds.has(m.pact_id))return;
-    if(new Date(m.created_at).getTime()<cutoff)return;
-    const p=pactById.get(m.pact_id);
-    items.push({id:`ch-${m.id}`,ts:m.created_at,kind:'chat',icon:ICON.chat,pactId:m.pact_id,go:'chat',
-      text:`<b>${esc(pname(m.user_id))}</b> in chat: "${esc(m.body.slice(0,80))}"`,meta:p?.name||''});
-  });
-  // Leaderboard overtakes (chronological scan per pact)
-  myPactIds.forEach(pid=>{
-    const p=pactById.get(pid);if(!p)return;
-    const sets=S.sets.filter(s=>s.pact_id===pid).slice().sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
-    const tot={};
-    sets.forEach(s=>{
-      const beforeMe=tot[me.id]||0, beforeThem=tot[s.user_id]||0;
-      tot[s.user_id]=(tot[s.user_id]||0)+s.reps;
-      if(s.user_id!==me.id&&beforeMe>0&&beforeThem<=beforeMe&&tot[s.user_id]>beforeMe&&new Date(s.created_at).getTime()>=cutoff){
-        items.push({id:`ov-${s.id}`,ts:s.created_at,kind:'overtake',icon:ICON.trophy,pactId:pid,go:'board',
-          text:`<b>${esc(pname(s.user_id))}</b> overtook you on the leaderboard (${fmt(tot[s.user_id])} vs ${fmt(beforeMe)} ${esc(p.unit)})`,meta:p.name});
-      }
-    });
-  });
-  const readMap=getReadMap(), now=Date.now();
-  return items.filter(n=>!readMap[n.id]||(now-readMap[n.id])<READ_TTL).sort((a,b)=>new Date(b.ts)-new Date(a.ts)).slice(0,80);
+  return S.notifications.filter(n=>n.user_id===me.id).map(n=>{
+    const t=notifText(n), p=S.pacts.find(x=>x.id===n.pact_id);
+    return {id:n.id,ts:n.created_at,icon:t.icon,pactId:n.pact_id,setId:n.set_id,go:t.go,text:t.text,meta:p?.name||''};
+  }).sort((a,b)=>new Date(b.ts)-new Date(a.ts)).slice(0,80);
+}
+async function markNotifRead(id){
+  const i=S.notifications.findIndex(n=>n.id===id);
+  if(i>=0)S.notifications.splice(i,1);
+  updateNotifBadge();
+  const {error}=await sb.from('notifications').delete().eq('id',id);
+  if(error)toast(error.message);
+}
+async function markAllNotifsRead(){
+  const ids=S.notifications.filter(n=>n.user_id===me.id).map(n=>n.id);
+  if(!ids.length)return;
+  S.notifications=S.notifications.filter(n=>n.user_id!==me.id);
+  updateNotifBadge();render();
+  const {error}=await sb.from('notifications').delete().in('id',ids);
+  if(error)toast(error.message);
 }
 function updateNotifBadge(){
   const b=$('#notifBadge');if(!b||!me)return;
-  const list=buildNotifications(), read=getReadNotifs(), unread=list.filter(n=>!read.has(n.id)).length;
+  const unread=S.notifications.filter(n=>n.user_id===me.id).length;
   b.textContent=unread>99?'99+':String(unread);
   b.classList.toggle('hidden',!unread);
 }
 function notifications(){
-  const all=buildNotifications(), read=getReadNotifs();
-  const unread=all.filter(n=>!read.has(n.id)).length;
-  const list=notifFilter==='unread'?all.filter(n=>!read.has(n.id)):all;
+  const list=displayNotifications();
   const pushBtn=pushSupported()?`<button class="btn sm ${isPushOn()?'hi':'ghost'}" id="pushToggle">${ICON.bell} ${isPushOn()?'Push on':'Enable push'}</button>`:'';
-  return `<div class="page-title nhead"><h1>Notifications</h1><div class="mseg"><button class="${notifFilter==='all'?'on':''}" data-nf="all">All</button><button class="${notifFilter==='unread'?'on':''}" data-nf="unread">Unread${unread?` (${unread})`:''}</button></div>${pushBtn}${unread?`<button class="btn sm ghost" id="markAllRead">Mark all read</button>`:''}</div>
-  ${list.length?`<div class="card nlist">${list.map(n=>{const isRead=read.has(n.id);return `<button type="button" class="nitem ${isRead?'read':'unread'}" data-notif="${esc(n.id)}" data-npact="${esc(n.pactId)}" data-ngo="${esc(n.go)}"${n.setId?` data-nset="${esc(n.setId)}"`:''}><span class="nico">${n.icon}</span><div class="nbod"><div class="ntxt">${n.text}</div><div class="nmeta">${n.meta?`<span>${esc(n.meta)}</span><span>·</span>`:''}<span title="${esc(fullTime(n.ts))}">${ago(n.ts)}</span></div></div><span class="ndot" aria-hidden="true"></span></button>`;}).join('')}</div>`:`<div class="card">${empty(notifFilter==='unread'?'No unread notifications. You\'re all caught up!':'All caught up! No notifications yet.',1)}</div>`}`;
+  return `<div class="page-title nhead"><h1>Notifications</h1>${pushBtn}${list.length?`<button class="btn sm ghost" id="markAllRead">Mark all read</button>`:''}</div>
+  ${list.length?`<div class="card nlist">${list.map(n=>`<button type="button" class="nitem unread" data-notif="${esc(n.id)}" data-npact="${esc(n.pactId)}" data-ngo="${esc(n.go)}"${n.setId?` data-nset="${esc(n.setId)}"`:''}><span class="nico">${n.icon}</span><div class="nbod"><div class="ntxt">${n.text}</div><div class="nmeta">${n.meta?`<span>${esc(n.meta)}</span><span>·</span>`:''}<span title="${esc(fullTime(n.ts))}">${ago(n.ts)}</span></div></div><span class="ndot" aria-hidden="true"></span></button>`).join('')}</div>`:`<div class="card">${empty('All caught up! No notifications yet.',1)}</div>`}`;
 }
 
 /* ---------- mascot personality ---------- */
@@ -1096,7 +1092,7 @@ function buildMascotLines(){
   if(pct>=100)lines.push(`WE HIT THE GOAL, ${name}!`);
   else if(pct>=90)lines.push(`So close! ${Math.round(pct)}% done, ${name}!`);
   else if(pct>=50)lines.push(`Over halfway there, ${name}!`);
-  const unread=buildNotifications().filter(n=>!getReadNotifs().has(n.id)).length;
+  const unread=S.notifications.filter(n=>n.user_id===me.id).length;
   if(unread>0)lines.push(`Psst, ${name} — ${unread} new ${unread===1?'alert':'alerts'}!`);
   return {mood,lines};
 }
@@ -1667,10 +1663,9 @@ function bind(){
   q('[data-qscope]',i=>i.oninput=e=>{if(e.isComposing)return;if(i.dataset.qscope==='feed')feedQ=i.value;else boardQ=i.value;render();});
   q('[data-clearq]',b=>b.onclick=()=>{const sc=b.dataset.clearq,inp=document.getElementById(sc+'Search');if(inp)inp.value='';if(sc==='feed')feedQ='';else boardQ='';render();});
   q('[data-win]',b=>b.onclick=()=>{boardWin=b.dataset.win;render(true);});
-  q('[data-nf]',b=>b.onclick=()=>{notifFilter=b.dataset.nf;render();});
   const pt=$('#pushToggle'); if(pt) pt.onclick=togglePush;
   const mar=$('#markAllRead'); if(mar) mar.onclick=markAllNotifsRead;
-  q('[data-notif]',b=>b.onclick=()=>{markNotifRead(b.dataset.notif);const pid=b.dataset.npact,go=b.dataset.ngo||'home',sid=+b.dataset.nset;if(sid)openComments.add(sid);if(pid&&isMemberOf(pid)&&pid!==curId)selectPact(pid);location.hash='#'+go;if(window.__v===go)render(true);});
+  q('[data-notif]',b=>b.onclick=()=>{markNotifRead(+b.dataset.notif);const pid=b.dataset.npact,go=b.dataset.ngo||'home',sid=+b.dataset.nset;if(sid)openComments.add(sid);if(pid&&isMemberOf(pid)&&pid!==curId)selectPact(pid);location.hash='#'+go;if(window.__v===go)render(true);});
   const comp=$('#companion'); if(comp&&!comp.dataset.bound){comp.dataset.bound='1';comp.onclick=()=>{comp.classList.remove('bounce');void comp.offsetWidth;comp.classList.add('bounce');};}
   q('[data-up]',b=>b.onclick=()=>{pendingKind=b.dataset.up;$('#fileIn').click();});
   q('[data-rm]',b=>b.onclick=()=>{draft[b.dataset.rm+'_url']='';render();});
