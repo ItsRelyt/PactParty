@@ -434,25 +434,18 @@ dialog .f{margin-bottom:14px}
 dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
 .dlg-scroll{max-height:66dvh;overflow:auto;padding:2px}
 .f.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.presets button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px 13px;border-radius:16px;background:var(--chip);text-align:left;border:1.5px solid transparent;transition:background .2s,color .2s,transform .25s var(--spring),box-shadow .2s,border-color .2s;min-width:0}
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:9px}
+.presets button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:11px 12px;border-radius:16px;background:var(--chip);text-align:left;transition:background .2s,color .2s,transform .25s var(--spring),box-shadow .2s}
 .presets button:hover{transform:translateY(-2px)}.presets button:active{transform:scale(.96)}
-.presets button.on{background:var(--paper);color:var(--ink);border-color:var(--ink);box-shadow:0 6px 18px rgba(14,17,39,.08)}
-.presets .pre-label{font-size:14px;font-weight:700}
-.presets .pre-blurb{font-size:12px;font-weight:500;opacity:.72;line-height:1.4}
-.presets .pre-meta{font-size:11px;font-weight:700;letter-spacing:.01em;opacity:.6;margin-top:2px}
-.presets button.on .pre-blurb,.presets button.on .pre-meta{opacity:.78}
-.unit-toggle{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--chip);width:fit-content;flex-wrap:wrap}
-.unit-toggle button{padding:9px 14px;border-radius:999px;font-size:13px;font-weight:700;color:var(--mute);transition:background .2s,color .2s,transform .25s var(--spring)}
-.unit-toggle button:hover{transform:translateY(-1px)}
-.unit-toggle button.on{background:var(--ink);color:var(--paper);box-shadow:0 4px 12px rgba(14,17,39,.14)}
-.preset-detail{margin-top:10px;padding:12px 14px;border-radius:14px;background:var(--chip);font-size:13px;line-height:1.6;color:var(--mute)}
-.preset-detail b{color:var(--ink);font-weight:700}
-.update-list{list-style:none;display:grid;gap:10px;margin:14px 0 0;padding:0}
-.update-list li{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.6;color:var(--mute)}
-.update-list li::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--cobalt);flex:0 0 auto;margin-top:8px}
-.update-kicker{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
-
+.presets button.on{background:var(--ink);color:var(--paper);box-shadow:0 6px 18px rgba(14,17,39,.18)}
+.presets .pre-emoji{font-size:19px;line-height:1}
+.presets .pre-label{font-size:13.5px;font-weight:650}
+.presets .pre-blurb{font-size:11.5px;font-weight:500;opacity:.72;line-height:1.3}
+.presets button.on .pre-blurb{opacity:.82}
+.iconpick{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.iconpick button{width:36px;height:36px;border-radius:11px;background:var(--chip);font-size:17px;display:flex;align-items:center;justify-content:center;transition:background .2s,transform .2s var(--spring)}
+.iconpick button:hover{transform:translateY(-2px)}
+.iconpick button.on{background:var(--ink);color:var(--paper);box-shadow:0 4px 14px rgba(14,17,39,.18)}
 .pacehint{font-size:11.5px;color:var(--mute);margin-top:6px;min-height:14px}
 .f.err .field{outline:2px solid var(--bad);outline-offset:-1px;border-radius:var(--r-ctl, 12px)}
 .fielderr{font-size:11.5px;color:var(--bad);margin-top:5px;display:none}
@@ -606,28 +599,11 @@ dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
 <dialog id="pactDlg">
   <h3>New pact</h3>
   <div class="dlg-scroll">
-    <div class="f">
-      <span class="lbl">Pact type</span>
-      <div class="presets" id="presets"></div>
-      <div class="preset-detail" id="presetDetail"></div>
-    </div>
+    <div class="f"><div class="presets" id="presets"></div></div>
     <div class="f"><label class="lbl" for="nName">Name</label><div class="field"><input id="nName" maxlength="60"></div></div>
-    <div class="f hidden" id="unitF"><label class="lbl" for="nUnit">Custom unit</label><div class="field"><input id="nUnit" maxlength="20" placeholder="e.g. pages, laps, sessions"></div><div class="fielderr" id="nUnitErr">Give this a unit (e.g. pages, laps, sessions)</div></div>
-    <div class="f hidden" id="runUnitF">
-      <span class="lbl">Distance unit</span>
-      <div class="unit-toggle" id="runUnitToggle">
-        <button type="button" data-rununits="km">Kilometres (km)</button>
-        <button type="button" data-rununits="miles">Miles (mi)</button>
-      </div>
-    </div>
-    <div class="f two">
-      <div>
-        <label class="lbl" for="nTarget">Group target (<span id="nTargetUnit">units</span>)</label>
-        <div class="field"><input id="nTarget" type="number" min="1" step="any" inputmode="decimal"></div>
-        <div class="pacehint" id="nPaceHint"></div>
-      </div>
-      <div><label class="lbl" for="nEnd">End date</label><div class="field"><input id="nEnd" type="date"></div></div>
-    </div>
+    <div class="f hidden" id="unitF"><label class="lbl" for="nUnit">Unit</label><div class="field"><input id="nUnit" maxlength="20" placeholder="miles, laps, pages"></div><div class="fielderr" id="nUnitErr">Give this a unit (e.g. miles, laps, pages)</div></div>
+    <div class="f two"><div><label class="lbl" for="nTarget">Target</label><div class="field"><input id="nTarget" type="number" min="1" step="any" inputmode="decimal"></div><div class="pacehint" id="nPaceHint"></div></div><div><label class="lbl" for="nEnd">Ends</label><div class="field"><input id="nEnd" type="date"></div></div></div>
+    <div class="f"><span class="lbl">Icon</span><div class="iconpick" id="nIcon"></div></div>
     <div class="f"><span class="lbl">Visibility</span><div class="visctl" id="nVis"><button type="button" data-vis="private" class="on"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Private</button><button type="button" data-vis="public"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Public</button></div><p class="visnote" id="nVisNote"></p></div>
   </div>
   <div class="acts"><button class="btn sm ghost" id="nCancel">Cancel</button><button class="btn sm" id="nCreate">Create</button></div>
@@ -637,6 +613,7 @@ dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
   <div class="dlg-scroll">
     <div class="f"><label class="lbl" for="eName">Name</label><div class="field"><input id="eName" maxlength="60"></div></div>
     <div class="f two"><div><label class="lbl" for="eTarget">Target</label><div class="field"><input id="eTarget" type="number" min="1" step="any" inputmode="decimal"></div><div class="pacehint" id="ePaceHint"></div></div><div><label class="lbl" for="eEnd">Ends</label><div class="field"><input id="eEnd" type="date"></div></div></div>
+    <div class="f"><span class="lbl">Icon</span><div class="iconpick" id="eIcon"></div></div>
     <div class="f"><span class="lbl">Visibility</span><div class="visctl" id="eVis"><button type="button" data-vis="private"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Private</button><button type="button" data-vis="public"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Public</button></div><p class="visnote" id="eVisNote"></p></div>
   </div>
   <div class="acts"><button class="btn sm ghost" id="eCancel">Cancel</button><button class="btn sm" id="eSave">Save</button></div>
@@ -648,15 +625,6 @@ dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
     <div aria-live="polite"><h3 id="tourTitle"></h3><p id="tourText"></p></div>
     <div class="tour-acts"><button class="skip" id="tourSkip">Skip</button><span class="sub num-tab" id="tourCount"></span><button class="btn sm ghost" id="tourBack">Back</button><button class="btn sm hi" id="tourNext" autofocus>Next</button></div>
   </div>
-</dialog>
-<dialog id="updateDlg" aria-labelledby="updateTitle">
-  <div id="updateBody">
-    <div class="update-kicker">What's new</div>
-    <h3 id="updateTitle" style="margin-bottom:8px">A clearer way to start a pact</h3>
-    <p class="sub" id="updateIntro" style="margin-bottom:0"></p>
-    <ul class="update-list" id="updateList"></ul>
-  </div>
-  <div class="acts" style="margin-top:22px"><button class="btn sm hi" id="updateClose">Got it</button></div>
 </dialog>
 <input type="file" id="fileIn" accept="image/*" hidden>
 <div class="toast" id="toast" role="status"></div>
@@ -758,18 +726,14 @@ const seenSets=new Set(), seenMsgs=new Set(); let seeded=false, NEWS=new Set(), 
 /* ---------- pact types ---------- */
 const SET_VERB='did a set of';
 const ACT={
- pushups:{label:'Push-ups',unit:'push-ups',short:'reps',chips:[5,10,15,20,25,30],target:20000,step:1,verb:SET_VERB,blurb:'Track total reps together.',detail:'Log each set as you do it. Good for a shared rep target over a set number of days.'},
- pullups:{label:'Pull-ups',unit:'pull-ups',short:'reps',chips:[3,5,8,10,12,15],target:5000,step:1,verb:SET_VERB,blurb:'Track total reps together.',detail:'Log each set of pull-ups. The group total climbs toward your target.'},
- situps:{label:'Sit-ups',unit:'sit-ups',short:'reps',chips:[10,20,30,40,50,60],target:10000,step:1,verb:SET_VERB,blurb:'Track total reps together.',detail:'Log sit-up sets as you go and count progress toward a shared total.'},
- squats:{label:'Squats',unit:'squats',short:'reps',chips:[10,20,30,40,50,75],target:15000,step:1,verb:SET_VERB,blurb:'Track total reps together.',detail:'Log squat sets and work toward a group rep goal.'},
- study:{label:'Study',unit:'hours',short:'hrs',chips:[0.5,1,1.5,2,3,4],target:100,step:0.25,verb:'studied for',blurb:'Track focused time.',detail:'Log study sessions in hours. Use decimals for shorter sessions, like 0.5 or 1.5 hours.'},
- reading:{label:'Reading',unit:'pages',short:'pages',chips:[5,10,20,30,40,50],target:2000,step:1,verb:'read',blurb:'Track pages read.',detail:'Log how many pages you read. Everyone\'s pages add up to one shared target.'},
- running:{label:'Running',unit:'km',short:'km',chips:[1,2,3,5,8,10],target:200,step:0.1,verb:'ran',blurb:'Track distance together.',detail:'Log each run by distance. Pick kilometres or miles to match how your group measures runs.'},
- custom:{label:'Custom',unit:'units',short:'',chips:[1,5,10,25,50,100],target:1000,step:'any',verb:'logged',blurb:'Set your own unit and goal.',detail:'Choose a name, a unit, a target, and an end date. Good for anything that doesn\'t fit a preset.'}
-};
-const RUN_UNITS={
- km:{unit:'km',short:'km',target:200,chips:[1,2,3,5,8,10],step:0.1,label:'Kilometres'},
- miles:{unit:'miles',short:'mi',target:120,chips:[1,2,3,5,10,13],step:0.1,label:'Miles'}
+ pushups:{label:'Push-ups',unit:'push-ups',short:'reps',chips:[5,10,15,20,25,30],target:20000,step:1,verb:SET_VERB,emoji:'💪',blurb:'Classic strength crew — log sets as you go'},
+ pullups:{label:'Pull-ups',unit:'pull-ups',short:'reps',chips:[3,5,8,10,12,15],target:5000,step:1,verb:SET_VERB,emoji:'🧗',blurb:'Upper-body grind, counted in reps'},
+ situps:{label:'Sit-ups',unit:'sit-ups',short:'reps',chips:[10,20,30,40,50,60],target:10000,step:1,verb:SET_VERB,emoji:'🧘',blurb:'Core work, one set at a time'},
+ squats:{label:'Squats',unit:'squats',short:'reps',chips:[10,20,30,40,50,75],target:15000,step:1,verb:SET_VERB,emoji:'🦵',blurb:'Leg day, every day'},
+ study:{label:'Study hours',unit:'hours',short:'hrs',chips:[0.5,1,1.5,2,3,4],target:200,step:0.25,verb:'studied for',emoji:'📖',blurb:'Track focused hours toward a goal'},
+ reading:{label:'Reading',unit:'pages',short:'pages',chips:[5,10,20,30,40,50],target:3000,step:1,verb:'read',emoji:'📚',blurb:'Chip away at a page count together'},
+ running:{label:'Running',unit:'km',short:'km',chips:[1,2,3,5,8,10],target:500,step:0.1,verb:'ran',emoji:'🏃',blurb:'Rack up the kilometres as a crew'},
+ custom:{label:'Custom',unit:'units',short:'',chips:[1,5,10,25,50,100],target:1000,step:'any',verb:'logged',emoji:'✨',blurb:'Any goal, your own unit and pace'}
 };
 /* For custom activities we don't have a fixed unit/verb/scale, so we infer
    sensible ones from what the person actually typed in, instead of always
@@ -778,7 +742,7 @@ function guessVerb(unit){
   const u=(unit||'').toLowerCase();
   if(/hour|hr|minute|min\b/.test(u))return 'spent';
   if(/page|chapter|book/.test(u))return 'read';
-  if(/mile|km|kilomet|meter|metre|step/.test(u))return 'covered';
+  if(/mile|km|lap|meter|metre/.test(u))return 'covered';
   if(/word/.test(u))return 'wrote';
   if(/song|track|piece/.test(u))return 'practiced';
   if(/call|session|meeting|class/.test(u))return 'completed';
@@ -804,23 +768,15 @@ function niceChips(target){
   const uniq=[...new Set([0.01,0.02,0.05,0.1,0.2,0.4].map(f=>niceRound(target*f)))].filter(v=>v>0);
   return uniq.length>=4?uniq.slice(0,6):[1,5,10,25,50,100];
 }
-function runConfig(unit){
-  const u=String(unit||'km').toLowerCase();
-  return RUN_UNITS[u==='miles'||u==='mi'||u==='mile'?'miles':'km'];
-}
 const act=p=>{
   const base=ACT[p?.activity];
-  if(base){
-    if(p.activity==='running'){
-      const rc=runConfig(p?.unit);
-      return {...base,unit:rc.unit,short:rc.short,chips:rc.chips,target:rc.target,step:rc.step};
-    }
-    return base;
-  }
+  if(base)return base;
   if(!p)return ACT.custom;
   return {...ACT.custom,verb:guessVerb(p.unit),chips:niceChips(p.target)};
 };
 const isSetType=p=>act(p).verb===SET_VERB;
+const pactEmoji=p=>p?.icon||ACT[p?.activity]?.emoji||'✨';
+const ICON_CHOICES=['✨','🔥','💪','🏃','📚','📖','🧘','🦵','🎯','🎸','☕️','💧','🧠','⭐️','🌱','🥗'];
 const ushort=p=>act(p).short||String(p.unit).slice(0,6);
 const phrase=(p,n)=>isSetType(p)?`<span class="sub">did a set of</span> <span class="reps">${fmt(n)}</span>`:`<span class="sub">${act(p).verb}</span> <span class="reps">${fmt(n)}</span> <span class="sub">${esc(p.unit)}</span>`;
 
@@ -884,7 +840,7 @@ sb.auth.onAuthStateChange((ev,session)=>{ if(session){ if(!booted){booted=true;b
 function showAuth(){
   if(rt){sb.removeChannel(rt);rt=null}
   finalizeUndo();clearInterval(boot.resync);clearTimeout(chatJumpingT);clearTimeout(mascotTimer);clearTimeout(mascotTalkTimer);mascotTimer=null;mascotCur={mood:'happy',text:''};
-  tourPending=false;closeTour();closeUpdate(false);
+  tourPending=false;closeTour();
   me=null;authUser=null;isAdmin=false;S={profiles:[],pacts:[],members:[],sets:[],reactions:[],comments:[],messages:[],bans:[],notifications:[]};
   curId=null;P=null;PS=[];PM=[];PMSG=[];rulesEdit=null;draft=null;pickSig='';seeded=false;seenSets.clear();seenMsgs.clear();openComments.clear();
   editEntry=null;feedQ='';boardQ='';chatNew=false;chatPinned=true;chatJumping=false;focusChat=false;
@@ -898,9 +854,7 @@ async function boot(user){
   authUser=user; $('#authView').classList.add('hidden');$('#app').classList.remove('hidden');
   $('#main').innerHTML=LOADING;
   let {data:p}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
-  let isNewUser=false;
   if(!p){
-    isNewUser=true;
     const nm=String(user.user_metadata?.name||(user.email||'').split('@')[0]||'').trim().slice(0,40)||'Member';
     const r=await sb.from('profiles').insert({id:user.id,name:nm,tz:TZ}).select().single(); p=r.data;
     if(!p){toast('Could not set up your profile. Please try again.'); booted=false; await sb.auth.signOut(); return;}
@@ -909,10 +863,7 @@ async function boot(user){
     const r=await sb.from('profiles').update({tz:TZ}).eq('id',user.id).select().single(); if(r.data&&r.data.id)p=r.data;
   }
   if(user.user_metadata?.tutorial==='pending'&&!tourSeen(user.id)) tourPending=true;
-  me=p; await load();
-  await Promise.race([loadReleaseNotes(),new Promise(r=>setTimeout(r,2500))]);
-  if(isNewUser)markUpdateSeen(allUpdates()[0]?.id);
-  route();
+  me=p; await load(); route();
   if(rt)sb.removeChannel(rt);
   rt=sb.channel('pp').on('postgres_changes',{event:'*',schema:'public'},p=>{
     const t=p?.table; if(!TABLE_Q[t])return;
@@ -1025,7 +976,6 @@ function route(){
   $('#main').innerHTML=''; window.scrollTo(0,0); render(true);
   if(focusChat){focusChat=false;$('#chatIn')?.focus();}
   if(tourPending) startTour();
-  else maybeShowUpdate();
 }
 addEventListener('hashchange',()=>{if(me)route()});
 
@@ -1053,48 +1003,7 @@ const hasEnded=(p=P)=>!!p&&new Date(p.ends_on+'T23:59:59')<new Date();
 const leftTxt=(p=P)=>hasEnded(p)?'Ended':(daysLeft(p)===1?'1 day left':`${daysLeft(p)} days left`);
 function daysLeft(p=P){return p?Math.max(0,Math.ceil((new Date(p.ends_on+'T23:59:59')-new Date())/86400000)):0;}
 
-/* ---------- notifications ----------
-   Notifications live in their own `notifications` table, populated server-side
-   the instant a comment/like/chat message/overtake happens. They are entirely
-   separate from the real comment/reaction/message/set rows, so marking one
-   read and deleting it never touches your actual content. */
-const pushSupported=()=>typeof Notification!=='undefined';
-const pushPrefKey=()=>me?`pp-push-${me.id}`:'';
-const isPushOn=()=>pushSupported()&&Notification.permission==='granted'&&(()=>{try{return localStorage.getItem(pushPrefKey())==='1';}catch(e){return false;}})();
-function urlBase64ToUint8Array(b64){
-  const pad='='.repeat((4-b64.length%4)%4);
-  const raw=atob((b64+pad).replace(/-/g,'+').replace(/_/g,'/'));
-  const out=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out;
-}
-async function syncPushSubscription(enable){
-  if(!CFG.vapidPublicKey||!('serviceWorker' in navigator)||!('PushManager' in window))return;
-  try{
-    const reg=await navigator.serviceWorker.register('./sw.js');
-    await navigator.serviceWorker.ready;
-    if(enable){
-      const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(CFG.vapidPublicKey)});
-      const j=sub.toJSON();
-      await sb.from('push_subscriptions').upsert({user_id:me.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth},{onConflict:'endpoint'});
-    } else {
-      const sub=await reg.pushManager.getSubscription();
-      if(sub){await sb.from('push_subscriptions').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe();}
-    }
-  }catch(e){}
-}
-async function togglePush(){
-  if(!pushSupported())return toast('Browser notifications are not supported here');
-  if(isPushOn()){
-    try{localStorage.setItem(pushPrefKey(),'0');}catch(e){}
-    await syncPushSubscription(false);
-    toast('Push notifications turned off');render();return;
-  }
-  const perm=Notification.permission==='granted'?'granted':await Notification.requestPermission();
-  if(perm!=='granted'){toast('Permission denied — enable notifications in browser settings');render();return;}
-  try{localStorage.setItem(pushPrefKey(),'1');}catch(e){}
-  await syncPushSubscription(true);
-  toast('Push notifications enabled');
-  render();
-}
+/* ---------- notifications ---------- */
 function notifText(n){
   const p=S.pacts.find(x=>x.id===n.pact_id), unit=p?.unit||'entry';
   const s=n.set_id?S.sets.find(x=>x.id===n.set_id):null;
@@ -1145,8 +1054,7 @@ function updateNotifBadge(){
 }
 function notifications(){
   const list=displayNotifications();
-  const pushBtn=pushSupported()?`<button class="btn sm ${isPushOn()?'hi':'ghost'}" id="pushToggle">${ICON.bell} ${isPushOn()?'Push on':'Enable push'}</button>`:'';
-  return `<div class="page-title nhead"><h1>Notifications</h1>${pushBtn}${list.length?`<button class="btn sm ghost" id="markAllRead">Mark all read</button>`:''}</div>
+  return `<div class="page-title nhead"><h1>Notifications</h1>${list.length?`<button class="btn sm ghost" id="markAllRead">Mark all read</button>`:''}</div>
   ${list.length?`<div class="card nlist">${list.map(n=>`<button type="button" class="nitem unread" data-notif="${esc(n.id)}" data-npact="${esc(n.pactId)}" data-ngo="${esc(n.go)}"${n.setId?` data-nset="${esc(n.setId)}"`:''}><span class="nico">${n.icon}</span><div class="nbod"><div class="ntxt">${n.text}</div><div class="nmeta">${n.meta?`<span>${esc(n.meta)}</span><span>·</span>`:''}<span title="${esc(fullTime(n.ts))}">${ago(n.ts)}</span></div></div><span class="ndot" aria-hidden="true"></span></button>`).join('')}</div>`:`<div class="card">${empty('All caught up! No notifications yet.',1)}</div>`}`;
 }
 
@@ -1238,7 +1146,7 @@ function updateMascot(pickRandom=false){
 function updateSide(){
   const mine=myPacts(), sig=mine.map(p=>p.id+p.name).join('|')+'#'+curId;
   if(sig!==pickSig){pickSig=sig;
-    $('#pactPick').innerHTML=mine.length?`<label class="psel"><select id="pactSel" aria-label="Pact">${mine.map(p=>`<option value="${p.id}" ${p.id===curId?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`:'';
+    $('#pactPick').innerHTML=mine.length?`<label class="psel"><select id="pactSel" aria-label="Pact">${mine.map(p=>`<option value="${p.id}" ${p.id===curId?'selected':''}>${pactEmoji(p)} ${esc(p.name)}</option>`).join('')}</select></label>`:'';
     const ps=$('#pactSel'); if(ps) ps.onchange=()=>{selectPact(ps.value);feedLimit=0;window.scrollTo(0,0);render(true);};
   }
   $('#userChip').href='#u/'+me.id;
@@ -1440,11 +1348,10 @@ function chat(){
 }
 
 /* ----- pacts ----- */
-const typeLabel=p=>{const A=act(p);return p?.activity==='running'?'Running · '+esc(p.unit):(A.label==='Custom'?esc(p.unit):esc(A.label));};
 function pactCard(p,i=0){
   const joined=isMemberOf(p.id), n=S.members.filter(m=>m.pact_id===p.id).length;
   const total=joined?sum(S.sets.filter(s=>s.pact_id===p.id)):0, pct=Math.min(100,total/p.target*100), A=act(p);
-  return `<div class="card pcard2" style="--n:${Math.min(i,8)}"><div class="row" style="align-items:flex-start"><div style="min-width:0"><h3>${esc(p.name)}</h3><div class="sub" style="margin-top:3px">${typeLabel(p)}</div></div>${visTag(p)}</div>
+  return `<div class="card pcard2" style="--n:${Math.min(i,8)}"><div class="row" style="align-items:flex-start"><div style="min-width:0"><h3>${pactEmoji(p)} ${esc(p.name)}</h3><div class="sub" style="margin-top:3px">${A.label==='Custom'?esc(p.unit):A.label}</div></div>${visTag(p)}</div>
   ${joined?`<div><div class="pbar"><b style="width:${pct}%"></b></div><div class="sub" style="margin-top:7px">${fmt(total)} of ${fmt(p.target)} ${esc(p.unit)}</div></div>`:`<div class="sub">${fmt(p.target)} ${esc(p.unit)}</div>`}
   <div class="sub">${n} ${n===1?'member':'members'} · ${leftTxt(p)}</div>
   <div class="btnrow">${joined?`<button class="btn sm" data-open="${p.id}">Open</button><a class="btn sm ghost" href="#pact/${p.id}">Manage</a>`:`<button class="btn sm" data-joinp="${p.id}">Join</button><a class="btn sm ghost" href="#pact/${p.id}">Details</a>`}</div></div>`;
@@ -1471,7 +1378,7 @@ function pactPage(){
   const nudgedKey=(uid)=>`pp-nudged-${p.id}-${uid}-${new Date().toISOString().slice(0,10)}`;
   const alreadyNudged=(uid)=>{try{return localStorage.getItem(nudgedKey(uid))==='1';}catch(e){return false;}};
   return `<a class="sub" href="#pacts" style="text-decoration:none">← Pacts</a>
-  <div class="card"><div class="row" style="align-items:flex-start;flex-wrap:wrap"><div style="min-width:0"><h2 style="font-size:clamp(26px,7vw,34px)">${esc(p.name)}</h2><div class="sub" style="margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">${visTag(p)}<span>${typeLabel(p)}</span><span>${fmt(p.target)} ${u}</span><span>${leftTxt(p)}</span></div></div>
+  <div class="card"><div class="row" style="align-items:flex-start;flex-wrap:wrap"><div style="min-width:0"><h2 style="font-size:clamp(26px,7vw,34px)">${pactEmoji(p)} ${esc(p.name)}</h2><div class="sub" style="margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">${visTag(p)}<span>${A.label==='Custom'?u:A.label}</span><span>${fmt(p.target)} ${u}</span><span>${leftTxt(p)}</span></div></div>
   <div class="btnrow">${joined?`<button class="btn sm" data-open="${p.id}">Open</button>`:`<button class="btn sm" data-joinp="${p.id}">Join</button>`}${mgr?`<button class="btn sm ghost" data-editpact="${p.id}">${ICON.edit} Edit</button>`:''}</div></div>
   ${joined?`<div class="pgbar" style="margin-top:18px"><b style="width:${pct}%"></b></div><div class="sub" style="margin-top:7px">${fmt(total)} of ${fmt(p.target)} ${u}</div>`:''}</div>
   ${joined?`<div class="card"><h3>Invite</h3><div class="code" style="margin-top:8px">${esc(p.code)}</div><div class="btnrow"><button class="btn sm hi" data-sharep="${p.id}">${ICON.link} Share</button><button class="btn sm ghost" data-copylink="${p.id}">Copy link</button><button class="btn sm ghost" data-copycode="${p.id}">Copy code</button></div></div>`:''}
@@ -1490,7 +1397,7 @@ function you(){
     <div class="links"><button data-up="${k}">${d[k+'_url']?'Replace':'Upload'}</button>${d[k+'_url']?`<button class="mute" data-rm="${k}">Remove</button>`:''}</div>`;
   const myP=myPacts();
   return `<div class="ygrid">
-  <div class="card pcard a-p">${avatar(me.id,'lg')}<div style="min-width:0"><h2>${uname(me.id)}${isAdmin?'<span class="owner-tag">Admin</span>':''}</h2><div class="em">${esc(authUser?.email||'')}</div>${TZ?`<div class="em">Time zone: ${esc(TZ.replace(/_/g,' '))}</div>`:''}${me.bio?`<div class="bio">${esc(me.bio)}</div>`:''}<a class="vp" href="#u/${me.id}">View my page</a><button class="vp" id="replayTour">Replay tutorial</button><button class="vp" id="openWhatsNew">What's new</button></div></div>
+  <div class="card pcard a-p">${avatar(me.id,'lg')}<div style="min-width:0"><h2>${uname(me.id)}${isAdmin?'<span class="owner-tag">Admin</span>':''}</h2><div class="em">${esc(authUser?.email||'')}</div>${TZ?`<div class="em">Time zone: ${esc(TZ.replace(/_/g,' '))}</div>`:''}${me.bio?`<div class="bio">${esc(me.bio)}</div>`:''}<a class="vp" href="#u/${me.id}">View my page</a><button class="vp" id="replayTour">Replay tutorial</button></div></div>
   <div class="mini a-m"><div class="card"><b><span data-count="${us.tot}" data-key="me-tot-${P?.id}">${fmt(us.tot)}</span></b><span>Total</span></div><div class="card"><b>${us.count}</b><span>Entries</span></div><div class="card"><b>${fmt(us.best)}</b><span>Best</span></div><div class="card"><b>${us.streak}</b><span>Streak</span></div></div>
   <div class="card a-d">
     <h3 style="margin-bottom:18px">Details</h3>
@@ -1536,92 +1443,6 @@ function rules(){
   ${items.length?`<div class="card">${rulesList(items)}</div>`:`<div class="card sleepcard" role="img" aria-label="A sleeping blob. No rules yet.">${BLOB.sleeping}</div>`}
   <div class="card row"><div><h3>Invite</h3><div class="sub" style="margin-top:2px">${esc(P.code)}</div></div><button class="btn sm hi" data-copylink="${P.id}">${ICON.link} Copy link</button></div>`;
 }
-
-/* ---------- updates ----------
-   Two ways to publish notes (Discord-style):
-   1) From Supabase (no redeploy needed): add a row to the `release_notes` table. Newest published_at shows
-      once per user. Reopening "What's new" from the You tab shows past notes too.
-   2) In code: add an entry to the top of UPDATES below (also used as a fallback if Supabase isn't reachable).
-   Keep ids unique and stable (e.g. "2026-04-presets") so each note only auto-shows once. */
-const UPDATES=[
-  {
-    id:'2026-04-presets',
-    title:'A clearer way to start a pact',
-    intro:'Creating a pact now gives you more detail up front, so everyone knows what they are tracking.',
-    items:[
-      'Pact presets now explain what they track and which unit they use.',
-      'Running pacts let you choose kilometres or miles when you create the pact.',
-      'Presets suggest a fitting length and target for each activity.',
-      'Targets and end dates include a simple daily pace hint.'
-    ]
-  }
-];
-let remoteUpdates=null, pendingUpdate=false, shownUpdateTopId=null;
-
-const updateSeenKey=()=>'pp-update-seen-'+(me?.id||'anon');
-const updateSeenId=()=>{try{return localStorage.getItem(updateSeenKey())}catch(e){return null}};
-function markUpdateSeen(id){try{if(id)localStorage.setItem(updateSeenKey(),id)}catch(e){}}
-
-function normalizeUpdate(u){
-  if(!u||!u.id)return null;
-  let items=u.items||[];
-  if(typeof items==='string'){try{items=JSON.parse(items)}catch(e){items=[];}}
-  if(!Array.isArray(items))items=[];
-  return {id:String(u.id),title:String(u.title||"What's new"),intro:u.intro?String(u.intro):'',items:items.map(x=>String(x)),published_at:u.published_at||''};
-}
-function allUpdates(){
-  const out=[], seen=new Set();
-  for(const raw of [...(remoteUpdates||[]),...UPDATES]){
-    const u=normalizeUpdate(raw);
-    if(!u||seen.has(u.id))continue;
-    seen.add(u.id); out.push(u);
-  }
-  // Sort by published_at when present so remote notes and local notes share one timeline (newest first).
-  out.sort((a,b)=>String(b.published_at||'').localeCompare(String(a.published_at||'')));
-  return out;
-}
-async function loadReleaseNotes(){
-  try{
-    const {data,error}=await sb.from('release_notes').select('id,title,intro,items,published_at').order('published_at',{ascending:false}).limit(20);
-    if(!error&&Array.isArray(data))remoteUpdates=data;
-  }catch(e){}
-}
-function renderUpdateEntries(list){
-  $('#updateBody').innerHTML=list.map((u,idx)=>`
-    <div style="${idx>0?'margin-top:22px;padding-top:18px;border-top:1px solid var(--line)':''}">
-      <div class="update-kicker">What's new</div>
-      <h3 style="margin-bottom:8px;font-size:${idx>0?'18px':'22px'}">${esc(u.title)}</h3>
-      ${u.intro?`<p class="sub" style="margin-bottom:0">${esc(u.intro)}</p>`:''}
-      <ul class="update-list">${u.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
-    </div>`).join('');
-}
-function openUpdatesModal(list){
-  const l=list.length?list:allUpdates();
-  if(!l.length)return;
-  shownUpdateTopId=l[0].id;
-  renderUpdateEntries(l.slice(0,6));
-  if(!$('#updateDlg').open)$('#updateDlg').showModal();
-}
-function maybeShowUpdate(){
-  if(!me)return;
-  const all=allUpdates();
-  if(!all.length)return;
-  const latest=all[0], seen=updateSeenId();
-  if(seen===latest.id)return;
-  if($('#tour').open){pendingUpdate=true;return;}
-  const idx=seen?all.findIndex(u=>u.id===seen):-1;
-  const unseen=idx>0?all.slice(0,idx):[latest];
-  openUpdatesModal(unseen);
-}
-function closeUpdate(mark=true){
-  if(mark)markUpdateSeen(shownUpdateTopId||allUpdates()[0]?.id);
-  shownUpdateTopId=null;
-  pendingUpdate=false;
-  if($('#updateDlg').open)$('#updateDlg').close();
-}
-$('#updateClose').onclick=()=>closeUpdate(true);
-$('#updateDlg').addEventListener('cancel',e=>{e.preventDefault();closeUpdate(true);});
-$('#updateDlg').addEventListener('close',()=>{if(shownUpdateTopId)markUpdateSeen(shownUpdateTopId);shownUpdateTopId=null;pendingUpdate=false;});
 
 /* ---------- tutorial ----------
    Starts by itself the first time an account signs in. Progress lives in the user's auth metadata
@@ -1687,7 +1508,6 @@ function closeTour(){ if($('#tour').open)$('#tour').close(); tourSteps=[]; }
 function endTour(then){
   try{localStorage.setItem('pp-tour-'+me.id,'done')}catch(e){}
   saveTour('done'); closeTour(); if(then)then();
-  if(pendingUpdate) maybeShowUpdate();
 }
 $('#tourSkip').onclick=()=>endTour();
 $('#tourBack').onclick=()=>{const s=tourSteps[tourAt]; s.onAlt?endTour(s.onAlt):showStep(tourAt-1);};
@@ -1770,94 +1590,74 @@ let newPublic=false, editPublic=false;
 document.querySelectorAll('#nVis [data-vis]').forEach(b=>b.onclick=()=>{newPublic=b.dataset.vis==='public';setVis('#nVis','#nVisNote',newPublic)});
 document.querySelectorAll('#eVis [data-vis]').forEach(b=>b.onclick=()=>{editPublic=b.dataset.vis==='public';setVis('#eVis','#eVisNote',editPublic)});
 
-
-function paceHint(targetVal,endVal,hintSel,unit=''){
+/* icon picker (shared by create + edit) */
+function buildIconPicker(sel,current,onPick){
+  const el=$(sel); if(!el)return;
+  el.innerHTML=ICON_CHOICES.map(e=>`<button type="button" data-icon="${e}" class="${e===current?'on':''}" aria-label="Icon ${e}">${e}</button>`).join('');
+  document.querySelectorAll(sel+' [data-icon]').forEach(b=>b.onclick=()=>{
+    onPick(b.dataset.icon);
+    document.querySelectorAll(sel+' [data-icon]').forEach(x=>x.classList.toggle('on',x===b));
+  });
+}
+function paceHint(targetVal,endVal,hintSel){
   const el=$(hintSel); if(!el)return;
   const t=parseFloat(targetVal), end=endVal?new Date(endVal+'T23:59:59'):null;
   if(!(t>0)||!end||end<new Date()){el.textContent='';return;}
   const days=Math.max(1,Math.ceil((end-new Date())/864e5));
-  const perDay=Math.ceil((t/days)*100)/100;
-  el.textContent=`That is about ${fmt(perDay)} ${unit||'units'} per day to reach the goal.`;
+  el.textContent=`≈ ${fmt(Math.ceil((t/days)*100)/100)}/day to hit the goal`;
 }
 
 /* create dialog */
-let newAct='pushups', nameTouched=false, endTouched=false, newRunUnit='km';
-function activePreset(){
-  const a=ACT[newAct];
-  if(newAct==='running'){const rc=runConfig(newRunUnit); return {...a,unit:rc.unit,short:rc.short,target:rc.target,chips:rc.chips,step:rc.step};}
-  return a;
-}
-const PRESET_DAYS={pushups:60,pullups:60,situps:60,squats:60,study:60,reading:60,running:90,custom:30};
-function presetMeta(a,key){
-  const unitLabel=key==='custom'?'Your unit':key==='study'?'Hours':key==='reading'?'Pages':key==='running'?'Km or miles':'Reps';
-  return `${unitLabel} · ${PRESET_DAYS[key]||30}-day challenge`;
-}
+let newAct='pushups', nameTouched=false, newIcon='💪';
 function buildPresets(){
-  $('#presets').innerHTML=Object.entries(ACT).map(([k,a])=>`<button type="button" data-pre="${k}" class="${k===newAct?'on':''}"><span class="pre-label">${esc(a.label)}</span><span class="pre-blurb">${esc(a.blurb)}</span><span class="pre-meta">${esc(presetMeta(a,k))}</span></button>`).join('');
-  document.querySelectorAll('#presets [data-pre]').forEach(b=>b.onclick=()=>{newAct=b.dataset.pre;endTouched=false;applyPreset();});
-}
-function setRunUnit(unit){
-  newRunUnit=unit==='miles'?'miles':'km';
-  document.querySelectorAll('[data-rununits]').forEach(b=>b.classList.toggle('on',b.dataset.rununits===newRunUnit));
-  if(newAct==='running'){
-    const rc=runConfig(newRunUnit);
-    $('#nTarget').value=rc.target;
-    $('#nTargetUnit').textContent=rc.unit;
-    paceHint($('#nTarget').value,$('#nEnd').value,'#nPaceHint',rc.unit);
-  }
+  $('#presets').innerHTML=Object.entries(ACT).map(([k,a])=>`<button type="button" data-pre="${k}" class="${k===newAct?'on':''}"><span class="pre-emoji">${a.emoji}</span><span class="pre-label">${esc(a.label)}</span><span class="pre-blurb">${esc(a.blurb)}</span></button>`).join('');
+  document.querySelectorAll('#presets [data-pre]').forEach(b=>b.onclick=()=>{newAct=b.dataset.pre;applyPreset()});
 }
 function applyPreset(){
-  const a=activePreset();
-  buildPresets();
-  $('#unitF').classList.toggle('hidden',newAct!=='custom');
-  $('#runUnitF').classList.toggle('hidden',newAct!=='running');
-  $('#unitF').classList.remove('err');
-  $('#nTarget').value=a.target;
-  $('#nTargetUnit').textContent=newAct==='custom'?($('#nUnit').value.trim()||'units'):a.unit;
+  const a=ACT[newAct]; buildPresets(); $('#unitF').classList.toggle('hidden',newAct!=='custom');
+  $('#unitF').classList.remove('err'); $('#nTarget').value=a.target;
   if(!nameTouched)$('#nName').value=newAct==='custom'?'':a.label;
-  if(!endTouched){const d=new Date();d.setDate(d.getDate()+(PRESET_DAYS[newAct]||30));$('#nEnd').value=localISO(d);}
-  $('#presetDetail').innerHTML=`<b>${esc(ACT[newAct].label)}.</b> ${esc(ACT[newAct].detail)}`;
-  document.querySelectorAll('[data-rununits]').forEach(b=>b.classList.toggle('on',b.dataset.rununits===newRunUnit));
-  paceHint($('#nTarget').value,$('#nEnd').value,'#nPaceHint',newAct==='custom'?($('#nUnit').value.trim()||'units'):a.unit);
+  newIcon=a.emoji; buildIconPicker('#nIcon',newIcon,v=>newIcon=v);
+  paceHint($('#nTarget').value,$('#nEnd').value,'#nPaceHint');
 }
 function openCreate(){
-  newAct='pushups'; nameTouched=false; endTouched=false; newPublic=false; newRunUnit='km';
-  $('#nUnit').value='';
+  newAct='pushups'; nameTouched=false; newPublic=false; const d=new Date(); d.setDate(d.getDate()+30);
+  $('#nEnd').value=localISO(d); $('#nUnit').value='';
   setVis('#nVis','#nVisNote',false); applyPreset(); $('#pactDlg').showModal();
 }
-document.querySelectorAll('[data-rununits]').forEach(b=>b.onclick=()=>setRunUnit(b.dataset.rununits));
 $('#nName').oninput=()=>{nameTouched=true};
-$('#nTarget').oninput=()=>paceHint($('#nTarget').value,$('#nEnd').value,'#nPaceHint',$('#nTargetUnit').textContent);
-$('#nEnd').oninput=()=>{endTouched=true;paceHint($('#nTarget').value,$('#nEnd').value,'#nPaceHint',$('#nTargetUnit').textContent);};
-$('#nUnit').oninput=()=>{$('#unitF').classList.remove('err');$('#nTargetUnit').textContent=$('#nUnit').value.trim()||'units';paceHint($('#nTarget').value,$('#nEnd').value,'#nPaceHint',$('#nTargetUnit').textContent);};
+$('#nTarget').oninput=()=>paceHint($('#nTarget').value,$('#nEnd').value,'#nPaceHint');
+$('#nEnd').oninput=()=>paceHint($('#nTarget').value,$('#nEnd').value,'#nPaceHint');
+$('#nUnit').oninput=()=>$('#unitF').classList.remove('err');
 $('#nCancel').onclick=()=>$('#pactDlg').close();
 $('#nCreate').onclick=async()=>{
-  const name=$('#nName').value.trim(), target=parseFloat($('#nTarget').value), end=$('#nEnd').value, a=activePreset();
+  const name=$('#nName').value.trim(), target=parseFloat($('#nTarget').value), end=$('#nEnd').value, a=ACT[newAct];
   const unit=newAct==='custom'?$('#nUnit').value.trim():a.unit;
   if(!name)return toast('Add a name');
   if(!unit){$('#unitF').classList.add('err');return toast('Add a unit');}
   if(!(target>0))return toast('Set a target above zero');
   if(!end||new Date(end+'T23:59:59')<new Date())return toast('Pick a future end date');
   $('#nCreate').disabled=true;
-  const {data,error}=await sb.rpc('create_pact',{p_name:name,p_activity:newAct,p_unit:unit,p_target:target,p_ends_on:end,p_is_public:newPublic,p_rules:null,p_icon:''});
+  const {data,error}=await sb.rpc('create_pact',{p_name:name,p_activity:newAct,p_unit:unit,p_target:target,p_ends_on:end,p_is_public:newPublic,p_rules:null,p_icon:newIcon});
   $('#nCreate').disabled=false; if(error)return toast(error.message);
   $('#pactDlg').close(); await load(); selectPact(data.id); toast('Pact created'); location.hash='#pact/'+data.id; if(window.__v==='pact')render();
 };
 /* edit dialog */
-let editId=null;
+let editId=null, editIcon='✨';
 function openEdit(id){
   const p=S.pacts.find(x=>x.id===id); if(!p)return; editId=id; editPublic=p.is_public;
   $('#eName').value=p.name; $('#eTarget').value=p.target; $('#eEnd').value=p.ends_on;
-  paceHint(p.target,p.ends_on,'#ePaceHint',p.unit);
+  editIcon=pactEmoji(p); buildIconPicker('#eIcon',editIcon,v=>editIcon=v);
+  paceHint(p.target,p.ends_on,'#ePaceHint');
   setVis('#eVis','#eVisNote',editPublic); $('#editDlg').showModal();
 }
-$('#eTarget').oninput=()=>{const p=S.pacts.find(x=>x.id===editId);paceHint($('#eTarget').value,$('#eEnd').value,'#ePaceHint',p?.unit||'units');};
-$('#eEnd').oninput=()=>{const p=S.pacts.find(x=>x.id===editId);paceHint($('#eTarget').value,$('#eEnd').value,'#ePaceHint',p?.unit||'units');};
+$('#eTarget').oninput=()=>paceHint($('#eTarget').value,$('#eEnd').value,'#ePaceHint');
+$('#eEnd').oninput=()=>paceHint($('#eTarget').value,$('#eEnd').value,'#ePaceHint');
 $('#eCancel').onclick=()=>$('#editDlg').close();
 $('#eSave').onclick=async()=>{
   const name=$('#eName').value.trim(), target=parseFloat($('#eTarget').value), end=$('#eEnd').value;
   if(!name||!(target>0)||!end)return toast('Fill in name, target and end date');
-  const payload={name,target,ends_on:end,is_public:editPublic};
+  const payload={name,target,ends_on:end,is_public:editPublic,icon:editIcon};
   const {data,error}=await sb.from('pacts').update(payload).eq('id',editId).select(); if(error)return toast(error.code==='42501'?"Only the owner can change this":error.message);
   if(!data?.length)return toast("You can't edit this pact");
   $('#editDlg').close(); toast('Saved'); await refresh();
@@ -1917,7 +1717,6 @@ function bind(){
   q('[data-qscope]',i=>i.oninput=e=>{if(e.isComposing)return;if(i.dataset.qscope==='feed')feedQ=i.value;else boardQ=i.value;render();});
   q('[data-clearq]',b=>b.onclick=()=>{const sc=b.dataset.clearq,inp=document.getElementById(sc+'Search');if(inp)inp.value='';if(sc==='feed')feedQ='';else boardQ='';render();});
   q('[data-win]',b=>b.onclick=()=>{boardWin=b.dataset.win;render(true);});
-  const pt=$('#pushToggle'); if(pt) pt.onclick=togglePush;
   const mar=$('#markAllRead'); if(mar) mar.onclick=markAllNotifsRead;
   q('[data-notif]',b=>b.onclick=()=>{markNotifRead(+b.dataset.notif);const pid=b.dataset.npact,go=b.dataset.ngo||'home',sid=+b.dataset.nset;if(sid)openComments.add(sid);if(pid&&isMemberOf(pid)&&pid!==curId)selectPact(pid);location.hash='#'+go;if(window.__v===go)render(true);});
   const comp=$('#companion'); if(comp&&!comp.dataset.bound){comp.dataset.bound='1';comp.onclick=()=>{comp.classList.remove('bounce');void comp.offsetWidth;comp.classList.add('bounce');};}
@@ -1937,7 +1736,6 @@ function bind(){
     if(data){me={...me,...data};const i=S.profiles.findIndex(x=>x.id===me.id);if(i>=0)S.profiles[i]=me;}
     draft=null; toast('Saved'); render(true);};
   const tr=$('#replayTour'); if(tr) tr.onclick=startTour;
-  const wn=$('#openWhatsNew'); if(wn) wn.onclick=()=>openUpdatesModal(allUpdates());
   const so=$('#signOut2'); if(so) so.onclick=()=>sb.auth.signOut();
   const ci=$('#chatIn'); if(ci){
     const send=async()=>{const body=ci.value.trim(); if(!body)return; ci.value=''; $('#chatSend').classList.remove('ready');
