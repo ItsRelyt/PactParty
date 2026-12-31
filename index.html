@@ -380,19 +380,28 @@ main{width:100%;max-width:780px;margin:0 auto;padding:var(--pad) var(--pad) calc
   .ygrid{grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:"p d" "m d" "r d" "s d" ". d";grid-template-rows:auto auto auto auto 1fr;gap:20px}
   .ygrid>.a-p{grid-area:p}.ygrid>.a-m{grid-area:m}.ygrid>.a-d{grid-area:d}.ygrid>.a-r{grid-area:r}.ygrid>.a-s{grid-area:s}
 }
-.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,3.5vw,20px);margin-top:20px}
-.pgrid .ppic{grid-column:1/-1;display:flex;gap:18px;align-items:center}
+.pgrid{display:grid;grid-template-columns:1fr;gap:clamp(12px,3.5vw,20px);margin-top:20px}
+.pgrid .ppic{display:flex;gap:18px;align-items:center}
 .sq{width:96px;height:96px;border-radius:24px;background:var(--chip);overflow:hidden;display:grid;place-items:center;flex:none;font-family:var(--display);font-size:28px;font-weight:700;color:var(--mute)}
 .sq img{width:100%;height:100%;object-fit:cover}
 .links{display:flex;gap:14px;font-size:13.5px;margin:8px 0 4px}
 .links button{font-size:13.5px;font-weight:600;padding:2px 0;transition:color .2s}
 .links button.mute{color:var(--mute);font-weight:500}
 .links button:hover{text-decoration:underline}
-.photo{aspect-ratio:3/4;border-radius:16px;border:1.5px dashed var(--line);background:var(--chip);display:grid;place-items:center;overflow:hidden;width:100%;color:var(--mute);font-size:13px;text-align:center;transition:border-color .2s}
-.photo.has{border-style:solid}
-.photo img{width:100%;height:100%;object-fit:cover}
-.photo svg{width:22px;height:22px;display:block;margin:0 auto 6px}
-.pgrid .field{height:42px;font-size:13.5px;margin-top:10px}
+.pstats{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(8px,2vw,12px);margin-top:16px}
+.pstats .pstat{background:var(--chip);border-radius:14px;padding:12px 10px;text-align:center}
+.pstats .pstat b{display:block;font-family:var(--display);font-size:clamp(17px,4vw,22px);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.pstats .pstat span{font-size:11.5px;color:var(--mute)}
+@media(max-width:480px){.pstats{grid-template-columns:repeat(2,1fr)}}
+.dchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.dchips button{background:var(--chip);border-radius:99px;padding:5px 11px;font-size:12px;font-weight:600;color:var(--mute);transition:background .2s,color .2s,transform .2s var(--spring)}
+.dchips button:hover{color:var(--ink);transform:translateY(-1px)}
+.dchips button.on{background:var(--ink);color:var(--paper)}
+.pacebox{background:var(--hi-soft);border:1px solid color-mix(in srgb,var(--hi-edge) 50%,transparent);border-radius:14px;padding:12px 14px;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pacebox b{font-family:var(--display);font-size:15px}
+.mstatus{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--line);flex:none}
+.mstatus.on{background:var(--good);box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 20%,transparent)}
+.owner-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .signout{width:100%;height:50px;border:1px solid var(--line);border-radius:99px;background:var(--card);display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:500;color:var(--mute);transition:color .2s,border-color .2s,transform .2s var(--ease)}
 .signout:hover{color:var(--ink);border-color:var(--ink)}.signout:active{transform:scale(.97)}
 @media(min-width:1024px){.signout{display:none}}
@@ -603,6 +612,9 @@ dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
     <div class="f"><label class="lbl" for="nName">Name</label><div class="field"><input id="nName" maxlength="60"></div></div>
     <div class="f hidden" id="unitF"><label class="lbl" for="nUnit">Unit</label><div class="field"><input id="nUnit" maxlength="20" placeholder="miles, laps, pages"></div><div class="fielderr" id="nUnitErr">Give this a unit (e.g. miles, laps, pages)</div></div>
     <div class="f two"><div><label class="lbl" for="nTarget">Target</label><div class="field"><input id="nTarget" type="number" min="1" step="any" inputmode="decimal"></div><div class="pacehint" id="nPaceHint"></div></div><div><label class="lbl" for="nEnd">Ends</label><div class="field"><input id="nEnd" type="date"></div></div></div>
+    <div class="f"><span class="lbl">Quick duration</span><div class="dchips" id="nDurChips"><button type="button" data-dur="7">7 days</button><button type="button" data-dur="14">14 days</button><button type="button" data-dur="30" class="on">30 days</button><button type="button" data-dur="60">60 days</button><button type="button" data-dur="90">90 days</button></div></div>
+    <div class="f"><div class="pacebox" id="nPreview"></div></div>
+    <div class="f"><label class="lbl" for="nRuleTitle">Starter rule <span style="font-weight:400">(optional)</span></label><div class="field"><input id="nRuleTitle" maxlength="60" placeholder="e.g. Log within 24 hours"></div></div>
     <div class="f"><span class="lbl">Icon</span><div class="iconpick" id="nIcon"></div></div>
     <div class="f"><span class="lbl">Visibility</span><div class="visctl" id="nVis"><button type="button" data-vis="private" class="on"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Private</button><button type="button" data-vis="public"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Public</button></div><p class="visnote" id="nVisNote"></p></div>
   </div>
@@ -612,7 +624,9 @@ dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
   <h3>Edit pact</h3>
   <div class="dlg-scroll">
     <div class="f"><label class="lbl" for="eName">Name</label><div class="field"><input id="eName" maxlength="60"></div></div>
-    <div class="f two"><div><label class="lbl" for="eTarget">Target</label><div class="field"><input id="eTarget" type="number" min="1" step="any" inputmode="decimal"></div><div class="pacehint" id="ePaceHint"></div></div><div><label class="lbl" for="eEnd">Ends</label><div class="field"><input id="eEnd" type="date"></div></div></div>
+    <div class="f two"><div><label class="lbl" for="eTarget">Target <span id="eUnitLbl" style="font-weight:400"></span></label><div class="field"><input id="eTarget" type="number" min="1" step="any" inputmode="decimal"></div><div class="pacehint" id="ePaceHint"></div></div><div><label class="lbl" for="eEnd">Ends</label><div class="field"><input id="eEnd" type="date"></div></div></div>
+    <div class="f"><span class="lbl">Extend end date</span><div class="dchips" id="eDurChips"><button type="button" data-ext="7">+7 days</button><button type="button" data-ext="14">+14 days</button><button type="button" data-ext="30">+30 days</button></div></div>
+    <div class="f"><div class="pacebox" id="ePreview"></div></div>
     <div class="f"><span class="lbl">Icon</span><div class="iconpick" id="eIcon"></div></div>
     <div class="f"><span class="lbl">Visibility</span><div class="visctl" id="eVis"><button type="button" data-vis="private"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Private</button><button type="button" data-vis="public"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Public</button></div><p class="visnote" id="eVisNote"></p></div>
   </div>
@@ -1370,21 +1384,36 @@ function pactPage(){
   const p=S.pacts.find(x=>x.id===viewPact);
   if(!p) return `<a class="sub" href="#pacts" style="text-decoration:none">← Pacts</a><div class="card">${empty("This pact doesn't exist, or it's private.")}</div>`;
   const joined=isMemberOf(p.id), mgr=canManage(p), A=act(p), u=esc(p.unit);
-  const mem=S.members.filter(m=>m.pact_id===p.id), tot={}; S.sets.filter(s=>s.pact_id===p.id).forEach(s=>tot[s.user_id]=(tot[s.user_id]||0)+s.reps);
+  const mem=S.members.filter(m=>m.pact_id===p.id), psets=S.sets.filter(s=>s.pact_id===p.id);
+  const tot={}; psets.forEach(s=>tot[s.user_id]=(tot[s.user_id]||0)+s.reps);
   mem.sort((a,b)=>(b.role==='owner')-(a.role==='owner')||(tot[b.user_id]||0)-(tot[a.user_id]||0));
-  const total=sum(S.sets.filter(s=>s.pact_id===p.id)), pct=Math.min(100,total/p.target*100), me_=mem.find(m=>m.user_id===me.id), bans=S.bans.filter(b=>b.pact_id===p.id);
-  const t0=startOfDay(new Date()), loggedToday=new Set(S.sets.filter(s=>s.pact_id===p.id&&new Date(s.created_at)>=t0).map(s=>s.user_id));
+  const total=sum(psets), pct=Math.min(100,total/p.target*100), me_=mem.find(m=>m.user_id===me.id), bans=S.bans.filter(b=>b.pact_id===p.id);
+  const t0=startOfDay(new Date()), loggedToday=new Set(psets.filter(s=>new Date(s.created_at)>=t0).map(s=>s.user_id));
+  const activeToday=mem.filter(m=>loggedToday.has(m.user_id)).length;
+  const dl=daysLeft(p), left=Math.max(0,p.target-total), needPerDay=dl>0&&left>0?Math.ceil((left/dl)*10)/10:0;
   const canNudge=(uid)=>joined&&uid!==me.id&&!loggedToday.has(uid);
   const nudgedKey=(uid)=>`pp-nudged-${p.id}-${uid}-${new Date().toISOString().slice(0,10)}`;
   const alreadyNudged=(uid)=>{try{return localStorage.getItem(nudgedKey(uid))==='1';}catch(e){return false;}};
   return `<a class="sub" href="#pacts" style="text-decoration:none">← Pacts</a>
   <div class="card"><div class="row" style="align-items:flex-start;flex-wrap:wrap"><div style="min-width:0"><h2 style="font-size:clamp(26px,7vw,34px)">${pactEmoji(p)} ${esc(p.name)}</h2><div class="sub" style="margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">${visTag(p)}<span>${A.label==='Custom'?u:A.label}</span><span>${fmt(p.target)} ${u}</span><span>${leftTxt(p)}</span></div></div>
   <div class="btnrow">${joined?`<button class="btn sm" data-open="${p.id}">Open</button>`:`<button class="btn sm" data-joinp="${p.id}">Join</button>`}${mgr?`<button class="btn sm ghost" data-editpact="${p.id}">${ICON.edit} Edit</button>`:''}</div></div>
-  ${joined?`<div class="pgbar" style="margin-top:18px"><b style="width:${pct}%"></b></div><div class="sub" style="margin-top:7px">${fmt(total)} of ${fmt(p.target)} ${u}</div>`:''}</div>
+  ${joined?`<div class="pgbar" style="margin-top:18px"><b style="width:${pct}%"></b></div><div class="sub" style="margin-top:7px">${fmt(total)} of ${fmt(p.target)} ${u}</div>
+  <div class="pstats">
+    <div class="pstat"><b>${pct.toFixed(1)}%</b><span>Progress</span></div>
+    <div class="pstat"><b>${activeToday}/${mem.length}</b><span>Active today</span></div>
+    <div class="pstat"><b>${left>0&&!hasEnded(p)?fmt(needPerDay):'-'}</b><span>Needed/day</span></div>
+    <div class="pstat"><b>${psets.length}</b><span>Total entries</span></div>
+  </div>`:''}
+  ${mgr?`<div class="owner-acts">
+    <button class="btn sm ghost" data-editrulesp="${p.id}">Edit rules</button>
+    <button class="btn sm ghost" data-togglevis="${p.id}">${p.is_public?ICON.lock+' Make private':ICON.globe+' Make public'}</button>
+    <button class="btn sm ghost" data-extendp="${p.id}">+7 days</button>
+    <button class="btn sm ghost" data-exportp="${p.id}">Export CSV</button>
+  </div>`:''}</div>
   ${joined?`<div class="card"><h3>Invite</h3><div class="code" style="margin-top:8px">${esc(p.code)}</div><div class="btnrow"><button class="btn sm hi" data-sharep="${p.id}">${ICON.link} Share</button><button class="btn sm ghost" data-copylink="${p.id}">Copy link</button><button class="btn sm ghost" data-copycode="${p.id}">Copy code</button></div></div>`:''}
-  ${rulesOf(p).length?`<div class="card"><h3>Rules</h3>${rulesList(rulesOf(p))}</div>`:''}
+  ${rulesOf(p).length?`<div class="card"><div class="row"><h3>Rules</h3>${mgr?`<button class="btn sm ghost" data-editrulesp="${p.id}">${ICON.edit} Edit</button>`:''}</div>${rulesList(rulesOf(p))}</div>`:''}
   <div class="card"><div class="row"><h3>Members</h3><span class="sub">${mem.length}</span></div>
-  ${mem.map((m,i)=>`<div class="member" style="--n:${Math.min(i,10)}">${avatar(m.user_id,'md')}<div class="mid"><b>${uname(m.user_id)}${m.role==='owner'?'<span class="owner-tag">Owner</span>':''}${m.user_id===me.id?'<span class="sub">you</span>':''}</b><span class="sub">${joined?`${fmt(tot[m.user_id]||0)} ${u}`:'Joined '+dshort(m.joined_at)}</span></div>
+  ${mem.map((m,i)=>`<div class="member" style="--n:${Math.min(i,10)}">${avatar(m.user_id,'md')}<div class="mid"><b>${joined?`<span class="mstatus ${loggedToday.has(m.user_id)?'on':''}" title="${loggedToday.has(m.user_id)?'Logged today':'No entry today'}"></span>`:''}${uname(m.user_id)}${m.role==='owner'?'<span class="owner-tag">Owner</span>':''}${m.user_id===me.id?'<span class="sub">you</span>':''}</b><span class="sub">${joined?`${fmt(tot[m.user_id]||0)} ${u}${loggedToday.has(m.user_id)?' · active today':''}`:'Joined '+dshort(m.joined_at)}</span></div>
   ${canNudge(m.user_id)||(mgr&&m.role!=='owner')?`<div class="macts">${canNudge(m.user_id)?`<button class="nudge-btn" data-nudge="${m.user_id}" data-nudgepact="${p.id}" ${alreadyNudged(m.user_id)?'disabled':''} title="${alreadyNudged(m.user_id)?'Already nudged today':`Nudge ${esc(pname(m.user_id))} — they haven't logged today`}" aria-label="Nudge ${esc(pname(m.user_id))}">${ICON.bell}</button>`:''}${mgr&&m.role!=='owner'?`<button data-own="${m.user_id}" data-pid="${p.id}">Make owner</button><button class="rm" data-rmm="${m.user_id}" data-pid="${p.id}">Remove</button>`:''}</div>`:''}</div>`).join('')}</div>
   ${mgr&&bans.length?`<div class="card"><div class="row"><h3>Removed</h3><span class="sub">${bans.length}</span></div>${bans.map(b=>`<div class="member">${avatar(b.user_id,'md')}<div class="mid"><b>${uname(b.user_id)}</b></div><div class="macts"><button data-unban="${b.user_id}" data-pid="${p.id}">Allow back</button></div></div>`).join('')}</div>`:''}
   ${(joined&&me_?.role==='member')||mgr?`<div class="card danger"><h3>Danger zone</h3><div class="btnrow" style="margin-top:12px">${joined&&me_?.role==='member'?`<button class="btn sm ghost" data-leave="${p.id}">Leave pact</button>`:''}${mgr?`<button class="btn sm red" data-delp="${p.id}">Delete pact</button>`:''}</div>${joined&&me_?.role==='owner'?'<p class="sub" style="margin-top:12px">Make someone else owner before leaving.</p>':''}</div>`:''}`;
@@ -1392,9 +1421,7 @@ function pactPage(){
 
 function you(){
   const us=userStats(me.id), mine=us.mine;
-  const d=draft||(draft={avatar_url:me.avatar_url||'',before_url:me.before_url||'',after_url:me.after_url||''});
-  const photo=(k,label)=>`<div><span class="lbl">${label}</span><div class="photo ${d[k+'_url']?'has':''}">${d[k+'_url']?`<img src="${esc(d[k+'_url'])}" alt="${label} photo">`:`<div>${ICON.img}No photo</div>`}</div>
-    <div class="links"><button data-up="${k}">${d[k+'_url']?'Replace':'Upload'}</button>${d[k+'_url']?`<button class="mute" data-rm="${k}">Remove</button>`:''}</div>`;
+  const d=draft||(draft={avatar_url:me.avatar_url||''});
   const myP=myPacts();
   return `<div class="ygrid">
   <div class="card pcard a-p">${avatar(me.id,'lg')}<div style="min-width:0"><h2>${uname(me.id)}${isAdmin?'<span class="owner-tag">Admin</span>':''}</h2><div class="em">${esc(authUser?.email||'')}</div>${TZ?`<div class="em">Time zone: ${esc(TZ.replace(/_/g,' '))}</div>`:''}${me.bio?`<div class="bio">${esc(me.bio)}</div>`:''}<a class="vp" href="#u/${me.id}">View my page</a><button class="vp" id="replayTour">Replay tutorial</button></div></div>
@@ -1406,8 +1433,6 @@ function you(){
     <div class="pgrid">
       <div class="ppic"><div><span class="lbl">Picture</span><div class="sq">${d.avatar_url?`<img src="${esc(d.avatar_url)}" alt="Profile picture">`:esc(initials(me.name))}</div></div>
         <div class="links" style="margin-top:24px"><button data-up="avatar">${d.avatar_url?'Replace':'Upload'}</button>${d.avatar_url?`<button class="mute" data-rm="avatar">Remove</button>`:''}</div></div>
-      <div>${photo('before','Before')}<div class="field"><input id="cBefore" maxlength="80" placeholder="Caption" aria-label="Before caption" value="${esc(me.before_caption||'')}"></div></div></div>
-      <div>${photo('after','After')}<div class="field"><input id="cAfter" maxlength="80" placeholder="Caption" aria-label="After caption" value="${esc(me.after_caption||'')}"></div></div></div>
     </div>
     <button class="btn" id="saveProfile" style="margin-top:22px">Save</button>
   </div>
@@ -1418,13 +1443,11 @@ function you(){
 
 function userPage(){
   const p=prof(viewUser); if(!p) return `<div class="card">${empty('Person not found.')}</div><a class="link" href="#board">Back</a>`;
-  const us=userStats(p.id), ph=(u,c,l)=>u?`<div><span class="lbl">${l}</span><div class="photo has"><img src="${esc(u)}" alt="${l} photo"></div>${c?`<div class="sub" style="margin-top:6px">${esc(c)}</div>`:''}</div>`:'';
-  const pics=ph(p.before_url,p.before_caption,'Before')+ph(p.after_url,p.after_caption,'After');
+  const us=userStats(p.id);
   const signedHere=PM.find(m=>m.user_id===p.id)?.signed_at;
   return `<a class="sub" href="#board" style="text-decoration:none">← Back</a>
   <div class="card pcard">${avatar(p.id,'lg')}<div style="min-width:0"><h2>${uname(p.id)}</h2>${p.bio?`<div class="bio">${esc(p.bio)}</div>`:''}${signedHere?`<div class="sig" style="font-size:24px;margin-top:6px">${uname(p.id)}</div>`:''}</div></div>
   ${P?`<div class="mini"><div class="card"><b>${fmt(us.tot)}</b><span>Total</span></div><div class="card"><b>${us.count}</b><span>Entries</span></div><div class="card"><b>${fmt(us.best)}</b><span>Best</span></div><div class="card"><b>${us.streak}</b><span>Streak</span></div></div>`:''}
-  ${pics?`<div class="card"><div class="pgrid" style="margin-top:0;max-width:560px">${pics}</div></div>`:''}
   ${P?`<div class="card feed"><div class="feedhead"><h2>Recent</h2></div>${us.mine.slice(0,10).map((s,i)=>feedItem(s,i)).join('')||empty('Nothing logged yet.',1)}</div>`:''}`;
 }
 
@@ -1599,16 +1622,34 @@ function buildIconPicker(sel,current,onPick){
     document.querySelectorAll(sel+' [data-icon]').forEach(x=>x.classList.toggle('on',x===b));
   });
 }
-function paceHint(targetVal,endVal,hintSel){
-  const el=$(hintSel); if(!el)return;
+function paceHint(targetVal,endVal,hintSel,previewSel,unitText){
+  const el=$(hintSel), pv=previewSel?$(previewSel):null;
   const t=parseFloat(targetVal), end=endVal?new Date(endVal+'T23:59:59'):null;
-  if(!(t>0)||!end||end<new Date()){el.textContent='';return;}
+  if(!(t>0)||!end||end<new Date()){if(el)el.textContent='';if(pv)pv.innerHTML='<span class="sub">Pick a future date and target to see the daily pace.</span>';return;}
   const days=Math.max(1,Math.ceil((end-new Date())/864e5));
-  el.textContent=`≈ ${fmt(Math.ceil((t/days)*100)/100)}/day to hit the goal`;
+  const perDay=Math.ceil((t/days)*100)/100, perWeek=Math.ceil((perDay*7)*100)/100;
+  if(el)el.textContent=`≈ ${fmt(perDay)}/day`;
+  if(pv){
+    const u=unitText?` ${esc(unitText)}`:'';
+    pv.innerHTML=`<div><span class="sub">Daily pace</span><br><b>${fmt(perDay)}${u}/day</b></div><div style="text-align:right"><span class="sub">${days} ${days===1?'day':'days'} total</span><br><b>≈ ${fmt(perWeek)}${u}/wk</b></div>`;
+  }
+}
+
+function exportPactCSV(p){
+  const rows=[['Date','Member','Amount','Unit','Note']];
+  S.sets.filter(s=>s.pact_id===p.id).forEach(s=>{
+    rows.push([new Date(s.created_at).toISOString(),pname(s.user_id),s.reps,p.unit,s.note||'']);
+  });
+  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}), url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download=`${p.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')||'pact'}-entries.csv`;
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  toast('CSV exported');
 }
 
 /* create dialog */
 let newAct='pushups', nameTouched=false, newIcon='💪';
+const nUnitText=()=>newAct==='custom'?($('#nUnit').value.trim()||'units'):ACT[newAct].unit;
 function buildPresets(){
   $('#presets').innerHTML=Object.entries(ACT).map(([k,a])=>`<button type="button" data-pre="${k}" class="${k===newAct?'on':''}"><span class="pre-emoji">${a.emoji}</span><span class="pre-label">${esc(a.label)}</span><span class="pre-blurb">${esc(a.blurb)}</span></button>`).join('');
   document.querySelectorAll('#presets [data-pre]').forEach(b=>b.onclick=()=>{newAct=b.dataset.pre;applyPreset()});
@@ -1618,41 +1659,62 @@ function applyPreset(){
   $('#unitF').classList.remove('err'); $('#nTarget').value=a.target;
   if(!nameTouched)$('#nName').value=newAct==='custom'?'':a.label;
   newIcon=a.emoji; buildIconPicker('#nIcon',newIcon,v=>newIcon=v);
-  paceHint($('#nTarget').value,$('#nEnd').value,'#nPaceHint');
+  paceHint($('#nTarget').value,$('#nEnd').value,'#nPaceHint','#nPreview',nUnitText());
+}
+function setCreateDuration(days){
+  const d=new Date(); d.setDate(d.getDate()+days);
+  $('#nEnd').value=localISO(d);
+  document.querySelectorAll('#nDurChips [data-dur]').forEach(b=>b.classList.toggle('on',+b.dataset.dur===days));
+  paceHint($('#nTarget').value,$('#nEnd').value,'#nPaceHint','#nPreview',nUnitText());
 }
 function openCreate(){
-  newAct='pushups'; nameTouched=false; newPublic=false; const d=new Date(); d.setDate(d.getDate()+30);
-  $('#nEnd').value=localISO(d); $('#nUnit').value='';
+  newAct='pushups'; nameTouched=false; newPublic=false;
+  $('#nUnit').value=''; $('#nRuleTitle').value='';
+  setCreateDuration(30);
   setVis('#nVis','#nVisNote',false); applyPreset(); $('#pactDlg').showModal();
 }
+document.querySelectorAll('#nDurChips [data-dur]').forEach(b=>b.onclick=()=>setCreateDuration(+b.dataset.dur));
 $('#nName').oninput=()=>{nameTouched=true};
-$('#nTarget').oninput=()=>paceHint($('#nTarget').value,$('#nEnd').value,'#nPaceHint');
-$('#nEnd').oninput=()=>paceHint($('#nTarget').value,$('#nEnd').value,'#nPaceHint');
-$('#nUnit').oninput=()=>$('#unitF').classList.remove('err');
+$('#nTarget').oninput=()=>paceHint($('#nTarget').value,$('#nEnd').value,'#nPaceHint','#nPreview',nUnitText());
+$('#nEnd').oninput=()=>{document.querySelectorAll('#nDurChips [data-dur]').forEach(b=>b.classList.remove('on'));paceHint($('#nTarget').value,$('#nEnd').value,'#nPaceHint','#nPreview',nUnitText());};
+$('#nUnit').oninput=()=>{$('#unitF').classList.remove('err');paceHint($('#nTarget').value,$('#nEnd').value,'#nPaceHint','#nPreview',nUnitText());};
 $('#nCancel').onclick=()=>$('#pactDlg').close();
 $('#nCreate').onclick=async()=>{
   const name=$('#nName').value.trim(), target=parseFloat($('#nTarget').value), end=$('#nEnd').value, a=ACT[newAct];
   const unit=newAct==='custom'?$('#nUnit').value.trim():a.unit;
+  const starterRule=$('#nRuleTitle').value.trim();
   if(!name)return toast('Add a name');
   if(!unit){$('#unitF').classList.add('err');return toast('Add a unit');}
   if(!(target>0))return toast('Set a target above zero');
   if(!end||new Date(end+'T23:59:59')<new Date())return toast('Pick a future end date');
   $('#nCreate').disabled=true;
   const {data,error}=await sb.rpc('create_pact',{p_name:name,p_activity:newAct,p_unit:unit,p_target:target,p_ends_on:end,p_is_public:newPublic,p_rules:null,p_icon:newIcon});
-  $('#nCreate').disabled=false; if(error)return toast(error.message);
+  if(error){$('#nCreate').disabled=false;return toast(error.message);}
+  if(starterRule&&data?.id){
+    await sb.from('pacts').update({rules_items:[{t:starterRule,d:''}]}).eq('id',data.id);
+  }
+  $('#nCreate').disabled=false;
   $('#pactDlg').close(); await load(); selectPact(data.id); toast('Pact created'); location.hash='#pact/'+data.id; if(window.__v==='pact')render();
 };
 /* edit dialog */
-let editId=null, editIcon='✨';
+let editId=null, editIcon='✨', editUnit='';
 function openEdit(id){
-  const p=S.pacts.find(x=>x.id===id); if(!p)return; editId=id; editPublic=p.is_public;
+  const p=S.pacts.find(x=>x.id===id); if(!p)return; editId=id; editPublic=p.is_public; editUnit=p.unit||'';
   $('#eName').value=p.name; $('#eTarget').value=p.target; $('#eEnd').value=p.ends_on;
+  const ul=$('#eUnitLbl'); if(ul)ul.textContent=editUnit?`(${editUnit})`:'';
   editIcon=pactEmoji(p); buildIconPicker('#eIcon',editIcon,v=>editIcon=v);
-  paceHint(p.target,p.ends_on,'#ePaceHint');
+  paceHint(p.target,p.ends_on,'#ePaceHint','#ePreview',editUnit);
   setVis('#eVis','#eVisNote',editPublic); $('#editDlg').showModal();
 }
-$('#eTarget').oninput=()=>paceHint($('#eTarget').value,$('#eEnd').value,'#ePaceHint');
-$('#eEnd').oninput=()=>paceHint($('#eTarget').value,$('#eEnd').value,'#ePaceHint');
+document.querySelectorAll('#eDurChips [data-ext]').forEach(b=>b.onclick=()=>{
+  const cur=$('#eEnd').value?new Date($('#eEnd').value+'T12:00:00'):new Date();
+  const base=cur<new Date()?new Date():cur;
+  base.setDate(base.getDate()+(+b.dataset.ext));
+  $('#eEnd').value=localISO(base);
+  paceHint($('#eTarget').value,$('#eEnd').value,'#ePaceHint','#ePreview',editUnit);
+});
+$('#eTarget').oninput=()=>paceHint($('#eTarget').value,$('#eEnd').value,'#ePaceHint','#ePreview',editUnit);
+$('#eEnd').oninput=()=>paceHint($('#eTarget').value,$('#eEnd').value,'#ePaceHint','#ePreview',editUnit);
 $('#eCancel').onclick=()=>$('#editDlg').close();
 $('#eSave').onclick=async()=>{
   const name=$('#eName').value.trim(), target=parseFloat($('#eTarget').value), end=$('#eEnd').value;
@@ -1724,11 +1786,9 @@ function bind(){
   q('[data-rm]',b=>b.onclick=()=>{draft[b.dataset.rm+'_url']='';render();});
   const sp=$('#saveProfile'); if(sp) sp.onclick=async()=>{
     const name=$('#pName').value.trim(); if(!name){toast('Name can\'t be empty');return;}
-    const keys=['avatar','before','after'];
+    const keys=['avatar'];
     const oldPaths=keys.map(k=>draft[k+'_url']!==me[k+'_url']?photoPath(me[k+'_url']):'').filter(Boolean);
-    const payload={name,bio:$('#pBio').value.trim()||null,
-      avatar_url:draft.avatar_url||null,before_url:draft.before_url||null,after_url:draft.after_url||null,
-      before_caption:$('#cBefore').value.trim()||null,after_caption:$('#cAfter').value.trim()||null};
+    const payload={name,bio:$('#pBio').value.trim()||null,avatar_url:draft.avatar_url||null};
     sp.disabled=true;
     const {data,error}=await sb.from('profiles').update(payload).eq('id',me.id).select().single();
     sp.disabled=false; if(error)return toast(error.message);
@@ -1759,6 +1819,30 @@ function bind(){
   q('[data-open]',b=>b.onclick=()=>{selectPact(b.dataset.open);location.hash='#home';if(window.__v==='home')render(true);});
   q('[data-joinp]',b=>b.onclick=()=>joinPublic(b.dataset.joinp));
   q('[data-editpact]',b=>b.onclick=()=>openEdit(b.dataset.editpact));
+  q('[data-editrulesp]',b=>b.onclick=()=>{
+    const pid=b.dataset.editrulesp; selectPact(pid);
+    const p=S.pacts.find(x=>x.id===pid), it=rulesOf(p);
+    rulesEdit=it.length?it.map(r=>({t:r.t,d:r.d||''})):[{t:'',d:''}];
+    location.hash='#rules'; if(window.__v==='rules')render(true);
+  });
+  q('[data-togglevis]',b=>b.onclick=async()=>{
+    const p=S.pacts.find(x=>x.id===b.dataset.togglevis); if(!p)return;
+    const next=!p.is_public;
+    const {data,error}=await sb.from('pacts').update({is_public:next}).eq('id',p.id).select();
+    if(error)return toast(error.message);
+    if(!data?.length)return toast("You can't edit this pact");
+    toast(next?'Pact is now public':'Pact is now private'); await refresh();
+  });
+  q('[data-extendp]',b=>b.onclick=async()=>{
+    const p=S.pacts.find(x=>x.id===b.dataset.extendp); if(!p)return;
+    const cur=new Date(p.ends_on+'T12:00:00'), base=cur<new Date()?new Date():cur;
+    base.setDate(base.getDate()+7); const next=localISO(base);
+    const {data,error}=await sb.from('pacts').update({ends_on:next}).eq('id',p.id).select();
+    if(error)return toast(error.message);
+    if(!data?.length)return toast("You can't edit this pact");
+    toast('Extended by 7 days'); await refresh();
+  });
+  q('[data-exportp]',b=>b.onclick=()=>{const p=S.pacts.find(x=>x.id===b.dataset.exportp); if(p)exportPactCSV(p);});
   q('[data-sharep]',b=>b.onclick=()=>shareInvite(S.pacts.find(x=>x.id===b.dataset.sharep)));
   q('[data-copylink]',b=>b.onclick=()=>copyText(inviteLink(S.pacts.find(x=>x.id===b.dataset.copylink)),'Invite link copied'));
   q('[data-copycode]',b=>b.onclick=()=>copyText(S.pacts.find(x=>x.id===b.dataset.copycode).code,'Code copied'));
