@@ -451,6 +451,9 @@ dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
 .presets .pre-label{font-size:13.5px;font-weight:650}
 .presets .pre-blurb{font-size:11.5px;font-weight:500;opacity:.72;line-height:1.3}
 .presets button.on .pre-blurb{opacity:.82}
+.wizstep{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.wizbar{height:6px;background:var(--chip);border-radius:99px;overflow:hidden;margin-bottom:16px}
+.wizbar span{display:block;height:100%;background:var(--hi);border-radius:99px;transition:width .3s var(--ease)}
 .iconpick{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
 .iconpick button{width:36px;height:36px;border-radius:11px;background:var(--chip);font-size:17px;display:flex;align-items:center;justify-content:center;transition:background .2s,transform .2s var(--spring)}
 .iconpick button:hover{transform:translateY(-2px)}
@@ -608,23 +611,40 @@ dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
 <dialog id="pactDlg">
   <h3>New pact</h3>
   <div class="dlg-scroll">
-    <div class="f"><div class="presets" id="presets"></div></div>
-    <div class="f"><label class="lbl" for="nName">Name</label><div class="field"><input id="nName" maxlength="60"></div></div>
-    <div class="f hidden" id="unitF"><label class="lbl" for="nUnit">Unit</label><div class="field"><input id="nUnit" maxlength="20" placeholder="miles, laps, pages"></div><div class="fielderr" id="nUnitErr">Give this a unit (e.g. miles, laps, pages)</div></div>
-    <div class="f two"><div><label class="lbl" for="nTarget">Target</label><div class="field"><input id="nTarget" type="number" min="1" step="any" inputmode="decimal"></div><div class="pacehint" id="nPaceHint"></div></div><div><label class="lbl" for="nEnd">Ends</label><div class="field"><input id="nEnd" type="date"></div></div></div>
-    <div class="f"><span class="lbl">Quick duration</span><div class="dchips" id="nDurChips"><button type="button" data-dur="7">7 days</button><button type="button" data-dur="14">14 days</button><button type="button" data-dur="30" class="on">30 days</button><button type="button" data-dur="60">60 days</button><button type="button" data-dur="90">90 days</button></div></div>
-    <div class="f"><div class="pacebox" id="nPreview"></div></div>
-    <div class="f"><label class="lbl" for="nRuleTitle">Starter rule <span style="font-weight:400">(optional)</span></label><div class="field"><input id="nRuleTitle" maxlength="60" placeholder="e.g. Log within 24 hours"></div></div>
-    <div class="f"><span class="lbl">Icon</span><div class="iconpick" id="nIcon"></div></div>
-    <div class="f"><span class="lbl">Visibility</span><div class="visctl" id="nVis"><button type="button" data-vis="private" class="on"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Private</button><button type="button" data-vis="public"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Public</button></div><p class="visnote" id="nVisNote"></p></div>
+    <div class="wizstep" id="wizStepLabel">Step 1 of 4</div>
+    <div class="wizbar" aria-hidden="true"><span id="wizBar" style="width:25%"></span></div>
+    <div class="wiz" id="wiz1" data-step="1">
+      <p class="sub" style="margin:-2px 0 14px">What are you tracking together?</p>
+      <div class="f"><div class="presets" id="presets"></div></div>
+    </div>
+    <div class="wiz hidden" id="wiz2" data-step="2">
+      <p class="sub" style="margin:-2px 0 14px">Name it and set the goal.</p>
+      <div class="f"><label class="lbl" for="nName">Name</label><div class="field"><input id="nName" maxlength="60"></div></div>
+      <div class="f hidden" id="unitF"><label class="lbl" for="nUnit">Unit</label><div class="field"><input id="nUnit" maxlength="20" placeholder="miles, laps, pages"></div><div class="fielderr" id="nUnitErr">Give this a unit (e.g. miles, laps, pages)</div></div>
+      <div class="f"><label class="lbl" for="nTarget">Target</label><div class="field"><input id="nTarget" type="number" min="1" step="any" inputmode="decimal"></div><div class="pacehint" id="nPaceHint"></div></div>
+      <div class="f two"><div><label class="lbl" for="nStart">Starts</label><div class="field"><input id="nStart" type="date"></div></div><div><label class="lbl" for="nEnd">Ends</label><div class="field"><input id="nEnd" type="date"></div></div></div>
+      <div class="f"><span class="lbl">Quick duration</span><div class="dchips" id="nDurChips"><button type="button" data-dur="7">7 days</button><button type="button" data-dur="14">14 days</button><button type="button" data-dur="30" class="on">30 days</button><button type="button" data-dur="60">60 days</button><button type="button" data-dur="90">90 days</button></div></div>
+      <div class="f"><div class="pacebox" id="nPreview"></div></div>
+    </div>
+    <div class="wiz hidden" id="wiz3" data-step="3">
+      <p class="sub" style="margin:-2px 0 14px">A little personality (you can change this later).</p>
+      <div class="f"><label class="lbl" for="nRuleTitle">Starter rule <span style="font-weight:400">(optional)</span></label><div class="field"><input id="nRuleTitle" maxlength="60" placeholder="e.g. Log within 24 hours"></div></div>
+      <div class="f"><span class="lbl">Icon</span><div class="iconpick" id="nIcon"></div></div>
+    </div>
+    <div class="wiz hidden" id="wiz4" data-step="4">
+      <p class="sub" style="margin:-2px 0 14px">Who can join, and a final check.</p>
+      <div class="f"><span class="lbl">Visibility</span><div class="visctl" id="nVis"><button type="button" data-vis="private" class="on"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Private</button><button type="button" data-vis="public"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Public</button></div><p class="visnote" id="nVisNote"></p></div>
+      <div class="f"><div class="pacebox" id="nReview"></div></div>
+    </div>
   </div>
-  <div class="acts"><button class="btn sm ghost" id="nCancel">Cancel</button><button class="btn sm" id="nCreate">Create</button></div>
+  <div class="acts"><button class="btn sm ghost" id="nCancel">Cancel</button><button class="btn sm ghost hidden" id="nBack">Back</button><button class="btn sm" id="nNext">Next</button><button class="btn sm hidden" id="nCreate">Create pact</button></div>
 </dialog>
 <dialog id="editDlg">
   <h3>Edit pact</h3>
   <div class="dlg-scroll">
     <div class="f"><label class="lbl" for="eName">Name</label><div class="field"><input id="eName" maxlength="60"></div></div>
-    <div class="f two"><div><label class="lbl" for="eTarget">Target <span id="eUnitLbl" style="font-weight:400"></span></label><div class="field"><input id="eTarget" type="number" min="1" step="any" inputmode="decimal"></div><div class="pacehint" id="ePaceHint"></div></div><div><label class="lbl" for="eEnd">Ends</label><div class="field"><input id="eEnd" type="date"></div></div></div>
+    <div class="f"><label class="lbl" for="eTarget">Target <span id="eUnitLbl" style="font-weight:400"></span></label><div class="field"><input id="eTarget" type="number" min="1" step="any" inputmode="decimal"></div><div class="pacehint" id="ePaceHint"></div></div>
+    <div class="f two"><div><label class="lbl" for="eStart">Starts</label><div class="field"><input id="eStart" type="date"></div></div><div><label class="lbl" for="eEnd">Ends</label><div class="field"><input id="eEnd" type="date"></div></div></div>
     <div class="f"><span class="lbl">Extend end date</span><div class="dchips" id="eDurChips"><button type="button" data-ext="7">+7 days</button><button type="button" data-ext="14">+14 days</button><button type="button" data-ext="30">+30 days</button></div></div>
     <div class="f"><div class="pacebox" id="ePreview"></div></div>
     <div class="f"><span class="lbl">Icon</span><div class="iconpick" id="eIcon"></div></div>
@@ -657,6 +677,8 @@ function ago(d){const s=(Date.now()-new Date(d))/1000;if(s<60)return'now';if(s<3
 const TZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||null}catch(e){return null}})();
 const pad2=n=>String(n).padStart(2,'0');
 const localISO=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+// Calendar-day number from a Date's local Y/M/D, so day gaps stay exact across DST changes.
+const dayNum=d=>{const x=new Date(d);return Date.UTC(x.getFullYear(),x.getMonth(),x.getDate())/86400000;};
 const fullTime=d=>new Date(d).toLocaleString(undefined,{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
 function toast(m,ms=2600){
   if(undoDel)finalizeUndo();
@@ -790,13 +812,13 @@ const act=p=>{
 };
 const isSetType=p=>act(p).verb===SET_VERB;
 const pactEmoji=p=>p?.icon||ACT[p?.activity]?.emoji||'✨';
-const ICON_CHOICES=['✨','🔥','💪','🏃','📚','📖','🧘','🦵','🎯','🎸','☕️','💧','🧠','⭐️','🌱','🥗'];
+const ICON_CHOICES=['✨','🔥','💪','🏃','📚','📖','🧘','🦵','🎯','🎸','☕','💧','🚴','🏊','🌱','🥗'];
 const ushort=p=>act(p).short||String(p.unit).slice(0,6);
 const phrase=(p,n)=>isSetType(p)?`<span class="sub">did a set of</span> <span class="reps">${fmt(n)}</span>`:`<span class="sub">${act(p).verb}</span> <span class="reps">${fmt(n)}</span> <span class="sub">${esc(p.unit)}</span>`;
 
 /* ---------- state ---------- */
 let me=null, authUser=null, isAdmin=false, S={profiles:[],pacts:[],members:[],sets:[],reactions:[],comments:[],messages:[],bans:[],notifications:[]};
-let curId=null, P=null, PS=[], PM=[], PMSG=[], rulesEdit=null, rt=null;
+let curId=null, P=null, PS=[], PM=[], PMSG=[], rulesEdit=null, rulesPactId=null, pendingRulesOpen=null, rt=null;
 let openComments=new Set(), boardWin='today', draft=null, pendingKind=null, viewUser=null, viewPact=null, feedFilter='all', feedLimit=0, pickSig='';
 let undoDel=null, editEntry=null, feedQ='', boardQ='', chatNew=false, chatPinned=true, chatJumping=false, chatJumpingT=null, focusChat=false;
 
@@ -842,7 +864,9 @@ $('#authBtn').onclick=async()=>{
   const email=$('#aEmail').value.trim(), password=$('#aPass').value, name=$('#aName').value.trim(), err=$('#authErr'); err.textContent='';
   if(signup && !name){err.textContent='Enter your name.';return;}
   $('#authBtn').disabled=true;
-  const {data,error}= signup ? await sb.auth.signUp({email,password,options:{data:{name}}}) : await sb.auth.signInWithPassword({email,password});
+  let data,error;
+  try{({data,error}= signup ? await sb.auth.signUp({email,password,options:{data:{name}}}) : await sb.auth.signInWithPassword({email,password}));}
+  catch(e){error=e;}
   $('#authBtn').disabled=false;
   if(error){err.textContent=error.message;return;}
   if(signup && !data.session){err.textContent='Confirm your email, then log in.';signup=false;authMode();}
@@ -856,8 +880,8 @@ function showAuth(){
   finalizeUndo();clearInterval(boot.resync);clearTimeout(chatJumpingT);clearTimeout(mascotTimer);clearTimeout(mascotTalkTimer);mascotTimer=null;mascotCur={mood:'happy',text:''};
   tourPending=false;closeTour();
   me=null;authUser=null;isAdmin=false;S={profiles:[],pacts:[],members:[],sets:[],reactions:[],comments:[],messages:[],bans:[],notifications:[]};
-  curId=null;P=null;PS=[];PM=[];PMSG=[];rulesEdit=null;draft=null;pickSig='';seeded=false;seenSets.clear();seenMsgs.clear();openComments.clear();
-  editEntry=null;feedQ='';boardQ='';chatNew=false;chatPinned=true;chatJumping=false;focusChat=false;
+  curId=null;P=null;PS=[];PM=[];PMSG=[];rulesEdit=null;rulesPactId=null;pendingRulesOpen=null;draft=null;pickSig='';seeded=false;seenSets.clear();seenMsgs.clear();openComments.clear();
+  editEntry=null;feedQ='';boardQ='';chatNew=false;chatPinned=true;chatJumping=false;focusChat=false;popId=null;
   Object.keys(prevVals).forEach(k=>delete prevVals[k]);
   $('#main').innerHTML='';$('#pactPick').innerHTML='';
   $('#app').classList.add('hidden');$('#authView').classList.remove('hidden');authMode();
@@ -947,8 +971,8 @@ function applyRealtime(t,ev,newRow,oldRow){
     return false;
   }
   const key=TABLE_KEY[t]; if(!key)return false;
-  // Ignore rows for pacts we're not in (guards against any non-RLS-filtered realtime payloads).
-  const myPactIds=new Set(S.pacts.filter(p=>isMemberOf(p.id)).map(p=>p.id));
+  // Ignore rows for pacts we can't see (mirrors RLS: member pacts, plus public pacts for admins).
+  const myPactIds=new Set(S.pacts.filter(p=>isMemberOf(p.id)||(isAdmin&&p.is_public)).map(p=>p.id));
   const row=ev==='DELETE'?oldRow:newRow;
   if(row){
     if('pact_id'in row && row.pact_id!=null && !myPactIds.has(row.pact_id))return false;
@@ -980,7 +1004,8 @@ const avatar=(id,cls='')=>{const p=prof(id)||{name:'?'};return `<div class="av $
 /* ---------- routing ---------- */
 const VIEWS=['home','board','chat','pacts','you','notifications','rules'];
 function route(){
-  const h=location.hash.slice(1); draft=null; feedLimit=0; rulesEdit=null; editEntry=null; chatNew=false; chatPinned=true; chatJumping=false;
+  const h=location.hash.slice(1); draft=null; feedLimit=0; rulesEdit=null; rulesPactId=null; editEntry=null; chatNew=false; chatPinned=true; chatJumping=false;
+  if(pendingRulesOpen){const o=pendingRulesOpen;pendingRulesOpen=null;rulesPactId=o.pactId;rulesEdit=o.edit;}
   if(h.startsWith('join/')){ $('#main').innerHTML=LOADING; joinCode(h.slice(5)).finally(()=>{location.hash='#home'}); return; }
   if(h.startsWith('u/')){window.__v='user';viewUser=h.slice(2);}
   else if(h.startsWith('pact/')){window.__v='pact';viewPact=h.slice(5);}
@@ -1013,9 +1038,13 @@ function userStats(id,pid=P?.id){
   const ds=new Set(mine.map(s=>startOfDay(s.created_at).getTime())); let streak=0,d=startOfDay(new Date()); if(!ds.has(+d))d.setDate(d.getDate()-1); while(ds.has(+d)){streak++;d.setDate(d.getDate()-1);}
   return {mine,tot:sum(mine),count:mine.length,best:Math.max(0,...mine.map(s=>s.reps)),streak,todayReps:sum(today),todaySets:today.length};
 }
-const hasEnded=(p=P)=>!!p&&new Date(p.ends_on+'T23:59:59')<new Date();
-const leftTxt=(p=P)=>hasEnded(p)?'Ended':(daysLeft(p)===1?'1 day left':`${daysLeft(p)} days left`);
-function daysLeft(p=P){return p?Math.max(0,Math.ceil((new Date(p.ends_on+'T23:59:59')-new Date())/86400000)):0;}
+const todayStr=()=>localISO(new Date());
+const hasStarted=(p=P)=>!!p&&(!p.starts_on||p.starts_on<=todayStr());
+const hasEnded=(p=P)=>!!p&&p.ends_on<todayStr();
+const startsInDays=(p=P)=>p?.starts_on?Math.max(0,Math.round(dayNum(new Date(p.starts_on+'T00:00:00'))-dayNum(new Date()))):0;
+const statusTxt=(p=P)=>!p?'':!hasStarted(p)?(startsInDays(p)===1?'Starts tomorrow':`Starts in ${startsInDays(p)} days`):hasEnded(p)?'Ended':(daysLeft(p)===1?'1 day left':`${daysLeft(p)} days left`);
+const leftTxt=statusTxt;
+function daysLeft(p=P){if(!p)return 0;return Math.max(0,Math.round(dayNum(new Date(p.ends_on+'T00:00:00'))-dayNum(new Date())));}
 
 /* ---------- notifications ---------- */
 function notifText(n){
@@ -1034,6 +1063,8 @@ function notifText(n){
       const mt=n.meta?.my_total, tt=n.meta?.their_total;
       return {icon:ICON.trophy,go:'board',text:`<b>${esc(pname(n.actor_id))}</b> overtook you on the leaderboard${mt!=null&&tt!=null?` (${fmt(mt)} vs ${fmt(tt)} ${esc(unit)})`:''}`};
     }
+    case 'nudge':
+      return {icon:ICON.bell,go:'home',text:`<b>${esc(pname(n.actor_id))}</b> nudged you to log in ${esc(p?.name||'your pact')} today`};
     default:
       return {icon:ICON.bell,go:'home',text:''};
   }
@@ -1239,10 +1270,11 @@ function home(){
   if(!P) return noPact();
   const c=calc(), G=goal(), A=act(P), pct=Math.min(100,c.total/G.target*100), left=Math.max(0,G.target-c.total), dl=daysLeft();
   const ended=hasEnded(), sets=isSetType(P), u=esc(P.unit);
-  const quota=(G.target-(c.total-c.todayReps))/Math.max(1,dl), needToday=sets?Math.ceil(quota-c.todayReps):Math.ceil((quota-c.todayReps)*10)/10;
+  const paceDays = !hasStarted(P) && P?.starts_on ? Math.max(1,Math.round(dayNum(new Date(P.ends_on+'T00:00:00'))-dayNum(new Date(P.starts_on+'T00:00:00')))+1) : Math.max(1,ended?1:dl+1);
+  const quota=(G.target-(c.total-c.todayReps))/paceDays, needToday=sets?Math.ceil(quota-c.todayReps):Math.ceil((quota-c.todayReps)*10)/10;
   const diff=c.weekReps-c.lastReps, mx=Math.max(...c.days,1), todayIdx=(new Date().getDay()+6)%7;
   const signed=PM.filter(m=>m.signed_at).sort((a,b)=>new Date(a.signed_at)-new Date(b.signed_at)), meM=PM.find(m=>m.user_id===me.id);
-  const w0=c.ws, w1=new Date(+c.ws+6*864e5), mo=d=>d.toLocaleString(undefined,{month:'short'});
+  const w0=c.ws, w1=new Date(c.ws); w1.setDate(w1.getDate()+6); const mo=d=>d.toLocaleString(undefined,{month:'short'});
   const fq=feedQ.trim().toLowerCase();
   const us=userStats(me.id), shown=PS.filter(s=>(feedFilter==='all'||s.user_id===me.id)&&(!fq||pname(s.user_id).toLowerCase().includes(fq))), lim=feedLimit||pageSize(), ex=A.chips[2];
   return `
@@ -1259,7 +1291,7 @@ function home(){
     <div class="hr">
       <div class="fact"><span>Today</span><b><span data-count="${c.todayReps}" data-key="today-${P.id}">${fmt(c.todayReps)}</span></b></div>
       <div class="fact"><span>Crew</span><b>${c.crew}</b></div>
-      <div class="fact" title="What the crew still has to log today to stay on pace. Below zero means ahead of schedule."><span>Needed today</span><b class="${needToday<0&&left&&!ended?'ahead':''}">${!left?'Done':ended?'-':`<span data-count="${needToday}" data-key="need-${P.id}">${fmt(needToday)}</span>${needToday<0?'<em>ahead</em>':''}`}</b></div>
+      <div class="fact" title="What the crew still has to log today to stay on pace. Below zero means ahead of schedule."><span>${!hasStarted(P)?'Starts':'Needed today'}</span><b class="${needToday<0&&left&&!ended&&hasStarted(P)?'ahead':''}">${!left?'Done':!hasStarted(P)?(P.starts_on?dshort(P.starts_on+'T00:00:00'):'Soon'):ended?'-':`<span data-count="${needToday}" data-key="need-${P.id}">${fmt(needToday)}</span>${needToday<0?'<em>ahead</em>':''}`}</b></div>
     </div>
     <div class="htools"><button id="invite" aria-label="Invite">${ICON.link}</button><a href="#pact/${P.id}" aria-label="Manage pact">${svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>')}</a>${canManage(P)?`<button id="editGoal" aria-label="Edit pact">${ICON.edit}</button>`:''}</div>
   </div>
@@ -1267,10 +1299,10 @@ function home(){
    <div class="stack">
     <div class="card" id="logCard">
       <div class="row"><h3>Log ${sets?'a set':u}</h3>${us.todayReps?`<span class="pill up">${fmt(us.todayReps)} today</span>`:''}</div>
-      ${ended?`<div class="ended">${BLOB.sleeping}<p class="warn">This pact has ended.</p></div>`:''}
+      ${!hasStarted(P)?`<div class="ended">${BLOB.sleeping}<p class="warn">This pact starts ${P.starts_on?dshort(P.starts_on+'T00:00:00'):'soon'}. Logging opens on the start date.</p></div>`:ended?`<div class="ended">${BLOB.sleeping}<p class="warn">This pact has ended.</p></div>`:''}
       <div class="chips">${A.chips.map((n,i)=>`<button class="chip" style="--n:${i}" data-pick="${n}">${fmt(n)}</button>`).join('')}</div>
-      <div class="logrow"><label class="field num"><input id="reps" type="number" inputmode="decimal" step="${A.step}" min="0" placeholder="${fmt(ex)}" aria-label="Amount"><span class="unit">${esc(ushort(P))}</span></label><button class="btn hi" id="logBtn">Log</button></div>
-      <label class="field note"><input id="note" maxlength="140" placeholder="Note (optional)"></label>
+      <div class="logrow"><label class="field num"><input id="reps" type="number" inputmode="decimal" step="${A.step}" min="0" placeholder="${fmt(ex)}" aria-label="Amount" ${(!hasStarted(P)||ended)?'disabled':''}><span class="unit">${esc(ushort(P))}</span></label><button class="btn hi" id="logBtn" ${(!hasStarted(P)||ended)?'disabled':''}>Log</button></div>
+      <label class="field note"><input id="note" maxlength="140" placeholder="Note (optional)" ${(!hasStarted(P)||ended)?'disabled':''}></label>
     </div>
     <div class="card">
       <div class="row"><h3>This week</h3><span class="sub">${w0.getDate()} ${mo(w0)} to ${w1.getDate()} ${mo(w1)}</span></div>
@@ -1367,7 +1399,7 @@ function pactCard(p,i=0){
   const total=joined?sum(S.sets.filter(s=>s.pact_id===p.id)):0, pct=Math.min(100,total/p.target*100), A=act(p);
   return `<div class="card pcard2" style="--n:${Math.min(i,8)}"><div class="row" style="align-items:flex-start"><div style="min-width:0"><h3>${pactEmoji(p)} ${esc(p.name)}</h3><div class="sub" style="margin-top:3px">${A.label==='Custom'?esc(p.unit):A.label}</div></div>${visTag(p)}</div>
   ${joined?`<div><div class="pbar"><b style="width:${pct}%"></b></div><div class="sub" style="margin-top:7px">${fmt(total)} of ${fmt(p.target)} ${esc(p.unit)}</div></div>`:`<div class="sub">${fmt(p.target)} ${esc(p.unit)}</div>`}
-  <div class="sub">${n} ${n===1?'member':'members'} · ${leftTxt(p)}</div>
+  <div class="sub">${n} ${n===1?'member':'members'} · ${!hasStarted(p)&&p.starts_on?`Starts ${dshort(p.starts_on+'T00:00:00')}`:leftTxt(p)}</div>
   <div class="btnrow">${joined?`<button class="btn sm" data-open="${p.id}">Open</button><a class="btn sm ghost" href="#pact/${p.id}">Manage</a>`:`<button class="btn sm" data-joinp="${p.id}">Join</button><a class="btn sm ghost" href="#pact/${p.id}">Details</a>`}</div></div>`;
 }
 function pactsView(){
@@ -1390,12 +1422,12 @@ function pactPage(){
   const total=sum(psets), pct=Math.min(100,total/p.target*100), me_=mem.find(m=>m.user_id===me.id), bans=S.bans.filter(b=>b.pact_id===p.id);
   const t0=startOfDay(new Date()), loggedToday=new Set(psets.filter(s=>new Date(s.created_at)>=t0).map(s=>s.user_id));
   const activeToday=mem.filter(m=>loggedToday.has(m.user_id)).length;
-  const dl=daysLeft(p), left=Math.max(0,p.target-total), needPerDay=dl>0&&left>0?Math.ceil((left/dl)*10)/10:0;
+  const dl=daysLeft(p), left=Math.max(0,p.target-total), needPerDay=!hasEnded(p)&&left>0?Math.ceil((left/(dl+1))*10)/10:0;
   const canNudge=(uid)=>joined&&uid!==me.id&&!loggedToday.has(uid);
-  const nudgedKey=(uid)=>`pp-nudged-${p.id}-${uid}-${new Date().toISOString().slice(0,10)}`;
-  const alreadyNudged=(uid)=>{try{return localStorage.getItem(nudgedKey(uid))==='1';}catch(e){return false;}};
+  const nudgedKey=(uid)=>`pp-nudged-${p.id}-${uid}`;
+  const alreadyNudged=(uid)=>{try{return (+localStorage.getItem(nudgedKey(uid))||0)>Date.now()-20*3600e3;}catch(e){return false;}};
   return `<a class="sub" href="#pacts" style="text-decoration:none">← Pacts</a>
-  <div class="card"><div class="row" style="align-items:flex-start;flex-wrap:wrap"><div style="min-width:0"><h2 style="font-size:clamp(26px,7vw,34px)">${pactEmoji(p)} ${esc(p.name)}</h2><div class="sub" style="margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">${visTag(p)}<span>${A.label==='Custom'?u:A.label}</span><span>${fmt(p.target)} ${u}</span><span>${leftTxt(p)}</span></div></div>
+  <div class="card"><div class="row" style="align-items:flex-start;flex-wrap:wrap"><div style="min-width:0"><h2 style="font-size:clamp(26px,7vw,34px)">${pactEmoji(p)} ${esc(p.name)}</h2>  <div class="sub" style="margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">${visTag(p)}<span>${A.label==='Custom'?u:A.label}</span><span>${fmt(p.target)} ${u}</span><span>${p.starts_on?`Starts ${dshort(p.starts_on+'T00:00:00')}`:''}</span><span>${leftTxt(p)}</span></div></div>
   <div class="btnrow">${joined?`<button class="btn sm" data-open="${p.id}">Open</button>`:`<button class="btn sm" data-joinp="${p.id}">Join</button>`}${mgr?`<button class="btn sm ghost" data-editpact="${p.id}">${ICON.edit} Edit</button>`:''}</div></div>
   ${joined?`<div class="pgbar" style="margin-top:18px"><b style="width:${pct}%"></b></div><div class="sub" style="margin-top:7px">${fmt(total)} of ${fmt(p.target)} ${u}</div>
   <div class="pstats">
@@ -1455,8 +1487,9 @@ const rulesOf=p=>Array.isArray(p?.rules_items)?p.rules_items.filter(r=>r&&r.t):[
 const rulesList=items=>`<ul class="rules-list">${items.map((r,i)=>`<li style="--n:${Math.min(i,8)}"><div><b>${esc(r.t)}</b>${r.d?`<span>${esc(r.d)}</span>`:''}</div></li>`).join('')}</ul>`;
 function syncRules(){ if(!rulesEdit)return; rulesEdit=rulesEdit.map((r,i)=>{const t=document.getElementById('rt-'+i),d=document.getElementById('rd-'+i);return {t:t?t.value:r.t,d:d?d.value:r.d}}); }
 function rules(){
-  if(!P) return noPact();
-  const mgr=canManage(P), items=rulesOf(P);
+  const p=(rulesPactId&&S.pacts.find(x=>x.id===rulesPactId))||P;
+  if(!p) return noPact();
+  const mgr=canManage(p), items=rulesOf(p);
   if(rulesEdit&&mgr){
     return `<div class="page-title"><h1>Rules</h1><div class="btnrow"><button class="btn sm ghost" id="rCancel">Cancel</button><button class="btn sm" id="rSave">Save</button></div></div>
   <div class="card"><ul class="rules-list editing">${rulesEdit.map((r,i)=>`<li class="redit" style="--n:${Math.min(i,8)}"><div class="rfields"><input id="rt-${i}" maxlength="60" placeholder="Title" value="${esc(r.t)}" aria-label="Rule ${i+1} title"><textarea id="rd-${i}" rows="1" maxlength="300" placeholder="Description" aria-label="Rule ${i+1} description">${esc(r.d)}</textarea></div><button class="icon-btn" data-rdel="${i}" aria-label="Delete rule ${i+1}">${ICON.trash}</button></li>`).join('')}</ul>
@@ -1464,7 +1497,7 @@ function rules(){
   }
   return `<div class="page-title"><h1>Rules</h1>${mgr?`<button class="btn sm ghost" data-editrules="1">${ICON.edit} Edit</button>`:''}</div>
   ${items.length?`<div class="card">${rulesList(items)}</div>`:`<div class="card sleepcard" role="img" aria-label="A sleeping blob. No rules yet.">${BLOB.sleeping}</div>`}
-  <div class="card row"><div><h3>Invite</h3><div class="sub" style="margin-top:2px">${esc(P.code)}</div></div><button class="btn sm hi" data-copylink="${P.id}">${ICON.link} Copy link</button></div>`;
+  <div class="card row"><div><h3>Invite</h3><div class="sub" style="margin-top:2px">${esc(p.code)}</div></div><button class="btn sm hi" data-copylink="${p.id}">${ICON.link} Copy link</button></div>`;
 }
 
 /* ---------- tutorial ----------
@@ -1477,7 +1510,7 @@ function buildTour(){
   const hi={art:'waving',title:`Welcome, ${me.name}`,text:'In a pact, a group chases one goal together and everyone logs what they do. Here is a quick look around.',next:'Show me'};
   const tab=(v,title,text,go)=>({at:`#tabs [data-v="${v}"]`,title,text,go});
   if(!P) return [hi,
-    {go:'pacts',at:'#newPact',title:'Start a pact',text:'Pick an activity, a target and an end date. Keep it private or let anyone join.'},
+    {go:'pacts',at:'#newPact',title:'Start a pact',text:'A quick step-by-step setup: pick an activity, set the goal and dates (including when it starts), then choose who can join.'},
     {go:'pacts',at:'.joinrow',title:'Or join one',text:'Got a code or invite link from a friend? Enter it here. Public pacts are listed further down.'},
     tab('home','Log on Home','Once you are in a pact, add your entries here and watch the total climb.','pacts'),
     tab('board','See who leads','Board ranks everyone by day, week, month or all time.','pacts'),
@@ -1574,7 +1607,7 @@ async function nudgeMember(targetId,pactId,btn){
   if(btn)btn.disabled=true;
   const {error}=await sb.rpc('nudge_member',{p_pact_id:pactId,p_target:targetId});
   if(error){toast(error.message);if(btn)btn.disabled=false;return;}
-  try{localStorage.setItem(`pp-nudged-${pactId}-${targetId}-${new Date().toISOString().slice(0,10)}`,'1');}catch(e){}
+  try{localStorage.setItem(`pp-nudged-${pactId}-${targetId}`,String(Date.now()));}catch(e){}
   toast(`Nudged ${pname(targetId)}`);
   render();
 }
@@ -1598,7 +1631,8 @@ async function makeOwner(pid,uid){
   toast('Ownership transferred'); await refresh();
 }
 async function deletePact(id){
-  const p=S.pacts.find(x=>x.id===id); if(!confirm(`Delete "${p.name}" for everyone? Entries and chat are lost for good.`))return;
+  const p=S.pacts.find(x=>x.id===id); if(!p)return;
+  if(!confirm(`Delete "${p.name}" for everyone? Entries and chat are lost for good.`))return;
   const {data,error}=await sb.from('pacts').delete().eq('id',id).select(); if(error)return toast(error.message);
   if(!data?.length)return toast("You can't delete this pact");
   await load(); toast('Pact deleted'); location.hash='#pacts'; render();
@@ -1622,16 +1656,18 @@ function buildIconPicker(sel,current,onPick){
     document.querySelectorAll(sel+' [data-icon]').forEach(x=>x.classList.toggle('on',x===b));
   });
 }
-function paceHint(targetVal,endVal,hintSel,previewSel,unitText){
+function paceHint(targetVal,endVal,hintSel,previewSel,unitText,startVal){
   const el=$(hintSel), pv=previewSel?$(previewSel):null;
   const t=parseFloat(targetVal), end=endVal?new Date(endVal+'T23:59:59'):null;
-  if(!(t>0)||!end||end<new Date()){if(el)el.textContent='';if(pv)pv.innerHTML='<span class="sub">Pick a future date and target to see the daily pace.</span>';return;}
-  const days=Math.max(1,Math.ceil((end-new Date())/864e5));
-  const perDay=Math.ceil((t/days)*100)/100, perWeek=Math.ceil((perDay*7)*100)/100;
-  if(el)el.textContent=`≈ ${fmt(perDay)}/day`;
+  const start=startVal?startOfDay(new Date(startVal+'T00:00:00')):startOfDay(new Date());
+  if(!(t>0)||!end||end<start){if(el)el.textContent='';if(pv)pv.innerHTML='<span class="sub">Pick a start date, end date and target to see the daily pace.</span>';return;}
+  // inclusive calendar-day span (DST-safe), at least 1 day
+  const span=Math.max(1,Math.round(dayNum(startOfDay(new Date(endVal+'T00:00:00')))-dayNum(start))+1);
+  const perDay=Math.ceil((t/span)*100)/100, perWeek=Math.ceil((perDay*7)*100)/100;
+  if(el)el.textContent=`~ ${fmt(perDay)}/day`;
   if(pv){
     const u=unitText?` ${esc(unitText)}`:'';
-    pv.innerHTML=`<div><span class="sub">Daily pace</span><br><b>${fmt(perDay)}${u}/day</b></div><div style="text-align:right"><span class="sub">${days} ${days===1?'day':'days'} total</span><br><b>≈ ${fmt(perWeek)}${u}/wk</b></div>`;
+    pv.innerHTML=`<div><span class="sub">Daily pace</span><br><b>${fmt(perDay)}${u}/day</b></div><div style="text-align:right"><span class="sub">${span} ${span===1?'day':'days'} total</span><br><b>~ ${fmt(perWeek)}${u}/wk</b></div>`;
   }
 }
 
@@ -1648,7 +1684,7 @@ function exportPactCSV(p){
 }
 
 /* create dialog */
-let newAct='pushups', nameTouched=false, newIcon='💪';
+let newAct='pushups', nameTouched=false, newIcon='💪', newStep=1;
 const nUnitText=()=>newAct==='custom'?($('#nUnit').value.trim()||'units'):ACT[newAct].unit;
 function buildPresets(){
   $('#presets').innerHTML=Object.entries(ACT).map(([k,a])=>`<button type="button" data-pre="${k}" class="${k===newAct?'on':''}"><span class="pre-emoji">${a.emoji}</span><span class="pre-label">${esc(a.label)}</span><span class="pre-blurb">${esc(a.blurb)}</span></button>`).join('');
@@ -1659,51 +1695,103 @@ function applyPreset(){
   $('#unitF').classList.remove('err'); $('#nTarget').value=a.target;
   if(!nameTouched)$('#nName').value=newAct==='custom'?'':a.label;
   newIcon=a.emoji; buildIconPicker('#nIcon',newIcon,v=>newIcon=v);
-  paceHint($('#nTarget').value,$('#nEnd').value,'#nPaceHint','#nPreview',nUnitText());
+  updateCreatePreview();
 }
 function setCreateDuration(days){
-  const d=new Date(); d.setDate(d.getDate()+days);
+  const start=$('#nStart').value||todayStr();
+  const d=new Date(start+'T00:00:00'); d.setDate(d.getDate()+Math.max(0,days-1));
   $('#nEnd').value=localISO(d);
   document.querySelectorAll('#nDurChips [data-dur]').forEach(b=>b.classList.toggle('on',+b.dataset.dur===days));
-  paceHint($('#nTarget').value,$('#nEnd').value,'#nPaceHint','#nPreview',nUnitText());
+  updateCreatePreview();
+}
+function updateCreatePreview(){
+  const start=$('#nStart')?$('#nStart').value:todayStr();
+  paceHint($('#nTarget').value,$('#nEnd').value,'#nPaceHint','#nPreview',nUnitText(),start);
+  const rev=$('#nReview'); if(!rev)return;
+  const name=$('#nName').value.trim()||ACT[newAct].label;
+  const target=parseFloat($('#nTarget').value);
+  const end=$('#nEnd').value;
+  const unit=nUnitText();
+  const span=(start&&end)?(Math.round(dayNum(new Date(end+'T00:00:00'))-dayNum(new Date(start+'T00:00:00')))+1):0;
+  const perDay=(target>0&&span>0)?Math.ceil((target/span)*100)/100:0;
+  rev.innerHTML=`<div style="display:grid;gap:6px"><div><span class="sub">Pact</span><br><b>${esc(newIcon)} ${esc(name)}</b></div><div><span class="sub">Goal</span><br><b>${target>0?fmt(target):'—'} ${esc(unit)}</b></div><div><span class="sub">Dates</span><br><b>${start?dshort(start+'T00:00:00'):'—'} → ${end?dshort(end+'T00:00:00'):'—'}</b>${span>0?` <span class="sub">(${span} ${span===1?'day':'days'})</span>`:''}</div>${perDay>0?`<div><span class="sub">Pace</span><br><b>~ ${fmt(perDay)} ${esc(unit)}/day</b></div>`:''}<div><span class="sub">Visibility</span><br><b>${newPublic?'Public — anyone can find and join':'Private — invite link or code'}</b></div></div>`;
+}
+function showCreateStep(n){
+  newStep=n;
+  for(let i=1;i<=4;i++){const el=$('#wiz'+i); if(el)el.classList.toggle('hidden',i!==n);}
+  const labels=['','Activity','Goal & dates','Details','Review'];
+  const step=$('#wizStepLabel'); if(step)step.textContent=`Step ${n} of 4 — ${labels[n]}`;
+  const bar=$('#wizBar'); if(bar)bar.style.width=(n*25)+'%';
+  $('#nBack').classList.toggle('hidden',n===1);
+  $('#nNext').classList.toggle('hidden',n===4);
+  $('#nCreate').classList.toggle('hidden',n!==4);
+  $('#nCancel').textContent=n===1?'Cancel':'Cancel';
+  if(n===4) updateCreatePreview();
+}
+function validateCreateStep(n){
+  if(n===1) return true;
+  if(n===2){
+    const name=$('#nName').value.trim();
+    const unit=nUnitText();
+    const target=parseFloat($('#nTarget').value);
+    const start=$('#nStart').value;
+    const end=$('#nEnd').value;
+    if(!name){toast('Add a name');$('#nName').focus();return false;}
+    if(!unit){$('#unitF').classList.add('err');toast('Add a unit');$('#nUnit').focus();return false;}
+    if(!(target>0)){toast('Set a target above zero');$('#nTarget').focus();return false;}
+    if(target>1000000000){toast('Target is too big');$('#nTarget').focus();return false;}
+    if(!start){toast('Pick a start date');$('#nStart').focus();return false;}
+    if(start<todayStr()){toast('Start date can’t be in the past');$('#nStart').focus();return false;}
+    if(!end){toast('Pick an end date');$('#nEnd').focus();return false;}
+    if(end<start){toast('End date must be on or after the start date');$('#nEnd').focus();return false;}
+    return true;
+  }
+  return true;
 }
 function openCreate(){
-  newAct='pushups'; nameTouched=false; newPublic=false;
+  newAct='pushups'; nameTouched=false; newPublic=false; newStep=1;
   $('#nUnit').value=''; $('#nRuleTitle').value='';
+  $('#nStart').value=todayStr();
   setCreateDuration(30);
-  setVis('#nVis','#nVisNote',false); applyPreset(); $('#pactDlg').showModal();
+  setVis('#nVis','#nVisNote',false); applyPreset(); showCreateStep(1); $('#pactDlg').showModal();
 }
 document.querySelectorAll('#nDurChips [data-dur]').forEach(b=>b.onclick=()=>setCreateDuration(+b.dataset.dur));
-$('#nName').oninput=()=>{nameTouched=true};
-$('#nTarget').oninput=()=>paceHint($('#nTarget').value,$('#nEnd').value,'#nPaceHint','#nPreview',nUnitText());
-$('#nEnd').oninput=()=>{document.querySelectorAll('#nDurChips [data-dur]').forEach(b=>b.classList.remove('on'));paceHint($('#nTarget').value,$('#nEnd').value,'#nPaceHint','#nPreview',nUnitText());};
-$('#nUnit').oninput=()=>{$('#unitF').classList.remove('err');paceHint($('#nTarget').value,$('#nEnd').value,'#nPaceHint','#nPreview',nUnitText());};
+$('#nName').oninput=()=>{nameTouched=true;updateCreatePreview();};
+$('#nTarget').oninput=()=>updateCreatePreview();
+$('#nStart').oninput=()=>{document.querySelectorAll('#nDurChips [data-dur]').forEach(b=>b.classList.remove('on'));updateCreatePreview();};
+$('#nEnd').oninput=()=>{document.querySelectorAll('#nDurChips [data-dur]').forEach(b=>b.classList.remove('on'));updateCreatePreview();};
+$('#nUnit').oninput=()=>{$('#unitF').classList.remove('err');updateCreatePreview();};
 $('#nCancel').onclick=()=>$('#pactDlg').close();
+$('#nBack').onclick=()=>{if(newStep>1)showCreateStep(newStep-1);};
+$('#nNext').onclick=()=>{if(validateCreateStep(newStep))showCreateStep(newStep+1);};
 $('#nCreate').onclick=async()=>{
-  const name=$('#nName').value.trim(), target=parseFloat($('#nTarget').value), end=$('#nEnd').value, a=ACT[newAct];
+  if(!validateCreateStep(2)){showCreateStep(2);return;}
+  const name=$('#nName').value.trim(), target=parseFloat($('#nTarget').value), start=$('#nStart').value, end=$('#nEnd').value, a=ACT[newAct];
   const unit=newAct==='custom'?$('#nUnit').value.trim():a.unit;
   const starterRule=$('#nRuleTitle').value.trim();
-  if(!name)return toast('Add a name');
-  if(!unit){$('#unitF').classList.add('err');return toast('Add a unit');}
-  if(!(target>0))return toast('Set a target above zero');
-  if(!end||new Date(end+'T23:59:59')<new Date())return toast('Pick a future end date');
   $('#nCreate').disabled=true;
-  const {data,error}=await sb.rpc('create_pact',{p_name:name,p_activity:newAct,p_unit:unit,p_target:target,p_ends_on:end,p_is_public:newPublic,p_rules:null,p_icon:newIcon});
+  let res=await sb.rpc('create_pact',{p_name:name,p_activity:newAct,p_unit:unit,p_target:target,p_starts_on:start,p_ends_on:end,p_is_public:newPublic,p_rules:null,p_icon:newIcon});
+  // Backward compat if migration_start_date.sql has not been run yet.
+  if(res.error && /function .*create_pact.*does not exist|Could not find the function|schema cache/i.test(res.error.message||'')){
+    res=await sb.rpc('create_pact',{p_name:name,p_activity:newAct,p_unit:unit,p_target:target,p_ends_on:end,p_is_public:newPublic,p_rules:null,p_icon:newIcon});
+  }
+  const {data,error}=res;
   if(error){$('#nCreate').disabled=false;return toast(error.message);}
   if(starterRule&&data?.id){
-    await sb.from('pacts').update({rules_items:[{t:starterRule,d:''}]}).eq('id',data.id);
+    const r=await sb.from('pacts').update({rules_items:[{t:starterRule,d:''}]}).eq('id',data.id);
+    if(r.error)toast(r.error.message);
   }
   $('#nCreate').disabled=false;
   $('#pactDlg').close(); await load(); selectPact(data.id); toast('Pact created'); location.hash='#pact/'+data.id; if(window.__v==='pact')render();
 };
 /* edit dialog */
-let editId=null, editIcon='✨', editUnit='';
+let editId=null, editIcon='🤝', editUnit='';
 function openEdit(id){
   const p=S.pacts.find(x=>x.id===id); if(!p)return; editId=id; editPublic=p.is_public; editUnit=p.unit||'';
-  $('#eName').value=p.name; $('#eTarget').value=p.target; $('#eEnd').value=p.ends_on;
+  $('#eName').value=p.name; $('#eTarget').value=p.target; $('#eStart').value=p.starts_on||''; $('#eEnd').value=p.ends_on;
   const ul=$('#eUnitLbl'); if(ul)ul.textContent=editUnit?`(${editUnit})`:'';
   editIcon=pactEmoji(p); buildIconPicker('#eIcon',editIcon,v=>editIcon=v);
-  paceHint(p.target,p.ends_on,'#ePaceHint','#ePreview',editUnit);
+  paceHint(p.target,p.ends_on,'#ePaceHint','#ePreview',editUnit,p.starts_on);
   setVis('#eVis','#eVisNote',editPublic); $('#editDlg').showModal();
 }
 document.querySelectorAll('#eDurChips [data-ext]').forEach(b=>b.onclick=()=>{
@@ -1711,16 +1799,25 @@ document.querySelectorAll('#eDurChips [data-ext]').forEach(b=>b.onclick=()=>{
   const base=cur<new Date()?new Date():cur;
   base.setDate(base.getDate()+(+b.dataset.ext));
   $('#eEnd').value=localISO(base);
-  paceHint($('#eTarget').value,$('#eEnd').value,'#ePaceHint','#ePreview',editUnit);
+  paceHint($('#eTarget').value,$('#eEnd').value,'#ePaceHint','#ePreview',editUnit,$('#eStart').value);
 });
-$('#eTarget').oninput=()=>paceHint($('#eTarget').value,$('#eEnd').value,'#ePaceHint','#ePreview',editUnit);
-$('#eEnd').oninput=()=>paceHint($('#eTarget').value,$('#eEnd').value,'#ePaceHint','#ePreview',editUnit);
+$('#eTarget').oninput=()=>paceHint($('#eTarget').value,$('#eEnd').value,'#ePaceHint','#ePreview',editUnit,$('#eStart').value);
+$('#eStart').oninput=()=>paceHint($('#eTarget').value,$('#eEnd').value,'#ePaceHint','#ePreview',editUnit,$('#eStart').value);
+$('#eEnd').oninput=()=>paceHint($('#eTarget').value,$('#eEnd').value,'#ePaceHint','#ePreview',editUnit,$('#eStart').value);
 $('#eCancel').onclick=()=>$('#editDlg').close();
 $('#eSave').onclick=async()=>{
-  const name=$('#eName').value.trim(), target=parseFloat($('#eTarget').value), end=$('#eEnd').value;
-  if(!name||!(target>0)||!end)return toast('Fill in name, target and end date');
-  const payload={name,target,ends_on:end,is_public:editPublic,icon:editIcon};
-  const {data,error}=await sb.from('pacts').update(payload).eq('id',editId).select(); if(error)return toast(error.code==='42501'?"Only the owner can change this":error.message);
+  const name=$('#eName').value.trim(), target=parseFloat($('#eTarget').value), start=$('#eStart').value, end=$('#eEnd').value;
+  if(!name||!(target>0)||!start||!end)return toast('Fill in name, target, start and end date');
+  if(target>1000000000)return toast('Target is too big');
+  if(end<start)return toast('End date must be on or after the start date');
+  const payload={name,target,starts_on:start,ends_on:end,is_public:editPublic,icon:editIcon};
+  let {data,error}=await sb.from('pacts').update(payload).eq('id',editId).select();
+  if(error && /starts_on|schema cache|column/i.test(error.message||'')){
+    const retry=await sb.from('pacts').update({name,target,ends_on:end,is_public:editPublic,icon:editIcon}).eq('id',editId).select();
+    data=retry.data; error=retry.error;
+    if(!error) toast('Saved (start date needs DB migration to take effect)');
+  }
+  if(error)return toast(error.code==='42501'?"Only the owner can change this":error.message);
   if(!data?.length)return toast("You can't edit this pact");
   $('#editDlg').close(); toast('Saved'); await refresh();
 };
@@ -1734,6 +1831,7 @@ function bind(){
   const lb=$('#logBtn'); if(lb) lb.onclick=async()=>{
     const amt=Math.round(parseFloat($('#reps').value)*100)/100; if(!(amt>0)||amt>10000){toast('Enter an amount up to 10,000');return;}
     if(isSetType(P)&&!Number.isInteger(amt)){toast('Whole numbers only');return;}
+    if(!hasStarted()){toast('This pact has not started yet');return;}
     if(hasEnded()){toast('This pact has ended');return;}
     lb.disabled=true; const {data,error}=await sb.from('sets').insert({user_id:me.id,pact_id:P.id,reps:amt,note:$('#note').value.trim()||null}).select().single();
     if(error){toast(error.message);lb.disabled=false;return;}
@@ -1743,15 +1841,19 @@ function bind(){
   const sg=$('#signBtn'); if(sg) sg.onclick=async()=>{const {error}=await sb.rpc('sign_pact',{p:P.id}); if(error)return toast(error.message); toast('Signed'); await refresh();};
   q('[data-ff]',b=>b.onclick=()=>{feedFilter=b.dataset.ff;feedLimit=0;render();});
   const mo=$('#more'); if(mo) mo.onclick=()=>{feedLimit=(feedLimit||pageSize())+pageSize();render();};
-  q('[data-like]',b=>b.onclick=async()=>{const id=+b.dataset.like; const has=S.reactions.some(x=>x.set_id===id&&x.user_id===me.id); popId=has?null:id;
+  q('[data-like]',b=>b.onclick=async()=>{const id=+b.dataset.like; const has=S.reactions.some(x=>x.set_id===id&&x.user_id===me.id);
     if(has){
       const {error}=await sb.from('reactions').delete().match({set_id:id,user_id:me.id});
-      if(error)toast(error.message); else S.reactions=S.reactions.filter(x=>!(x.set_id===id&&x.user_id===me.id));
+      if(error){toast(error.message);return;}
+      S.reactions=S.reactions.filter(x=>!(x.set_id===id&&x.user_id===me.id));
+      popId=null; render();
     } else {
       const {data,error}=await sb.from('reactions').insert({set_id:id,user_id:me.id}).select().single();
-      if(error)toast(error.message); else if(data)S.reactions.push(data);
-    }
-    popId=null; render();});
+      if(error){toast(error.message);return;}
+      if(data)S.reactions.push(data);
+      popId=id; render();
+      setTimeout(()=>{if(popId===id){popId=null;document.querySelector(`[data-like="${id}"]`)?.classList.remove('liked-pop');}},600);
+    }});
   q('[data-cm]',b=>b.onclick=()=>{const id=+b.dataset.cm; openComments.has(id)?openComments.delete(id):openComments.add(id); render(); const i=document.querySelector(`[data-ci="${id}"]`); if(i)i.focus();});
   q('[data-cs]',b=>b.onclick=async()=>{const id=+b.dataset.cs, inp=document.querySelector(`[data-ci="${id}"]`), body=inp.value.trim(); if(!body)return; inp.value='';
     const {data,error}=await sb.from('comments').insert({set_id:id,user_id:me.id,body}).select().single();
@@ -1820,10 +1922,9 @@ function bind(){
   q('[data-joinp]',b=>b.onclick=()=>joinPublic(b.dataset.joinp));
   q('[data-editpact]',b=>b.onclick=()=>openEdit(b.dataset.editpact));
   q('[data-editrulesp]',b=>b.onclick=()=>{
-    const pid=b.dataset.editrulesp; selectPact(pid);
-    const p=S.pacts.find(x=>x.id===pid), it=rulesOf(p);
-    rulesEdit=it.length?it.map(r=>({t:r.t,d:r.d||''})):[{t:'',d:''}];
-    location.hash='#rules'; if(window.__v==='rules')render(true);
+    const pid=b.dataset.editrulesp, it=rulesOf(S.pacts.find(x=>x.id===pid));
+    pendingRulesOpen={pactId:pid,edit:it.length?it.map(r=>({t:r.t,d:r.d||''})):[{t:'',d:''}]};
+    if(location.hash==='#rules')route(); else location.hash='#rules';
   });
   q('[data-togglevis]',b=>b.onclick=async()=>{
     const p=S.pacts.find(x=>x.id===b.dataset.togglevis); if(!p)return;
@@ -1852,15 +1953,16 @@ function bind(){
   q('[data-nudge]',b=>b.onclick=()=>nudgeMember(b.dataset.nudge,b.dataset.nudgepact,b));
   q('[data-own]',b=>b.onclick=()=>makeOwner(b.dataset.pid,b.dataset.own));
   q('[data-unban]',b=>b.onclick=async()=>{const {error}=await sb.from('pact_bans').delete().match({pact_id:b.dataset.pid,user_id:b.dataset.unban}); if(error)return toast(error.message); S.bans=S.bans.filter(x=>!(x.pact_id===b.dataset.pid&&x.user_id===b.dataset.unban)); toast(`${pname(b.dataset.unban)} can rejoin`); render();});
-  q('[data-editrules]',b=>b.onclick=()=>{const it=rulesOf(P);rulesEdit=it.length?it.map(r=>({t:r.t,d:r.d||''})):[{t:'',d:''}];render(true);});
+  q('[data-editrules]',b=>b.onclick=()=>{const p=(rulesPactId&&S.pacts.find(x=>x.id===rulesPactId))||P, it=rulesOf(p);rulesEdit=it.length?it.map(r=>({t:r.t,d:r.d||''})):[{t:'',d:''}];render(true);});
   q('[data-rdel]',b=>b.onclick=()=>{syncRules();rulesEdit.splice(+b.dataset.rdel,1);render(false,true);});
   const ra=$('#rAdd'); if(ra) ra.onclick=()=>{syncRules();rulesEdit.push({t:'',d:''});render(false,true);const el=document.getElementById('rt-'+(rulesEdit.length-1));if(el)el.focus();};
   document.querySelectorAll('.rfields textarea').forEach(t=>{const f=()=>{t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'};f();t.addEventListener('input',f);});
   const rc=$('#rCancel'); if(rc) rc.onclick=()=>{rulesEdit=null;render(true);};
   const rs=$('#rSave'); if(rs) rs.onclick=async()=>{
-    syncRules(); const rows=rulesEdit.map(r=>({t:r.t.trim(),d:r.d.trim()})).filter(r=>r.t||r.d);
+    syncRules(); const rows=rulesEdit.map(r=>({t:(r.t||'').trim(),d:(r.d||'').trim()})).filter(r=>r.t||r.d);
     if(rows.some(r=>!r.t)){toast('Every rule needs a title');return;}
-    rs.disabled=true; const {data,error}=await sb.from('pacts').update({rules_items:rows.length?rows:null}).eq('id',P.id).select(); rs.disabled=false;
+    const pid=rulesPactId||P?.id; if(!pid)return;
+    rs.disabled=true; const {data,error}=await sb.from('pacts').update({rules_items:rows.length?rows:null}).eq('id',pid).select(); rs.disabled=false;
     if(error)return toast(error.message); if(!data?.length)return toast("You can't edit these rules");
     rulesEdit=null; toast('Rules saved'); await load(); render(true);};
   q('[data-delmsg]',b=>b.onclick=async()=>{if(!confirm('Delete this message?'))return; const id=+b.dataset.delmsg; const {error}=await sb.from('messages').delete().eq('id',id); if(error)return toast(error.message); S.messages=S.messages.filter(m=>m.id!==id); render();});
@@ -1877,3 +1979,6 @@ addEventListener('keydown',e=>{
 
 </body>
 </html>
+
+
+
