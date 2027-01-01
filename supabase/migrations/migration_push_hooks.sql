@@ -6,8 +6,9 @@
 -- project has no supabase_functions schema (which the Dashboard webhook form
 -- and supabase_functions.http_request depend on).
 --
--- Before running, replace <PUSH_WEBHOOK_SECRET> (three occurrences) with the
--- value of the PUSH_WEBHOOK_SECRET Supabase secret. Never commit the real one.
+-- Before running, replace <PUSH_WEBHOOK_SECRET> (two occurrences: the trigger
+-- function and the cron job) with the value of the PUSH_WEBHOOK_SECRET Supabase
+-- secret. Never commit the real one.
 
 -- ---------------------------------------------------------------------------
 -- 1. Nudge insert on public.notifications -> send-push
