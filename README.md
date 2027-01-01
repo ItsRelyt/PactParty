@@ -8,6 +8,7 @@ Group challenges (push-ups, pull-ups, study hours, anything custom). Static site
 - **Tutorial**: starts the first time an account signs in, and can be replayed from the You tab. Its status is kept in the user's Supabase auth metadata (`tutorial`), so no migration is needed.
 - **Update notes**: Discord-style "What's new" notes pop up once per update for existing users and can be reopened from **You → What's new**. Publish them from Supabase (rows in `release_notes`, after running `migration_release_notes.sql`) or from the `UPDATES` array in `index.html` (also used as a fallback).
 - **Admin**: the account with email `someoneplaysrocketleague@outlook.com` becomes admin on first sign-up (email must be confirmed). Admins can moderate public pacts.
+- **Install + offline + push**: the app is an installable PWA (`manifest.webmanifest`, `icons/`, `sw.js`, `js/pwa.js`). Logs written without a connection queue in IndexedDB and send once, `#home`/`#board`/`#chat` are app shortcuts, and You → Notifications holds the push preferences. `config.js` carries the VAPID public key for web push. Bump `V` in `sw.js` when the shell changes — users get a "New version ready" toast.
 
 ## Setup
 1. Create a Supabase project. In the SQL editor run, in order:
