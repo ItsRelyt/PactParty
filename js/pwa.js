@@ -20,7 +20,15 @@
     get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
   };
-  function isStandalone() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+  function isStandalone() {
+    // An installed desktop Chrome app runs in window-controls-overlay (first in the manifest's
+    // display_override), where display-mode: standalone does not match — the install gate
+    // would then cover the installed app and tell the person to install it.
+    return matchMedia('(display-mode: standalone)').matches
+      || matchMedia('(display-mode: window-controls-overlay)').matches
+      || matchMedia('(display-mode: minimal-ui)').matches
+      || navigator.standalone === true;
+  }
   function uuid() {
     try { if (crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) {}
     var b = new Uint8Array(16); (crypto || { getRandomValues: function (x) { for (var i = 0; i < x.length; i++) x[i] = Math.floor(Math.random() * 256); return x; } }).getRandomValues(b);
@@ -894,8 +902,11 @@
         });
       });
     }).catch(function () { /* the app works fine without a worker */ });
+    var hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (reloading) return;
+      // The first install claims this page too (clients.claim), so a reload here would throw
+      // away a fresh visitor's typing. Only refresh when a worker was already in charge.
+      if (reloading || !hadController) return;
       reloading = true;
       location.reload();
     });
