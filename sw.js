@@ -1,7 +1,7 @@
 /* Pact Party service worker — shell cache, push, background sync for the offline log queue.
    Bump V on every deploy that changes the shell. The page shows a "New version ready" toast
    and posts SKIP_WAITING; this worker never calls skipWaiting() on its own. */
-const V = 'pact-v1';
+const V = 'pact-v2';
 const CORE = V + '-core';
 
 const PRECACHE = [
@@ -104,7 +104,7 @@ async function staleWhileRevalidate(e, key) {
 /* ---------- push ---------- */
 self.addEventListener('push', e => {
   let d = {};
-  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : '' }; }
+  try { d = (e.data ? e.data.json() : {}) || {}; } catch (err) { d = { body: e.data ? e.data.text() : '' }; }
   const title = d.title || 'Pact Party';
   const opts = {
     body: d.body || '',

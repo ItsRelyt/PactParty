@@ -8,11 +8,17 @@
   var CFG = window.PACT_CONFIG || {};
   var $ = function (s) { return document.querySelector(s); };
 
-  var LS_INSTALL = 'pp-install', LS_IOS = 'pp-ios', LS_ASKED = 'pp-push-asked', LS_LOGGED = 'pp-logged';
-  var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var LS_INSTALL = 'pp-install', LS_ASKED = 'pp-push-asked', LS_LOGGED = 'pp-logged';
+  var UA = navigator.userAgent || '';
+  var ios = /iP(hone|ad|od)/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var android = /Android/i.test(UA);
+  // in-app browsers (Instagram, Facebook, TikTok…) cannot install a PWA
+  var webview = /(FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|TikTok|Twitter|Snapchat|; wv\))/i.test(UA) || (ios && !/Safari\//.test(UA));
+  // browsers that can fire beforeinstallprompt (Chrome, Edge, Samsung Internet, Opera — not iOS flavours)
+  var chromium = !ios && /(Chrome|Chromium|Edg|SamsungBrowser|OPR)\//.test(UA) && !/Firefox|FxiOS/.test(UA);
   var store = {
     get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    set: function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
   };
   function isStandalone() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
   function uuid() {
@@ -26,14 +32,15 @@
   var state = {
     user: null,
     deferredPrompt: null,
-    installCard: false,
-    iosCard: false,
+    gate: false,            // install gate is open
+    gateMode: '',           // 'prompt' | 'waiting' | 'ios' | 'manual'
     pushPrompt: false,
     pending: [],
     prefs: { nudges: true, deadline: true, last_day: true, quiet_hours: true },
     prefsAvailable: true,
     serverReady: true,
     pushStatus: 'unknown',
+    busy: false,
     updating: false
   };
 
@@ -170,10 +177,7 @@
   }
 
   function afterLog() {
-    if (!store.get(LS_LOGGED)) {
-      store.set(LS_LOGGED, '1');
-    }
-    if (ios && !isStandalone() && !store.get(LS_IOS)) state.iosCard = true;
+    if (!store.get(LS_LOGGED)) store.set(LS_LOGGED, '1');
     maybePushPrompt();
   }
   async function maybePushPrompt() {
@@ -271,6 +275,17 @@
   async function getSW() {
     try { return await navigator.serviceWorker.getRegistration(); } catch (e) { return null; }
   }
+  async function swReady() {
+    try {
+      var reg = await getSW();
+      if (reg) return reg;
+      if (!('serviceWorker' in navigator)) return null;
+      return await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise(function (res) { setTimeout(function () { res(null); }, 5000); })
+      ]);
+    } catch (e) { return null; }
+  }
   async function refreshPushState() {
     if (!pushSupported()) { state.pushStatus = 'unsupported'; return; }
     var perm = Notification.permission;
@@ -282,8 +297,8 @@
     state.sub = sub;
     state.pushStatus = sub ? 'subscribed' : 'granted';
   }
-  async function saveToken(keys) {
-    if (!A.me || !keys || !keys.endpoint) return;
+  /* the device subscription row: delete-then-insert keeps one row per endpoint */
+  async function writeToken(keys) {
     var row = {
       user_id: A.me.id, endpoint: keys.endpoint, p256dh: keys.p256dh, auth: keys.auth,
       user_agent: (navigator.userAgent || '').slice(0, 240), last_seen: new Date().toISOString(), enabled: true
@@ -292,97 +307,191 @@
       await db().from('device_tokens').delete().eq('endpoint', keys.endpoint);
       var res = await db().from('device_tokens').insert(row);
       if (res && res.error) {
-        if (isMissingTable(res.error)) state.serverReady = false;
-        else if (!isDuplicate(res.error)) console.debug('device_tokens', res.error.message);
+        if (isMissingTable(res.error)) { state.serverReady = false; return 'missing'; }
+        if (isDuplicate(res.error)) return 'ok';
+        console.debug('device_tokens', res.error.message);
+        return 'fail';
       }
-    } catch (e) { state.serverReady = false; }
+      return 'ok';
+    } catch (e) { return 'fail'; }
+  }
+  /* a failed write (offline, flaky) is parked in IndexedDB and retried on the next start / reconnect */
+  async function saveToken(keys) {
+    if (!A.me || !keys || !keys.endpoint) return false;
+    var r = await writeToken(keys);
+    if (r === 'ok') {
+      await idbOp('meta', 'readwrite', function (s) { return s.delete('pending_token'); }).catch(function () {});
+      return true;
+    }
+    if (r === 'fail') await metaPut('pending_token', { endpoint: keys.endpoint, p256dh: keys.p256dh, auth: keys.auth, user_id: A.me.id });
+    return false;
+  }
+  async function flushPendingToken() {
+    if (!A.me || navigator.onLine === false || Notification.permission !== 'granted') return;
+    var row = await metaGet('pending_token');
+    var p = row && row.value;
+    if (!p || !p.endpoint || p.user_id !== A.me.id) return;
+    await saveToken({ endpoint: p.endpoint, p256dh: p.p256dh, auth: p.auth });
+  }
+  /* the service worker re-subscribes in the background and leaves the new subscription here */
+  async function consumePendingSubscription() {
+    if (!A.me || navigator.onLine === false) return;
+    var row = await metaGet('pending_subscription');
+    var p = row && row.value;
+    if (!p || !p.endpoint) return;
+    await saveToken({ endpoint: p.endpoint, p256dh: p.p256dh, auth: p.auth });
+    await idbOp('meta', 'readwrite', function (s) { return s.delete('pending_subscription'); }).catch(function () {});
+  }
+  function endpointKey(endpoint) {
+    var h = 2166136261, s = String(endpoint || '');
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(16);
+  }
+  /* one-time "notifications are on" push. Never blocks or fails the subscribe flow. */
+  async function sendWelcome(endpoint) {
+    try {
+      if (!endpoint || !CFG.supabaseUrl) return;
+      var se = await db().auth.getSession();
+      var tok = se && se.data && se.data.session && se.data.session.access_token;
+      if (!tok) return;
+      await fetch(String(CFG.supabaseUrl).replace(/\/$/, '') + '/functions/v1/send-push', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+        body: JSON.stringify({
+          kind: 'welcome',
+          title: 'Notifications are on',
+          body: "Thanks — we'll ping you when a pact-mate nudges you or a deadline is close.",
+          url: '/#notifications',
+          refKey: 'welcome-' + endpointKey(endpoint)
+        })
+      });
+    } catch (e) {}
   }
   async function subscribe() {
+    if (state.busy) return false;
     if (!pushSupported()) { A.toast && A.toast("This browser can't show notifications"); return false; }
     if (!vapidOk()) { A.toast && A.toast('Push is not configured yet', 3200); return false; }
-    var perm = Notification.permission;
-    if (perm !== 'granted') { try { perm = await Notification.requestPermission(); } catch (e) { perm = 'denied'; } }
-    if (perm !== 'granted') { store.set(LS_ASKED, '1'); state.pushPrompt = false; await refreshPushState(); paintDialog(); onRender(); return false; }
+    state.busy = true;
     try {
-      var reg = await navigator.serviceWorker.ready;
+      var perm = Notification.permission;
+      if (perm !== 'granted') { try { perm = await Notification.requestPermission(); } catch (e) { perm = 'denied'; } }
+      if (perm !== 'granted') { store.set(LS_ASKED, '1'); state.pushPrompt = false; await refreshPushState(); paintDialog(); onRender(); return false; }
+      var reg = await swReady();
+      if (!reg || !reg.pushManager) throw new Error('no push manager');
       var sub = await reg.pushManager.getSubscription();
       if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(CFG.vapidPublicKey) });
       var j = sub.toJSON();
-      await saveToken({ endpoint: j.endpoint, p256dh: j.keys && j.keys.p256dh, auth: j.keys && j.keys.auth });
+      var keys = { endpoint: j.endpoint, p256dh: j.keys && j.keys.p256dh, auth: j.keys && j.keys.auth };
+      await saveToken(keys);
       state.sub = sub;
       store.set(LS_ASKED, '1');
       state.pushPrompt = false;
       await refreshPushState();
       paintDialog(); onRender();
       A.toast && A.toast('Notifications on for this device');
+      sendWelcome(keys.endpoint);
       return true;
     } catch (e) {
       await refreshPushState();
       paintDialog(); onRender();
       A.toast && A.toast('Could not turn on notifications on this device', 3600);
       return false;
-    }
+    } finally { state.busy = false; }
   }
   async function unsubscribe() {
-    var endpoint = null;
+    if (state.busy) return;
+    state.busy = true;
     try {
-      var reg = await getSW();
-      var sub = reg ? await reg.pushManager.getSubscription() : null;
-      if (sub) { endpoint = sub.endpoint; try { await sub.unsubscribe(); } catch (e) {} }
-    } catch (e) {}
-    if (endpoint) { try { await db().from('device_tokens').delete().eq('endpoint', endpoint); } catch (e) {} }
-    state.sub = null;
-    store.set(LS_ASKED, '');               // the prompt can come back on the next log
-    await refreshPushState();
-    paintDialog(); onRender();
-    A.toast && A.toast('Notifications off for this device');
+      var endpoint = null;
+      try {
+        var reg = await getSW();
+        var sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
+        if (sub) { endpoint = sub.endpoint; try { await sub.unsubscribe(); } catch (e) {} }
+      } catch (e) {}
+      if (endpoint) { try { await db().from('device_tokens').delete().eq('endpoint', endpoint); } catch (e) {} }
+      state.sub = null;
+      store.set(LS_ASKED, '');               // the prompt can come back on the next log
+      await refreshPushState();
+      paintDialog(); onRender();
+      A.toast && A.toast('Notifications off for this device');
+    } finally { state.busy = false; }
   }
+  /* on every start, keep the token row fresh — and re-create it if the row is gone */
   async function refreshLastSeen() {
     if (!pushSupported() || Notification.permission !== 'granted' || !A.me) return;
     var reg = await getSW();
-    if (!reg) return;
+    if (!reg || !reg.pushManager) return;
+    var sub = null;
+    try { sub = await reg.pushManager.getSubscription(); } catch (e) { return; }
+    if (!sub) return;
+    state.sub = sub;
+    var res = null;
     try {
-      var sub = await reg.pushManager.getSubscription();
-      if (!sub) return;
-      state.sub = sub;
-      await db().from('device_tokens').update({ last_seen: new Date().toISOString(), enabled: true }).eq('endpoint', sub.endpoint);
+      res = await db().from('device_tokens').update({ last_seen: new Date().toISOString(), enabled: true }).eq('endpoint', sub.endpoint).select('id');
+    } catch (e) { res = { error: e }; }
+    if (res && !res.error && res.data && res.data.length) return;
+    try {
+      var j = sub.toJSON();
+      await saveToken({ endpoint: j.endpoint, p256dh: j.keys && j.keys.p256dh, auth: j.keys && j.keys.auth });
     } catch (e) {}
   }
 
   /* ---------- notification preferences ---------- */
   function isMissingPrefs(e) { return isMissingTable(e); }
+  var prefsTouched = false, prefsWrite = Promise.resolve();
   async function loadPrefs() {
+    prefsTouched = false;
     state.prefs = { nudges: true, deadline: true, last_day: true, quiet_hours: true };
     state.prefsAvailable = true;
     if (!A.me) return;
     try {
       var res = await db().from('notification_prefs').select('nudges,deadline,last_day,quiet_hours').eq('user_id', A.me.id).maybeSingle();
+      if (prefsTouched) return;                 // the user toggled something while this was in flight
       if (res.error) { if (isMissingPrefs(res.error)) state.prefsAvailable = false; return; }
       var d = res.data;
       if (d) state.prefs = { nudges: !!d.nudges, deadline: !!d.deadline, last_day: !!d.last_day, quiet_hours: !!d.quiet_hours };
     } catch (e) { state.prefsAvailable = false; }
   }
-  async function savePrefs(patch) {
+  function savePrefs(patch) {
+    prefsTouched = true;
     state.prefs = Object.assign({}, state.prefs, patch);
     paintDialog();
-    if (!A.me || !state.prefsAvailable) return;
-    try {
-      var res = await db().from('notification_prefs').upsert(Object.assign({
-        user_id: A.me.id, updated_at: new Date().toISOString()
-      }, state.prefs), { onConflict: 'user_id' });
-      if (res && res.error) {
-        if (isMissingPrefs(res.error)) { state.prefsAvailable = false; paintDialog(); }
-        else A.toast && A.toast("Couldn't save that setting", 3000);
-      }
-    } catch (e) { A.toast && A.toast("Couldn't save that setting", 3000); }
+    if (!A.me || !state.prefsAvailable) return Promise.resolve();
+    var row = Object.assign({ user_id: A.me.id, updated_at: new Date().toISOString() }, state.prefs);
+    // one write at a time, newest values last, so quick toggles cannot land out of order
+    prefsWrite = prefsWrite.catch(function () {}).then(async function () {
+      try {
+        var res = await db().from('notification_prefs').upsert(row, { onConflict: 'user_id' });
+        if (res && res.error) {
+          if (isMissingPrefs(res.error)) { state.prefsAvailable = false; paintDialog(); }
+          else A.toast && A.toast("Couldn't save that setting", 3000);
+        }
+      } catch (e) { A.toast && A.toast("Couldn't save that setting", 3000); }
+    });
+    return prefsWrite;
   }
 
   /* ---------- UI: banner, update toast, cards, settings dialog ---------- */
   var IC = {
     bell: '<svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>',
     share: '<svg class="share-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/></svg>',
+    check: '<svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>',
+    chev: '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
     plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>'
   };
+
+  function gateHtml() {
+    return '<dialog id="pwaGate" class="pwa-gate" aria-labelledby="pwaGateTitle">' +
+      '<div class="gate-card">' +
+        '<div class="gate-art"><img src="icons/icon-192.png" alt="" width="72" height="72"></div>' +
+        '<h2 id="pwaGateTitle">Install Pact Party</h2>' +
+        '<p class="gate-why" id="pwaGateWhy">Instant one-tap logging, works offline, and pings you when a deadline is close.</p>' +
+        '<div id="pwaGateSteps"></div>' +
+        '<div class="gate-acts" id="pwaGateActs"></div>' +
+        '<p class="pwa-note" id="pwaGateNote"></p>' +
+      '</div>' +
+    '</dialog>';
+  }
 
   function dialogHtml() {
     return '<dialog id="pwaNotifDlg" aria-labelledby="pwaNotifTitle">' +
@@ -411,7 +520,7 @@
     document.body.insertAdjacentHTML('beforeend',
       '<div id="pwaOffline" class="pwa-offline" role="status" aria-live="polite">Offline — logs will send when you\'re back.</div>' +
       '<div id="pwaUpdate" class="pwa-update" role="status"><span>New version ready</span><button type="button" id="pwaUpdateBtn">Refresh</button></div>' +
-      dialogHtml());
+      dialogHtml() + gateHtml());
 
     $('#pwaUpdateBtn').onclick = function () { doRefresh(); };
     $('#pwaNotifClose').onclick = function () { var d = $('#pwaNotifDlg'); if (d) d.close(); };
@@ -425,6 +534,8 @@
     });
     var dlg = $('#pwaNotifDlg');
     if (dlg) dlg.addEventListener('close', function () { updateToast(); });
+    var gate = $('#pwaGate');
+    if (gate) gate.addEventListener('cancel', function (e) { e.preventDefault(); });   // Esc never skips the install step
     document.addEventListener('toggle', function (e) {
       if (e.target && e.target.tagName === 'DIALOG') updateToast();
     }, true);
@@ -464,44 +575,9 @@
     }
   }
 
-  /* home view extras: install card, iOS card, push prompt, pending rows */
-  function homeInsert(html) {
-    var hero = $('#main .hero');
-    if (hero) { hero.insertAdjacentHTML('afterend', html); return true; }
-    var view = $('#main .view');
-    if (view) { view.insertAdjacentHTML('afterbegin', html); return true; }
-    return false;
-  }
+  /* home view extras: push prompt, pending rows (installing is handled by the gate) */
   function paintHome() {
     if (!A.me || window.__v !== 'home') return;
-
-    if (state.installCard && !isStandalone() && !store.get(LS_INSTALL) && !$('#pwaInstall')) {
-      if (homeInsert(
-        '<div class="card pwa-card" id="pwaInstall" style="order:-1">' +
-          '<div class="pwa-ic"><img src="icons/icon-192.png" alt="" width="44" height="44"></div>' +
-          '<div class="pwa-txt"><b>Install Pact Party for quick logging</b><span class="sub">One tap from your home screen — works offline.</span></div>' +
-          '<div class="pwa-acts"><button type="button" class="btn sm hi" id="pwaInstallGo">Install</button>' +
-          '<button type="button" class="btn sm ghost" id="pwaInstallNo">Not now</button></div>' +
-        '</div>')) {
-        $('#pwaInstallGo').onclick = doInstall;
-        $('#pwaInstallNo').onclick = function () { store.set(LS_INSTALL, 'dismissed'); state.installCard = false; state.deferredPrompt = null; removeEl('#pwaInstall'); };
-      }
-    }
-
-    if (state.iosCard && !isStandalone() && !store.get(LS_IOS) && !$('#pwaIos')) {
-      if (homeInsert(
-        '<div class="card pwa-card" id="pwaIos" style="order:-1">' +
-          '<div class="pwa-ic"><img src="icons/apple-touch-icon-180.png" alt="" width="44" height="44"></div>' +
-          '<div class="pwa-txt"><b>Add Pact Party to your home screen</b>' +
-          '<span class="sub">Tap ' + IC.share + ' Share, then <b>Add to Home Screen</b>.</span></div>' +
-          '<div class="pwa-acts"><button type="button" class="btn sm hi" id="pwaIosGot">Got it</button>' +
-          '<button type="button" class="btn sm ghost" id="pwaIosNo">Don\'t remind me</button></div>' +
-        '</div>')) {
-        var done = function (v) { store.set(LS_IOS, v); state.iosCard = false; removeEl('#pwaIos'); };
-        $('#pwaIosGot').onclick = function () { done('done'); };
-        $('#pwaIosNo').onclick = function () { done('never'); };
-      }
-    }
 
     if (!A.P) return;
 
@@ -541,18 +617,25 @@
       '</div></div>';
   }
 
-  /* You view: a Notifications card */
+  /* You view: a Notifications settings row */
   function paintYou() {
     if (!A.me || window.__v !== 'you') return;
     if ($('#pwaYouCard')) { paintYouCard(); return; }
     var host = $('#signOut2') || $('#main .ygrid .a-s');
-    if (!host) return;
-    host.insertAdjacentHTML('beforebegin',
-      '<div class="card" id="pwaYouCard">' +
-        '<div class="row"><h3>Notifications</h3><span class="pill" id="pwaYouPill">Off</span></div>' +
-        '<p class="sub" style="margin-top:8px" id="pwaYouTxt">Get a ping when someone nudges you or your pact\'s deadline is close.</p>' +
-        '<div class="btnrow" style="margin-top:14px"><button type="button" class="btn sm" id="pwaNotifOpen">Notification settings</button></div>' +
-      '</div>');
+    var html =
+      '<div class="card pwa-setcard" id="pwaYouCard">' +
+        '<button type="button" class="pwa-setrow" id="pwaNotifOpen" aria-haspopup="dialog">' +
+          '<span class="pwa-set-ic">' + IC.bell + '</span>' +
+          '<span class="pwa-set-txt"><b>Notifications</b><span class="sub" id="pwaYouTxt">Tap to turn on notifications for this device.</span></span>' +
+          '<span class="pill" id="pwaYouPill">Off</span>' + IC.chev +
+        '</button>' +
+      '</div>';
+    var wide = false;
+    try { wide = matchMedia('(min-width:1024px)').matches; } catch (e) {}
+    var anchor = wide ? null : $('#main .ygrid > .a-p');
+    if (anchor) anchor.insertAdjacentHTML('afterend', html);
+    else if (host) host.insertAdjacentHTML('beforebegin', html);
+    else return;
     $('#pwaNotifOpen').onclick = openDialog;
     paintYouCard();
   }
@@ -564,10 +647,46 @@
     pill.textContent = label;
     pill.classList.toggle('up', s === 'subscribed');
     if (txt) txt.textContent = s === 'subscribed'
-      ? 'Push is on for this device. You get nudges, and deadline reminders you asked for.'
-      : s === 'denied' ? 'Notifications are blocked for this site. Turn them back on in your browser\'s site settings.'
+      ? 'On for this device. Tap to choose nudges, deadlines and quiet hours.'
+      : s === 'denied' ? 'Blocked in your browser. Turn them back on for this site to get pings again.'
       : s === 'unsupported' ? 'This browser doesn\'t support push notifications — the app still works normally.'
-      : 'Get a ping when someone nudges you or your pact\'s deadline is close.';
+      : 'Tap to turn on pings for nudges and deadlines.';
+  }
+
+  /* Alerts view: a prominent "Turn on notifications" banner until it is on */
+  function paintAlerts() {
+    if (!A.me || window.__v !== 'notifications') return;
+    var s = state.pushStatus;
+    var kind = (s === 'default' || s === 'granted') ? 'cta' : s === 'subscribed' ? 'on' : s === 'denied' ? 'blocked' : '';
+    var el = $('#pwaAlertsBanner');
+    if (!kind) { if (el) el.remove(); return; }
+    if (el && el.dataset.k === kind) return;
+    if (el) el.remove();
+    var html = '';
+    if (kind === 'cta') {
+      html = '<div class="card pwa-card pwa-alert" id="pwaAlertsBanner" data-k="cta">' +
+        '<div class="pwa-ic">' + IC.bell + '</div>' +
+        '<div class="pwa-txt"><b>Turn on notifications</b><span class="sub">Get a ping when a pact-mate nudges you or your pact\'s deadline is close.</span></div>' +
+        '<div class="pwa-acts"><button type="button" class="btn sm hi" id="pwaAlertsGo">Turn on notifications</button></div>' +
+        '</div>';
+    } else if (kind === 'on') {
+      html = '<div class="card pwa-card pwa-alert" id="pwaAlertsBanner" data-k="on">' +
+        '<div class="pwa-ic">' + IC.check + '</div>' +
+        '<div class="pwa-txt"><b>Notifications are on</b><span class="sub">Nudges and deadline reminders will show up on this device.</span></div>' +
+        '<div class="pwa-acts"><button type="button" class="btn sm ghost" id="pwaAlertsManage">Manage</button></div>' +
+        '</div>';
+    } else {
+      html = '<div class="card pwa-card pwa-alert" id="pwaAlertsBanner" data-k="blocked">' +
+        '<div class="pwa-ic">' + IC.bell + '</div>' +
+        '<div class="pwa-txt"><b>Notifications are blocked</b><span class="sub">Allow notifications for this site in your browser settings to get pings.</span></div>' +
+        '</div>';
+    }
+    var head = $('#main .page-title');
+    if (head) head.insertAdjacentHTML('afterend', html);
+    else if ($('#main .view')) $('#main .view').insertAdjacentHTML('afterbegin', html);
+    else return;
+    var go = $('#pwaAlertsGo'); if (go) go.onclick = function () { subscribe(); };
+    var mg = $('#pwaAlertsManage'); if (mg) mg.onclick = openDialog;
   }
 
   function deviceLine() {
@@ -617,30 +736,147 @@
     updateToast();
   }
 
-  /* ---------- install ---------- */
+  /* ---------- install gate ---------- */
+  var PROMPT_WAIT = 6000;
+  var gateTimer = null;
+  function gateBlocked() {
+    if (isStandalone()) return false;
+    var v = store.get(LS_INSTALL);
+    return v !== 'done' && v !== 'skipped';
+  }
+  /* how this browser has to be installed */
+  function installPlatform() {
+    if (state.deferredPrompt) return 'prompt';       // Chrome/Edge: native install prompt
+    if (ios) return webview ? 'manual' : 'ios';      // Safari: Share -> Add to Home Screen
+    if (webview) return 'manual';                    // in-app browsers cannot install at all
+    if (chromium) return 'waiting';                  // Chrome/Edge/Samsung: prompt may still arrive
+    return 'manual';                                 // Firefox and other browsers that cannot install
+  }
+  function armGateTimer() {
+    clearTimeout(gateTimer);
+    if (state.gateMode !== 'waiting' || state.deferredPrompt) return;
+    gateTimer = setTimeout(function () {
+      if (!state.gate || state.deferredPrompt || state.gateMode !== 'waiting') return;
+      state.gateMode = 'manual';
+      renderGate();
+    }, PROMPT_WAIT);
+  }
+  function paintGate() {
+    var g = $('#pwaGate');
+    if (!g) return;
+    if (!gateBlocked()) {
+      clearTimeout(gateTimer);
+      state.gate = false;
+      if (g.open) { try { g.close(); } catch (e) {} }
+      return;
+    }
+    if (!state.gateMode) { state.gate = true; state.gateMode = installPlatform(); }
+    if (state.gateMode === 'waiting' && state.deferredPrompt) state.gateMode = 'prompt';
+    state.gate = true;
+    renderGate();
+    if (!g.open) { try { g.showModal(); } catch (e) { try { g.show(); } catch (e2) {} } }
+    armGateTimer();
+  }
+  function renderGate() {
+    var steps = $('#pwaGateSteps'), acts = $('#pwaGateActs'), note = $('#pwaGateNote');
+    var title = $('#pwaGateTitle'), why = $('#pwaGateWhy');
+    if (!steps || !acts || !title || !why) return;
+    var mode = state.gateMode || 'manual';
+    var pitch = 'Instant one-tap logging, works offline, and pings you when a deadline is close.';
+    if (mode === 'prompt' || mode === 'waiting') {
+      title.textContent = 'Install Pact Party';
+      why.textContent = pitch;
+      steps.innerHTML = '';
+      acts.innerHTML = '<button type="button" class="btn block hi" id="pwaGateInstall"' + (mode === 'waiting' ? ' disabled' : '') + '>' +
+        (mode === 'waiting' ? 'Getting the installer ready…' : 'Install Pact Party') + '</button>';
+      note.textContent = mode === 'waiting'
+        ? 'Hang on a second — your browser is preparing the install.'
+        : 'Free, and it opens like a normal app from your home screen.';
+      var b = $('#pwaGateInstall');
+      if (b) b.onclick = doInstall;
+      return;
+    }
+    if (mode === 'ios') {
+      title.textContent = 'Add Pact Party to your Home Screen';
+      why.textContent = pitch;
+      steps.innerHTML =
+        '<ol class="gate-steps">' +
+          '<li><span class="snum">1</span><span>Tap the <b>Share</b> button ' + IC.share + ' in Safari\'s toolbar</span></li>' +
+          '<li><span class="snum">2</span><span>Scroll down and tap <b>Add to Home Screen</b></span></li>' +
+          '<li><span class="snum">3</span><span>Tap <b>Add</b>, then open Pact Party from your home screen</span></li>' +
+        '</ol>';
+      acts.innerHTML = '';
+      note.textContent = 'Safari installs apps this way — the home-screen app is Pact Party.';
+      return;
+    }
+    // 'manual': the browser cannot offer an install prompt — explain, then let them through
+    title.textContent = 'Install Pact Party';
+    why.textContent = pitch;
+    if (chromium && !webview) {
+      steps.innerHTML =
+        '<ol class="gate-steps">' +
+          '<li><span class="snum">1</span><span>Open your browser menu <b>⋮</b> — or the install icon in the address bar</span></li>' +
+          '<li><span class="snum">2</span><span>Choose <b>Install app</b> or <b>Add to Home screen</b></span></li>' +
+        '</ol>';
+      note.textContent = 'You can carry on in the browser if you\'d rather install later.';
+    } else if (ios && webview) {
+      steps.innerHTML =
+        '<ol class="gate-steps">' +
+          '<li><span class="snum">1</span><span>Tap <b>•••</b> and choose <b>Open in Safari</b></span></li>' +
+          '<li><span class="snum">2</span><span>In Safari tap <b>Share</b> ' + IC.share + ', then <b>Add to Home Screen</b></span></li>' +
+        '</ol>';
+      note.textContent = 'In-app browsers can\'t install apps — Safari can.';
+    } else {
+      steps.innerHTML = '<p class="gate-manual">This browser can\'t install Pact Party. Open it in <b>Chrome</b> (Android or desktop) or <b>Safari</b> (iPhone), then install it there.</p>';
+      note.textContent = 'You can keep using this browser tab for now.';
+    }
+    acts.innerHTML = '<button type="button" class="btn block ghost" id="pwaGateContinue">Continue in browser</button>';
+    var c = $('#pwaGateContinue');
+    if (c) c.onclick = continueInBrowser;
+  }
+  function continueInBrowser() {
+    store.set(LS_INSTALL, 'skipped');
+    clearTimeout(gateTimer);
+    state.gate = false;
+    var g = $('#pwaGate');
+    if (g && g.open) { try { g.close(); } catch (e) {} }
+  }
   async function doInstall() {
     var dp = state.deferredPrompt;
-    state.installCard = false;
-    removeEl('#pwaInstall');
     if (!dp) return;
+    var btn = $('#pwaGateInstall');
+    if (btn) btn.disabled = true;
+    var accepted = false;
     try {
       dp.prompt();
       var choice = await dp.userChoice;
-      store.set(LS_INSTALL, choice && choice.outcome === 'accepted' ? 'done' : 'dismissed');
+      accepted = !!(choice && choice.outcome === 'accepted');
     } catch (e) {}
-    state.deferredPrompt = null;
+    state.deferredPrompt = null;                    // the same prompt object can only be used once
+    if (accepted) {
+      store.set(LS_INSTALL, 'done');
+      clearTimeout(gateTimer);
+      state.gate = false;
+      var g = $('#pwaGate');
+      if (g && g.open) { try { g.close(); } catch (e) {} }
+      return;
+    }
+    // the browser won't show that prompt again: fall back to manual instructions
+    state.gateMode = 'manual';
+    renderGate();
   }
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
     state.deferredPrompt = e;
-    if (store.get(LS_INSTALL) || isStandalone()) return;
-    state.installCard = true;
-    if (A.me) { ensureUi(); paintHome(); }
+    if (state.gate && state.gateMode !== 'prompt') { state.gateMode = 'prompt'; renderGate(); }
   });
   window.addEventListener('appinstalled', function () {
     store.set(LS_INSTALL, 'done');
-    state.installCard = false;
-    removeEl('#pwaInstall');
+    clearTimeout(gateTimer);
+    state.gate = false;
+    state.deferredPrompt = null;
+    var g = $('#pwaGate');
+    if (g && g.open) { try { g.close(); } catch (e) {} }
   });
 
   /* ---------- service worker ---------- */
@@ -693,6 +929,7 @@
     ensureUi();
     syncOnline();
     paintHome();
+    paintAlerts();
     paintYou();
     updateToast();
   }
@@ -701,7 +938,7 @@
   async function setUser(user) {
     state.user = user || null;
     if (!user) {
-      state.pending = []; state.pushPrompt = false; state.iosCard = false; state.installCard = false;
+      state.pending = []; state.pushPrompt = false;
       var d = $('#pwaNotifDlg'); if (d && d.open) d.close();
       setUnread(0);
       return;
@@ -709,26 +946,34 @@
     ensureUi();
     await refreshPending();
     await refreshPushState();
+    paintAlerts(); paintYouCard(); paintGate();
     writeSessionMeta();
-    refreshLastSeen();
+    refreshLastSeen().then(flushPendingToken);
+    consumePendingSubscription();
     loadPrefs().then(function () { paintDialog(); });
-    if (isStandalone() && !store.get(LS_INSTALL)) store.set(LS_INSTALL, 'done');
-    if (store.get(LS_INSTALL) === 'done' || isStandalone()) state.installCard = false;
     syncOnline();
     flush();
   }
 
-  /* ---------- boot ---------- */
-  ensureUi();
-  syncOnline();
-  registerSW();
-  window.addEventListener('online', function () { syncOnline(); flush(); });
-  window.addEventListener('offline', function () { syncOnline(); });
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden) return;
+  async function onVisible() {
     syncOnline();
     if (navigator.onLine !== false) flush();
-  });
+    paintGate();
+    if (!A.me) return;
+    var before = state.pushStatus;
+    await flushPendingToken();
+    await refreshPushState();
+    if (before !== state.pushStatus) { paintDialog(); onRender(); }
+  }
+
+  /* ---------- boot ---------- */
+  ensureUi();
+  paintGate();
+  syncOnline();
+  registerSW();
+  window.addEventListener('online', function () { syncOnline(); flush(); flushPendingToken(); });
+  window.addEventListener('offline', function () { syncOnline(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) onVisible(); });
   if (A.me) setUser(A.me);
 
   window.PACT_PWA = {
