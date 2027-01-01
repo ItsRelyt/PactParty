@@ -1,0 +1,262 @@
+// Pure helpers shared by the push Edge Functions. No Deno or network APIs here so
+// the same file can be tested with `node --test` outside Supabase.
+
+export type PushKind = "nudge" | "deadline" | "last_day";
+
+export const PUSH_KINDS: readonly PushKind[] = ["nudge", "deadline", "last_day"];
+
+export const QUIET_START_HOUR = 22;
+export const QUIET_END_HOUR = 7;
+
+export function isPushKind(value: unknown): value is PushKind {
+  return typeof value === "string" && (PUSH_KINDS as readonly string[]).includes(value);
+}
+
+export function prefColumn(kind: PushKind): "nudges" | "deadline" | "last_day" {
+  return kind === "nudge" ? "nudges" : kind;
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+export type LocalParts = {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  second: number;
+};
+
+function formatter(tz: string): Intl.DateTimeFormat {
+  const options: Intl.DateTimeFormatOptions = {
+    hour12: false,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  };
+  try {
+    return new Intl.DateTimeFormat("en-CA", { ...options, timeZone: tz });
+  } catch {
+    // Unknown or empty time zone: fall back to UTC.
+    return new Intl.DateTimeFormat("en-CA", { ...options, timeZone: "UTC" });
+  }
+}
+
+export function localParts(date: Date, tz?: string | null): LocalParts {
+  const parts = formatter(tz || "UTC").formatToParts(date);
+  const pick = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  const hour = pick("hour") % 24;
+  return { year: pick("year"), month: pick("month"), day: pick("day"), hour, minute: pick("minute"), second: pick("second") };
+}
+
+/** The calendar date (YYYY-MM-DD) the given instant falls on in `tz`. */
+export function localDateString(date: Date, tz?: string | null): string {
+  const p = localParts(date, tz);
+  return `${p.year}-${pad(p.month)}-${pad(p.day)}`;
+}
+
+/** 22:00–07:00 local time is quiet unless the person turned quiet hours off. */
+export function isQuietHours(date: Date, tz?: string | null): boolean {
+  const { hour } = localParts(date, tz);
+  return hour >= QUIET_START_HOUR || hour < QUIET_END_HOUR;
+}
+
+export function addDays(dateStr: string, days: number): string {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d));
+  t.setUTCDate(t.getUTCDate() + days);
+  return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`;
+}
+
+/** Whole days from `fromDate` to `toDate` (both YYYY-MM-DD). */
+export function daysBetween(fromDate: string, toDate: string): number {
+  const asUtc = (s: string) => {
+    const [y, m, d] = s.split("-").map(Number);
+    return Date.UTC(y, m - 1, d);
+  };
+  return Math.round((asUtc(toDate) - asUtc(fromDate)) / 86_400_000);
+}
+
+function tzOffsetMs(instant: Date, tz?: string | null): number {
+  const p = localParts(instant, tz);
+  const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+  return asUtc - (instant.getTime() - (instant.getTime() % 1000));
+}
+
+/** The instant (UTC) at which the given local calendar date starts in `tz`. */
+export function startOfLocalDay(dateStr: string, tz?: string | null): Date {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const midnight = Date.UTC(y, m - 1, d);
+  const first = midnight - tzOffsetMs(new Date(midnight), tz);
+  const settled = midnight - tzOffsetMs(new Date(first), tz);
+  return new Date(settled);
+}
+
+export function clampText(value: unknown, max: number): string {
+  if (typeof value !== "string") return "";
+  return value.replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+/** Only in-app hash routes are allowed, so a notification can never open an external site. */
+export function safeUrl(value: unknown): string {
+  if (typeof value !== "string") return "/";
+  const url = value.trim();
+  if (!url.startsWith("/") || url.startsWith("//")) return "/";
+  return url.slice(0, 300);
+}
+
+export function safeTag(value: unknown, fallback: string): string {
+  const tag = clampText(value, 64).replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
+  return tag || fallback;
+}
+
+export type PushPayload = { title: string; body: string; url: string; tag: string };
+
+export function buildPayload(input: {
+  title?: unknown;
+  body?: unknown;
+  url?: unknown;
+  tag?: unknown;
+}, fallbackTag = "pactparty"): PushPayload {
+  return {
+    title: clampText(input.title, 120) || "Pact Party",
+    body: clampText(input.body, 240),
+    url: safeUrl(input.url),
+    tag: safeTag(input.tag, fallbackTag),
+  };
+}
+
+export function formatAmount(value: number): string {
+  const rounded = Math.round(value * 100) / 100;
+  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(rounded);
+}
+
+export type PushCopy = { title: string; body: string };
+
+export function nudgeCopy(actorName: string, pactName: string): PushCopy {
+  const who = clampText(actorName, 40) || "Someone";
+  const pact = clampText(pactName, 60);
+  return {
+    title: `${who} nudged you`,
+    body: pact ? `${pact} — you haven't logged today.` : "You haven't logged today.",
+  };
+}
+
+export function deadlineCopy(pactName: string, total: number, target: number, unit: string): PushCopy {
+  const name = clampText(pactName, 60) || "Your pact";
+  const remaining = Math.max(0, target - total);
+  const u = clampText(unit, 20);
+  return {
+    title: `${name} ends in 3 days`,
+    body: remaining > 0
+      ? `${formatAmount(total)} of ${formatAmount(target)} ${u} — ${formatAmount(remaining)} to go.`
+      : `${formatAmount(total)} of ${formatAmount(target)} ${u} logged.`,
+  };
+}
+
+export function lastDayCopy(pactName: string, total: number, target: number, unit: string): PushCopy {
+  const name = clampText(pactName, 60) || "Your pact";
+  const remaining = Math.max(0, target - total);
+  const u = clampText(unit, 20);
+  return {
+    title: `${name} ends today`,
+    body: remaining > 0
+      ? `You haven't logged today. ${formatAmount(remaining)} ${u} left to reach ${formatAmount(target)}.`
+      : `You haven't logged today. Add one before the day's out.`,
+  };
+}
+
+export function chunk<T>(items: readonly T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
+  return out;
+}
+
+export type PactInfo = {
+  id: string;
+  name: string;
+  target: number;
+  unit: string;
+  endsOn: string;
+  startsOn: string | null;
+};
+
+export type MemberInfo = { userId: string; tz: string | null; loggedToday: boolean };
+
+export type ReminderJob = {
+  kind: "deadline" | "last_day";
+  pactId: string;
+  userIds: string[];
+  title: string;
+  body: string;
+  url: string;
+  tag: string;
+};
+
+/**
+ * Decide who in one pact should be reminded right now, judged on each member's own
+ * calendar day. A pact ending in 3 local days nudges every member while the pact is
+ * short of its target; a pact ending today nudges members with no log today.
+ */
+export function planPactReminders(pact: PactInfo, members: readonly MemberInfo[], total: number, now: Date): ReminderJob[] {
+  const deadlineUsers: string[] = [];
+  const lastDayUsers: string[] = [];
+  for (const member of members) {
+    const today = localDateString(now, member.tz);
+    if (pact.startsOn && pact.startsOn > today) continue;
+    const daysAway = daysBetween(today, pact.endsOn);
+    if (daysAway === 3) {
+      if (total < pact.target) deadlineUsers.push(member.userId);
+    } else if (daysAway === 0) {
+      if (!member.loggedToday) lastDayUsers.push(member.userId);
+    }
+  }
+
+  const utcDay = localDateString(now, "UTC");
+  const jobs: ReminderJob[] = [];
+  if (deadlineUsers.length) {
+    const copy = deadlineCopy(pact.name, total, pact.target, pact.unit);
+    jobs.push({
+      kind: "deadline",
+      pactId: pact.id,
+      userIds: deadlineUsers,
+      ...copy,
+      url: `/#pact/${pact.id}`,
+      tag: `deadline-${pact.id}-${utcDay}`,
+    });
+  }
+  if (lastDayUsers.length) {
+    const copy = lastDayCopy(pact.name, total, pact.target, pact.unit);
+    jobs.push({
+      kind: "last_day",
+      pactId: pact.id,
+      userIds: lastDayUsers,
+      ...copy,
+      url: `/#pact/${pact.id}`,
+      tag: `last_day-${pact.id}-${utcDay}`,
+    });
+  }
+  return jobs;
+}
+
+export type SetRow = { user_id: string; created_at: string };
+
+/** Members of one pact who already have at least one log on their own local day. */
+export function loggedTodayUserIds(rows: readonly SetRow[], tzByUser: Map<string, string | null>, now: Date): Set<string> {
+  const todayByUser = new Map<string, string>();
+  const out = new Set<string>();
+  for (const row of rows) {
+    let today = todayByUser.get(row.user_id);
+    if (today === undefined) {
+      today = localDateString(now, tzByUser.get(row.user_id) ?? null);
+      todayByUser.set(row.user_id, today);
+    }
+    const created = new Date(row.created_at);
+    if (Number.isNaN(created.getTime())) continue;
+    if (localDateString(created, tzByUser.get(row.user_id) ?? null) === today) out.add(row.user_id);
+  }
+  return out;
+}
