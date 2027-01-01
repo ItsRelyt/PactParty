@@ -761,7 +761,7 @@ function finalizeUndo(){
   const d=undoDel;undoDel=null;clearTimeout(d.timer);
   const t=$('#toast');clearTimeout(toast.t);toast.undoFn=null;t.classList.remove('show','has-act');t.textContent='';
   sb.from('sets').delete().eq('id',d.row.id).then(({error})=>{
-    if(error){S.sets.splice(Math.min(d.idx,S.sets.length),0,d.row);render();toast(error.message);}
+    if(error){S.sets.splice(Math.min(d.idx,S.sets.length),0,d.row);touch();render();toast(error.message);}
   });
 }
 function showUndoToast(m,onUndo,ms=5000){
@@ -777,10 +777,10 @@ function deleteEntry(id){
   if(!confirm('Delete this entry?'))return;
   if(undoDel)finalizeUndo();
   const row=S.sets.splice(idx,1)[0];
-  render();
+  touch(); render();
   showUndoToast('Entry deleted',()=>{
     undoDel=null;S.sets.splice(Math.min(idx,S.sets.length),0,row);
-    render();toast('Entry restored');
+    touch(); render();toast('Entry restored');
   });
   undoDel={row,idx,timer:toast.t};
 }
@@ -884,16 +884,31 @@ let me=null, authUser=null, isAdmin=false, S={profiles:[],pacts:[],members:[],se
 let curId=null, P=null, PS=[], PM=[], PMSG=[], rulesEdit=null, rulesPactId=null, pendingRulesOpen=null, rt=null;
 let openComments=new Set(), boardWin='today', draft=null, pendingKind=null, viewUser=null, viewPact=null, feedFilter='all', feedLimit=0, pickSig='';
 let undoDel=null, editEntry=null, feedQ='', boardQ='', chatNew=false, chatPinned=true, chatJumping=false, chatJumpingT=null, focusChat=false;
+let qInputT=null;
 
-const isMemberOf=id=>S.members.some(m=>m.pact_id===id&&m.user_id===me.id);
-const isOwnerOf=id=>S.members.some(m=>m.pact_id===id&&m.user_id===me.id&&m.role==='owner');
+let dataVer=0, cacheVer=-1, cacheMap={}, statCache=new Map();
+function touch(){dataVer++;}
+function cached(k,make){ if(cacheVer!==dataVer){cacheVer=dataVer;cacheMap={};statCache.clear();} return cacheMap[k]||(cacheMap[k]=make()); }
+function memoStat(k,make){ const ck=dataVer+'|'+k; if(statCache.has(ck))return statCache.get(ck); const v=make(); statCache.set(ck,v); return v; }
+const profMap=()=>cached('prof',()=>new Map(S.profiles.map(p=>[p.id,p])));
+const pactMap=()=>cached('pact',()=>new Map(S.pacts.map(p=>[p.id,p])));
+const setMap=()=>cached('set',()=>new Map(S.sets.map(s=>[s.id,s])));
+const reactBySet=()=>cached('react',()=>{const m=new Map();S.reactions.forEach(r=>{let a=m.get(r.set_id);if(!a)m.set(r.set_id,a=[]);a.push(r);});return m;});
+const commentBySet=()=>cached('cmt',()=>{const m=new Map();S.comments.forEach(c=>{let a=m.get(c.set_id);if(!a)m.set(c.set_id,a=[]);a.push(c);});return m;});
+const membersByPact=()=>cached('mem',()=>{const m=new Map();S.members.forEach(x=>{let a=m.get(x.pact_id);if(!a)m.set(x.pact_id,a=[]);a.push(x);});return m;});
+const setsByPact=()=>cached('setsBy',()=>{const m=new Map();S.sets.forEach(s=>{let a=m.get(s.pact_id);if(!a)m.set(s.pact_id,a=[]);a.push(s);});return m;});
+const msgsByPact=()=>cached('msgsBy',()=>{const m=new Map();S.messages.forEach(s=>{let a=m.get(s.pact_id);if(!a)m.set(s.pact_id,a=[]);a.push(s);});return m;});
+const myMembership=()=>cached('mine',()=>{const m=new Map();if(me)S.members.forEach(x=>{if(x.user_id===me.id)m.set(x.pact_id,x);});return m;});
+const isMemberOf=id=>!!me&&myMembership().has(id);
+const isOwnerOf=id=>!!me&&myMembership().get(id)?.role==='owner';
 const canManage=p=>!!p&&(isOwnerOf(p.id)||(isAdmin&&p.is_public));
 const myPacts=()=>S.pacts.filter(p=>isMemberOf(p.id));
 function setCtx(){
+  if(!me)return;
   const mine=myPacts(); let id=curId;
   if(!mine.some(x=>x.id===id)){let sv=null;try{sv=localStorage.getItem('pp-pact')}catch(e){} id=mine.some(x=>x.id===sv)?sv:(mine[0]?.id||null);}
   curId=id; P=mine.find(x=>x.id===id)||null;
-  PS=P?S.sets.filter(s=>s.pact_id===P.id):[]; PM=P?S.members.filter(m=>m.pact_id===P.id):[]; PMSG=P?S.messages.filter(m=>m.pact_id===P.id):[];
+  PS=P?(setsByPact().get(P.id)||[]):[]; PM=P?(membersByPact().get(P.id)||[]):[]; PMSG=P?(msgsByPact().get(P.id)||[]):[];
 }
 function selectPact(id){curId=id;try{localStorage.setItem('pp-pact',id)}catch(e){}setCtx();}
 const goal=()=>P?{title:P.name,target:+P.target,end:P.ends_on}:{title:'',target:1,end:'2030-01-01'};
@@ -952,49 +967,107 @@ function showAuth(){
 }
 const LOADING=`<div class="loading" role="status" aria-label="Loading">${BLOB.loading}</div>`;
 
+let rtRenderT=null, resyncBusy=false, lastResyncAt=Date.now();
+function scheduleRtRender(){ clearTimeout(rtRenderT); rtRenderT=setTimeout(()=>{rtRenderT=null; if(me)render();},40); }
+function onRealtimeChange(t,p){
+  const v=window.__v||'home';
+  if(t==='messages'){
+    if(v!=='chat')return;
+    const pid=(p.new&&p.new.pact_id)??(p.old&&p.old.pact_id);
+    if(!P||pid!==P.id)return;
+    scheduleRtRender(); return;
+  }
+  if(t==='notifications'&&v!=='notifications'){ updateSide(); return; }
+  scheduleRtRender();
+}
+function tableSig(){
+  let h=2166136261;
+  const mix=s=>{for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}};
+  ['profiles','pacts','members','sets','reactions','comments','messages','bans','notifications'].forEach(k=>{mix(k);mix(JSON.stringify(S[k]));});
+  mix(String(isAdmin));
+  return h;
+}
+async function resyncNow(){
+  if(!me||resyncBusy||document.hidden)return;
+  resyncBusy=true;
+  try{ const changed=await load(true); lastResyncAt=Date.now(); if(changed&&me)render(); }
+  finally{ resyncBusy=false; }
+}
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&me&&Date.now()-lastResyncAt>120000)resyncNow(); });
+
 async function boot(user){
   authUser=user; $('#authView').classList.add('hidden');$('#app').classList.remove('hidden');
   $('#main').innerHTML=LOADING;
-  let {data:p}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
+  const loaded=await load();
+  let p=S.profiles.find(x=>x.id===user.id);
+  if(!loaded&&!p){ const r0=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle(); p=r0.data; }
   if(!p){
     const nm=String(user.user_metadata?.name||(user.email||'').split('@')[0]||'').trim().slice(0,40)||'Member';
     const r=await sb.from('profiles').insert({id:user.id,name:nm,tz:TZ}).select().single(); p=r.data;
     if(!p){toast('Could not set up your profile. Please try again.'); booted=false; await sb.auth.signOut(); return;}
+    S.profiles.push(p); touch();
     tourPending=true; saveTour('pending');
   } else if(TZ&&p.tz!==TZ){
-    const r=await sb.from('profiles').update({tz:TZ}).eq('id',user.id).select().single(); if(r.data&&r.data.id)p=r.data;
+    const r=await sb.from('profiles').update({tz:TZ}).eq('id',user.id).select().single();
+    if(r.data&&r.data.id){p=r.data; const i=S.profiles.findIndex(x=>x.id===p.id); if(i>=0)S.profiles[i]=p; touch();}
   }
   if(user.user_metadata?.tutorial==='pending'&&!tourSeen(user.id)) tourPending=true;
-  me=p; await load(); route();
+  me=p; setCtx(); route();
   if(rt)sb.removeChannel(rt);
   rt=sb.channel('pp').on('postgres_changes',{event:'*',schema:'public'},p=>{
     const t=p?.table; if(!TABLE_Q[t])return;
     const changed=applyRealtime(t,p.eventType,p.new,p.old);
-    if(changed){setCtx();render();}
+    if(changed){setCtx();onRealtimeChange(t,p);}
   }).subscribe();
   clearInterval(boot.resync);
-  boot.resync=setInterval(()=>{ if(me) load().then(()=>render()); },120000);
+  boot.resync=setInterval(resyncNow,120000);
 }
 async function fetchAll(make){
-  const out=[];
-  for(let from=0;from<100000;from+=1000){
-    const {data,error}=await make().range(from,from+999);
-    if(error) return {data:out,error};
-    out.push(...(data||[])); if(!data||data.length<1000) break;
+  const out=[]; const PAGE=1000;
+  const first=await make(true).range(0,PAGE-1);
+  if(first.error) return {data:out,error:first.error};
+  out.push(...(first.data||[]));
+  const total=typeof first.count==='number'?first.count:null;
+  if(total!=null){
+    if(total<=PAGE) return {data:out,error:null};
+    const starts=[]; for(let from=PAGE;from<total;from+=PAGE) starts.push(from);
+    const PAR=6;
+    for(let i=0;i<starts.length;i+=PAR){
+      const batch=starts.slice(i,i+PAR).map(from=>make(false).range(from,from+PAGE-1));
+      const res=await Promise.all(batch);
+      for(const r of res){ if(r.error) return {data:out,error:r.error}; out.push(...(r.data||[])); }
+    }
+    return {data:out,error:null};
+  }
+  if(!first.data||first.data.length<PAGE) return {data:out,error:null};
+  let from=PAGE;
+  for(;;){
+    const batch=[];
+    for(let i=0;i<4;i++) batch.push(make(false).range(from+i*PAGE, from+i*PAGE+PAGE-1));
+    const res=await Promise.all(batch);
+    let done=false;
+    for(let i=0;i<res.length;i++){
+      if(res[i].error) return {data:out,error:res[i].error};
+      const rows=res[i].data||[]; out.push(...rows);
+      if(rows.length<PAGE){done=true;break;}
+    }
+    if(done) break;
+    from+=4*PAGE;
   }
   return {data:out,error:null};
 }
+const COUNT={count:'exact'};
 const TABLE_Q={
-  profiles:()=>fetchAll(()=>sb.from('profiles').select('*').order('created_at').order('id')),
-  pacts:()=>fetchAll(()=>sb.from('pacts').select('*').order('created_at').order('id')),
-  pact_members:()=>fetchAll(()=>sb.from('pact_members').select('*').order('pact_id').order('user_id')),
-  sets:()=>fetchAll(()=>sb.from('sets').select('id,user_id,pact_id,reps,note,created_at').order('created_at',{ascending:false}).order('id',{ascending:false})),
-  reactions:()=>fetchAll(()=>sb.from('reactions').select('set_id,user_id').order('set_id').order('user_id')),
-  comments:()=>fetchAll(()=>sb.from('comments').select('id,set_id,user_id,body,created_at').order('created_at').order('id')),
+  profiles:()=>fetchAll(c=>sb.from('profiles').select('*',c?COUNT:undefined).order('created_at').order('id')),
+  pacts:()=>fetchAll(c=>sb.from('pacts').select('*',c?COUNT:undefined).order('created_at').order('id')),
+  pact_members:()=>fetchAll(c=>sb.from('pact_members').select('*',c?COUNT:undefined).order('pact_id').order('user_id')),
+  sets:()=>fetchAll(c=>sb.from('sets').select('id,user_id,pact_id,reps,note,created_at',c?COUNT:undefined).order('created_at',{ascending:false}).order('id',{ascending:false})),
+  reactions:()=>fetchAll(c=>sb.from('reactions').select('set_id,user_id',c?COUNT:undefined).order('set_id').order('user_id')),
+  comments:()=>fetchAll(c=>sb.from('comments').select('id,set_id,user_id,body,created_at',c?COUNT:undefined).order('created_at').order('id')),
   messages:()=>sb.from('messages').select('id,user_id,pact_id,body,created_at').order('created_at',{ascending:false}).limit(600),
-  admins:()=>sb.from('admins').select('user_id').eq('user_id',me.id).maybeSingle(),
+  admins:()=>sb.from('admins').select('user_id').eq('user_id',(me||authUser).id).maybeSingle(),
   pact_bans:()=>sb.from('pact_bans').select('*'),
-  notifications:()=>fetchAll(()=>sb.from('notifications').select('id,user_id,kind,pact_id,set_id,actor_id,preview,meta,created_at').order('created_at',{ascending:false}))
+  notifications:()=>fetchAll(c=>sb.from('notifications').select('id,user_id,kind,pact_id,set_id,actor_id,preview,meta,created_at',c?COUNT:undefined).order('created_at',{ascending:false}))
 };
 const TABLE_KEY={profiles:'profiles',pacts:'pacts',pact_members:'members',sets:'sets',reactions:'reactions',comments:'comments',messages:'messages',admins:'admins',pact_bans:'bans',notifications:'notifications'};
 function applyTable(t,data){
@@ -1003,15 +1076,18 @@ function applyTable(t,data){
   else if(t==='messages')S.messages=(data||[]).reverse();
   else if(t==='admins')isAdmin=!!data;
   else S[TABLE_KEY[t]]=data||[];
-  if(t==='profiles')me=S.profiles.find(x=>x.id===me.id)||me;
+  if(t==='profiles'&&me)me=S.profiles.find(x=>x.id===me.id)||me;
+  touch();
 }
-async function load(){
+async function load(wantChanged){
+  const sig0=wantChanged?tableSig():0;
   let res;
-  try{res=await Promise.all(Object.keys(TABLE_Q).map(t=>TABLE_Q[t]()));}catch(err){toast(loadErr(err),5200);return;}
+  try{res=await Promise.all(Object.keys(TABLE_Q).map(t=>TABLE_Q[t]()));}catch(err){toast(loadErr(err),5200);return false;}
   const bad=res.find(x=>x&&x.error);
-  if(bad){toast(loadErr(bad.error),5200);return;}
+  if(bad){toast(loadErr(bad.error),5200);return false;}
   Object.keys(TABLE_Q).forEach((t,i)=>applyTable(t,res[i].data));
   setCtx();
+  return wantChanged ? tableSig()!==sig0 : true;
 }
 async function loadTable(t){
   const fn=TABLE_Q[t];if(!fn||!me)return false;
@@ -1027,40 +1103,49 @@ function rtKeyOf(t,r){
   if(t==='pact_members'||t==='pact_bans')return r.pact_id+':'+r.user_id;
   return r.id;
 }
+function sameRow(a,b){
+  if(a===b)return true; if(!a||!b)return false;
+  const ka=Object.keys(a),kb=Object.keys(b); if(ka.length!==kb.length)return false;
+  for(const k of ka){ const x=a[k],y=b[k]; if(x===y)continue; if(x&&y&&typeof x==='object'&&typeof y==='object'){ if(JSON.stringify(x)!==JSON.stringify(y))return false; } else return false; }
+  return true;
+}
 function applyRealtime(t,ev,newRow,oldRow){
   if(t==='admins'){
     if(!me)return false;
-    if(ev==='DELETE'){ if(oldRow&&oldRow.user_id===me.id){isAdmin=false;return true;} return false; }
-    if(newRow&&newRow.user_id===me.id){isAdmin=true;return true;}
+    if(ev==='DELETE'){ if(oldRow&&oldRow.user_id===me.id){if(isAdmin){isAdmin=false;touch();}return true;} return false; }
+    if(newRow&&newRow.user_id===me.id){if(!isAdmin){isAdmin=true;touch();}return true;}
     return false;
   }
-  const key=TABLE_KEY[t]; if(!key)return false;
+  const key=TABLE_KEY[t]; if(!key||!me)return false;
   // Ignore rows for pacts we can't see (mirrors RLS: member pacts, plus public pacts for admins).
-  const myPactIds=new Set(S.pacts.filter(p=>isMemberOf(p.id)||(isAdmin&&p.is_public)).map(p=>p.id));
+  const myPactIds=new Set(myPacts().map(p=>p.id));
+  if(isAdmin)S.pacts.forEach(p=>{if(p.is_public)myPactIds.add(p.id)});
   const row=ev==='DELETE'?oldRow:newRow;
   if(row){
     if('pact_id'in row && row.pact_id!=null && !myPactIds.has(row.pact_id))return false;
-    if((t==='comments'||t==='reactions')&&row.set_id!=null && !S.sets.some(s=>s.id===row.set_id) && ev!=='DELETE')return false;
+    if((t==='comments'||t==='reactions')&&row.set_id!=null && !setMap().has(row.set_id) && ev!=='DELETE')return false;
     if(t==='notifications'&&row.user_id!==me?.id)return false;
   }
   const arr=S[key]; if(!arr)return false;
   if(ev==='DELETE'){
     const id=rtKeyOf(t,oldRow);
+    const before=arr.length;
     S[key]=arr.filter(r=>rtKeyOf(t,r)!==id);
-    return true;
+    if(S[key].length===before)return false;
+    touch(); return true;
   }
   let r={...newRow};
   if(t==='pacts')r.target=+r.target;
   if(t==='sets')r.reps=+r.reps;
   const id=rtKeyOf(t,r);
   const i=arr.findIndex(x=>rtKeyOf(t,x)===id);
-  if(i>=0){arr[i]=r;}
+  if(i>=0){ if(sameRow(arr[i],r))return false; arr[i]=r; }
   else if(t==='sets'||t==='notifications')arr.unshift(r);
   else arr.push(r);
   if(t==='profiles'&&r.id===me?.id)me={...me,...r};
-  return true;
+  touch(); return true;
 }
-const prof=id=>S.profiles.find(p=>p.id===id);
+const prof=id=>profMap().get(id);
 const pname=id=>(prof(id)||{name:'Someone'}).name;
 const uname=(id,cls='')=>`<a class="uname${cls?' '+cls:''}" href="#u/${esc(id)}" title="View profile">${esc(pname(id))}</a>`;
 const avatar=(id,cls='')=>{const p=prof(id)||{name:'?'};return `<div class="av ${cls}">${p.avatar_url?`<img src="${esc(p.avatar_url)}" alt="" loading="lazy">`:esc(initials(p.name))}</div>`};
@@ -1068,7 +1153,7 @@ const avatar=(id,cls='')=>{const p=prof(id)||{name:'?'};return `<div class="av $
 /* ---------- routing ---------- */
 const VIEWS=['home','board','chat','pacts','you','notifications','rules'];
 function route(){
-  const h=location.hash.slice(1); draft=null; feedLimit=0; rulesEdit=null; rulesPactId=null; editEntry=null; chatNew=false; chatPinned=true; chatJumping=false;
+  const h=location.hash.slice(1); clearTimeout(qInputT); qInputT=null; draft=null; feedLimit=0; rulesEdit=null; rulesPactId=null; editEntry=null; chatNew=false; chatPinned=true; chatJumping=false;
   if(pendingRulesOpen){const o=pendingRulesOpen;pendingRulesOpen=null;rulesPactId=o.pactId;rulesEdit=o.edit;}
   if(h.startsWith('join/')){ $('#main').innerHTML=LOADING; joinCode(h.slice(5)).finally(()=>{location.hash='#home'}); return; }
   if(h.startsWith('u/')){window.__v='user';viewUser=h.slice(2);}
@@ -1089,18 +1174,22 @@ function monthStart(){const d=startOfDay(new Date());d.setDate(1);return d;}
 const dayKey=d=>{const x=new Date(d);return x.getFullYear()+'-'+x.getMonth()+'-'+x.getDate()};
 const sum=a=>a.reduce((x,s)=>x+s.reps,0);
 function calc(){
-  const total=sum(PS), t0=startOfDay(new Date()), ws=weekStart(0), lw=weekStart(-1);
-  const today=PS.filter(s=>new Date(s.created_at)>=t0), week=PS.filter(s=>new Date(s.created_at)>=ws);
-  const last=PS.filter(s=>{const d=new Date(s.created_at);return d>=lw&&d<ws});
-  const days=Array(7).fill(0); week.forEach(s=>{days[(new Date(s.created_at).getDay()+6)%7]+=s.reps});
-  const by={}; week.forEach(s=>by[s.user_id]=(by[s.user_id]||0)+s.reps);
-  const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0];
-  return {total,todayReps:sum(today),todaySets:today.length,crew:PM.length,weekReps:sum(week),lastReps:sum(last),days,weekSets:week.length,active:days.filter(Boolean).length,top,ws};
+  return memoStat('calc|'+(P?.id||'')+'|'+todayStr(),()=>{
+    const total=sum(PS), t0=startOfDay(new Date()), ws=weekStart(0), lw=weekStart(-1);
+    const today=PS.filter(s=>new Date(s.created_at)>=t0), week=PS.filter(s=>new Date(s.created_at)>=ws);
+    const last=PS.filter(s=>{const d=new Date(s.created_at);return d>=lw&&d<ws});
+    const days=Array(7).fill(0); week.forEach(s=>{days[(new Date(s.created_at).getDay()+6)%7]+=s.reps});
+    const by={}; week.forEach(s=>by[s.user_id]=(by[s.user_id]||0)+s.reps);
+    const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0];
+    return {total,todayReps:sum(today),todaySets:today.length,crew:PM.length,weekReps:sum(week),lastReps:sum(last),days,weekSets:week.length,active:days.filter(Boolean).length,top,ws};
+  });
 }
 function userStats(id,pid=P?.id){
-  const mine=S.sets.filter(s=>s.user_id===id&&s.pact_id===pid), t0=startOfDay(new Date()), today=mine.filter(s=>new Date(s.created_at)>=t0);
-  const ds=new Set(mine.map(s=>startOfDay(s.created_at).getTime())); let streak=0,d=startOfDay(new Date()); if(!ds.has(+d))d.setDate(d.getDate()-1); while(ds.has(+d)){streak++;d.setDate(d.getDate()-1);}
-  return {mine,tot:sum(mine),count:mine.length,best:Math.max(0,...mine.map(s=>s.reps)),streak,todayReps:sum(today),todaySets:today.length};
+  return memoStat('us|'+(pid||'')+'|'+id+'|'+todayStr(),()=>{
+    const mine=(setsByPact().get(pid)||[]).filter(s=>s.user_id===id), t0=startOfDay(new Date()), today=mine.filter(s=>new Date(s.created_at)>=t0);
+    const ds=new Set(mine.map(s=>startOfDay(s.created_at).getTime())); let streak=0,d=startOfDay(new Date()); if(!ds.has(+d))d.setDate(d.getDate()-1); while(ds.has(+d)){streak++;d.setDate(d.getDate()-1);}
+    return {mine,tot:sum(mine),count:mine.length,best:Math.max(0,...mine.map(s=>s.reps)),streak,todayReps:sum(today),todaySets:today.length};
+  });
 }
 const todayStr=()=>localISO(new Date());
 const hasStarted=(p=P)=>!!p&&(!p.starts_on||p.starts_on<=todayStr());
@@ -1112,8 +1201,8 @@ function daysLeft(p=P){if(!p)return 0;return Math.max(0,Math.round(dayNum(new Da
 
 /* ---------- notifications ---------- */
 function notifText(n){
-  const p=S.pacts.find(x=>x.id===n.pact_id), unit=p?.unit||'entry';
-  const s=n.set_id?S.sets.find(x=>x.id===n.set_id):null;
+  const p=pactMap().get(n.pact_id), unit=p?.unit||'entry';
+  const s=n.set_id?setMap().get(n.set_id):null;
   switch(n.kind){
     case 'comment':
       return {icon:ICON.chat,go:'home',text:`<b>${esc(pname(n.actor_id))}</b> commented on your ${s?`${fmt(s.reps)} ${esc(unit)}`:'entry'}: "${esc((n.preview||'').slice(0,80))}"`};
@@ -1136,13 +1225,13 @@ function notifText(n){
 function displayNotifications(){
   if(!me)return [];
   return S.notifications.filter(n=>n.user_id===me.id).map(n=>{
-    const t=notifText(n), p=S.pacts.find(x=>x.id===n.pact_id);
+    const t=notifText(n), p=pactMap().get(n.pact_id);
     return {id:n.id,ts:n.created_at,icon:t.icon,pactId:n.pact_id,setId:n.set_id,go:t.go,text:t.text,meta:p?.name||''};
   }).sort((a,b)=>new Date(b.ts)-new Date(a.ts)).slice(0,80);
 }
 async function markNotifRead(id){
   const i=S.notifications.findIndex(n=>n.id===id);
-  if(i>=0)S.notifications.splice(i,1);
+  if(i>=0){S.notifications.splice(i,1);touch();}
   updateNotifBadge();
   const {error}=await sb.from('notifications').delete().eq('id',id);
   if(error)toast(error.message);
@@ -1151,7 +1240,7 @@ async function markAllNotifsRead(){
   const ids=S.notifications.filter(n=>n.user_id===me.id).map(n=>n.id);
   if(!ids.length)return;
   S.notifications=S.notifications.filter(n=>n.user_id!==me.id);
-  updateNotifBadge();render();
+  touch(); updateNotifBadge();render();
   const {error}=await sb.from('notifications').delete().in('id',ids);
   if(error)toast(error.message);
 }
@@ -1170,6 +1259,7 @@ function notifications(){
 /* ---------- mascot personality ---------- */
 let mascotIdx=0, mascotCur={mood:'happy',text:''}, mascotTimer=null, mascotTalkTimer=null;
 function buildMascotLines(){
+  return memoStat('mascot|'+(P?.id||'')+'|'+new Date().getHours(),()=>{
   const name=(me?.name||'friend').trim().split(/\s+/)[0];
   const h=new Date().getHours();
   const greet=h<5?`Still up, ${name}?`:h<12?`Good morning, ${name}!`:h<17?`Good afternoon, ${name}!`:h<21?`Good evening, ${name}!`:`Hey night owl, ${name}!`;
@@ -1219,6 +1309,7 @@ function buildMascotLines(){
   const unread=S.notifications.filter(n=>n.user_id===me.id).length;
   if(unread>0)lines.push(`Psst, ${name} — ${unread} new ${unread===1?'alert':'alerts'}!`);
   return {mood,lines};
+  });
 }
 function scheduleMascot(){
   clearTimeout(mascotTimer);
@@ -1533,8 +1624,8 @@ function home(){
   </div>`;
 }
 function feedItem(s,i=0){
-  const likes=S.reactions.filter(r=>r.set_id===s.id), liked=likes.some(r=>r.user_id===me.id);
-  const cm=S.comments.filter(c=>c.set_id===s.id), open=openComments.has(s.id), pp=S.pacts.find(x=>x.id===s.pact_id)||P;
+  const likes=reactBySet().get(s.id)||[], liked=likes.some(r=>r.user_id===me.id);
+  const cm=commentBySet().get(s.id)||[], open=openComments.has(s.id), pp=pactMap().get(s.pact_id)||P;
   if(editEntry?.id===s.id)return `<div class="row-item ${NEWS.has(s.id)?'new':''}" style="--n:${Math.min(i,10)}">${avatar(s.user_id)}<div class="who">${editRow(s,pp)}</div></div>`;
   return `<div class="row-item ${NEWS.has(s.id)?'new':''}" style="--n:${Math.min(i,10)}">${avatar(s.user_id)}<div class="who">
     <div class="top"><span><b>${uname(s.user_id)}</b> ${phrase(pp,s.reps)}</span><span class="sub" title="${esc(fullTime(s.created_at))}">${ago(s.created_at)}</span></div>
@@ -1549,17 +1640,24 @@ function feedItem(s,i=0){
 const PALETTE=['#3b46d6','#fbdd63','#1b1e38','#8f96ff','#c9a800','#6b7090','#5560ff','#d8dbf5','#3b3f66'];
 function board(){
   if(!P) return noPact();
-  const inWin=s=>{const d=new Date(s.created_at);return boardWin==='today'?d>=startOfDay(new Date()):boardWin==='week'?d>=weekStart(0):boardWin==='month'?d>=monthStart():true};
+  const now0=new Date(), t0=startOfDay(now0), ws0=weekStart(0), ms0=monthStart();
+  const inWin=d=>boardWin==='today'?d>=t0:boardWin==='week'?d>=ws0:boardWin==='month'?d>=ms0:true;
   const bq=boardQ.trim().toLowerCase(), match=id=>!bq||pname(id).toLowerCase().includes(bq);
-  const agg={}; PS.filter(inWin).forEach(s=>{(agg[s.user_id]??={reps:0,sets:0});agg[s.user_id].reps+=s.reps;agg[s.user_id].sets++});
+  const agg={};
+  const G=goal(), allBy={};
+  const days=[]; for(let i=13;i>=0;i--){const d=startOfDay(new Date());d.setDate(d.getDate()-i);days.push({d,v:0,today:i===0})}
+  const idx={}; days.forEach((x,i)=>idx[dayKey(x.d)]=i);
+  PS.forEach(s=>{
+    allBy[s.user_id]=(allBy[s.user_id]||0)+s.reps;
+    const d=new Date(s.created_at);
+    if(inWin(d)){(agg[s.user_id]??={reps:0,sets:0});agg[s.user_id].reps+=s.reps;agg[s.user_id].sets++}
+    const i=idx[dayKey(s.created_at)]; if(i!==undefined)days[i].v+=s.reps;
+  });
   const rows=Object.entries(agg).filter(([id])=>match(id)).sort((a,b)=>b[1].reps-a[1].reps), mx=rows[0]?rows[0][1].reps:1;
-  const G=goal(), allBy={}; PS.forEach(s=>allBy[s.user_id]=(allBy[s.user_id]||0)+s.reps);
   const people=Object.entries(allBy).filter(([id])=>match(id)).sort((a,b)=>b[1]-a[1]);
   const total=people.reduce((a,[,v])=>a+v,0), covered=Math.min(100,total/G.target*100);
   const R=48,C=2*Math.PI*R; let off=0; const u=esc(P.unit);
   const slices=people.map(([id,v],i)=>{const len=Math.min(C-off,v/G.target*C);const d=Math.max(0,len-.8);const el=`<circle r="${R}" cx="60" cy="60" fill="none" stroke="${PALETTE[i%PALETTE.length]}" stroke-width="16" stroke-dasharray="${d} ${C-d}" stroke-dashoffset="${-off}"/>`;off+=len;return el}).join('');
-  const days=[]; for(let i=13;i>=0;i--){const d=startOfDay(new Date());d.setDate(d.getDate()-i);days.push({d,v:0,today:i===0})}
-  const idx={}; days.forEach((x,i)=>idx[dayKey(x.d)]=i); PS.forEach(s=>{const i=idx[dayKey(s.created_at)];if(i!==undefined)days[i].v+=s.reps});
   const dmx=Math.max(...days.map(x=>x.v),1), logged=days.reduce((a,x)=>a+x.v,0);
   const wide=curLayout!=='mobile';
   const tabs=[['today','Today'],['week',wide?'This week':'Week'],['month',wide?'This month':'Month'],['all',wide?'All time':'All']];
@@ -1600,8 +1698,8 @@ function chat(){
 
 /* ----- pacts ----- */
 function pactCard(p,i=0){
-  const joined=isMemberOf(p.id), n=S.members.filter(m=>m.pact_id===p.id).length;
-  const total=joined?sum(S.sets.filter(s=>s.pact_id===p.id)):0, pct=Math.min(100,total/p.target*100), A=act(p);
+  const joined=isMemberOf(p.id), n=(membersByPact().get(p.id)||[]).length;
+  const total=joined?sum(setsByPact().get(p.id)||[]):0, pct=Math.min(100,total/p.target*100), A=act(p);
   return `<div class="card pcard2" style="--n:${Math.min(i,8)}"><div class="row" style="align-items:flex-start"><div style="min-width:0"><h3>${pactEmoji(p)} ${esc(p.name)}</h3><div class="sub" style="margin-top:3px">${A.label==='Custom'?esc(p.unit):A.label}</div></div>${visTag(p)}</div>
   ${joined?`<div><div class="pbar"><b style="width:${pct}%"></b></div><div class="sub" style="margin-top:7px">${fmt(total)} of ${fmt(p.target)} ${esc(p.unit)}</div></div>`:`<div class="sub">${fmt(p.target)} ${esc(p.unit)}</div>`}
   <div class="sub">${n} ${n===1?'member':'members'} · ${!hasStarted(p)&&p.starts_on?`Starts ${dshort(p.starts_on+'T00:00:00')}`:leftTxt(p)}</div>
@@ -1621,7 +1719,7 @@ function pactPage(){
   const p=S.pacts.find(x=>x.id===viewPact);
   if(!p) return `<a class="sub" href="#pacts" style="text-decoration:none">← Pacts</a><div class="card">${empty("This pact doesn't exist, or it's private.")}</div>`;
   const joined=isMemberOf(p.id), mgr=canManage(p), A=act(p), u=esc(p.unit);
-  const mem=S.members.filter(m=>m.pact_id===p.id), psets=S.sets.filter(s=>s.pact_id===p.id);
+  const mem=(membersByPact().get(p.id)||[]).slice(), psets=setsByPact().get(p.id)||[];
   const tot={}; psets.forEach(s=>tot[s.user_id]=(tot[s.user_id]||0)+s.reps);
   mem.sort((a,b)=>(b.role==='owner')-(a.role==='owner')||(tot[b.user_id]||0)-(tot[a.user_id]||0));
   const total=sum(psets), pct=Math.min(100,total/p.target*100), me_=mem.find(m=>m.user_id===me.id), bans=S.bans.filter(b=>b.pact_id===p.id);
@@ -2040,7 +2138,7 @@ function bind(){
     if(hasEnded()){toast('This pact has ended');return;}
     lb.disabled=true; const {data,error}=await sb.from('sets').insert({user_id:me.id,pact_id:P.id,reps:amt,note:$('#note').value.trim()||null}).select().single();
     if(error){toast(error.message);lb.disabled=false;return;}
-    if(data)S.sets.unshift({...data,reps:+data.reps});
+    if(data){S.sets.unshift({...data,reps:+data.reps});touch();}
     $('#reps').value='';$('#note').value=''; toast(`Logged ${fmt(amt)} ${P.unit}`); render();};
   const eg=$('#editGoal'); if(eg) eg.onclick=()=>openEdit(P.id);
   const sg=$('#signBtn'); if(sg) sg.onclick=async()=>{const {error}=await sb.rpc('sign_pact',{p:P.id}); if(error)return toast(error.message); toast('Signed'); await refresh();};
@@ -2051,18 +2149,18 @@ function bind(){
       const {error}=await sb.from('reactions').delete().match({set_id:id,user_id:me.id});
       if(error){toast(error.message);return;}
       S.reactions=S.reactions.filter(x=>!(x.set_id===id&&x.user_id===me.id));
-      popId=null; render();
+      touch(); popId=null; render();
     } else {
       const {data,error}=await sb.from('reactions').insert({set_id:id,user_id:me.id}).select().single();
       if(error){toast(error.message);return;}
-      if(data)S.reactions.push(data);
+      if(data){S.reactions.push(data);touch();}
       popId=id; render();
       setTimeout(()=>{if(popId===id){popId=null;document.querySelector(`[data-like="${id}"]`)?.classList.remove('liked-pop');}},600);
     }});
   q('[data-cm]',b=>b.onclick=()=>{const id=+b.dataset.cm; openComments.has(id)?openComments.delete(id):openComments.add(id); render(); const i=document.querySelector(`[data-ci="${id}"]`); if(i)i.focus();});
   q('[data-cs]',b=>b.onclick=async()=>{const id=+b.dataset.cs, inp=document.querySelector(`[data-ci="${id}"]`), body=inp.value.trim(); if(!body)return; inp.value='';
     const {data,error}=await sb.from('comments').insert({set_id:id,user_id:me.id,body}).select().single();
-    if(error){toast(error.message); inp.value=body; return;} if(data)S.comments.push(data); render();});
+    if(error){toast(error.message); inp.value=body; return;} if(data){S.comments.push(data);touch();} render();});
   q('[data-ci]',i=>i.onkeydown=e=>{if(e.key==='Enter')document.querySelector(`[data-cs="${i.dataset.ci}"]`).click()});
   q('[data-del]',b=>b.onclick=()=>deleteEntry(+b.dataset.del));
   q('[data-edit]',b=>b.onclick=()=>{const id=+b.dataset.edit;editEntry=editEntry?.id===id?null:{id};render();if(editEntry)document.getElementById('edReps-'+id)?.focus();});
@@ -2079,12 +2177,12 @@ function bind(){
     const {data,error}=await sb.from('sets').update({reps:amt,note:note||null}).eq('id',id).select().single();
     b.disabled=false;
     if(error)return toast(error.message);
-    if(data){const i=S.sets.findIndex(x=>x.id===id);if(i>=0)S.sets[i]={...S.sets[i],...data,reps:+data.reps};}
+    if(data){const i=S.sets.findIndex(x=>x.id===id);if(i>=0){S.sets[i]={...S.sets[i],...data,reps:+data.reps};touch();}}
     editEntry=null;toast('Entry updated');render();
   });
   q('.edit-row input',i=>i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();document.querySelector(`[data-edsave="${i.dataset.ed}"]`)?.click();}else if(e.key==='Escape'){editEntry=null;render();}});
-  q('[data-qscope]',i=>i.oninput=e=>{if(e.isComposing)return;if(i.dataset.qscope==='feed')feedQ=i.value;else boardQ=i.value;render();});
-  q('[data-clearq]',b=>b.onclick=()=>{const sc=b.dataset.clearq,inp=document.getElementById(sc+'Search');if(inp)inp.value='';if(sc==='feed')feedQ='';else boardQ='';render();});
+  q('[data-qscope]',i=>i.oninput=e=>{if(e.isComposing)return;const sc=i.dataset.qscope,v=i.value;clearTimeout(qInputT);qInputT=setTimeout(()=>{qInputT=null;if(sc==='feed')feedQ=v;else boardQ=v;render();},120);});
+  q('[data-clearq]',b=>b.onclick=()=>{clearTimeout(qInputT);qInputT=null;const sc=b.dataset.clearq,inp=document.getElementById(sc+'Search');if(inp)inp.value='';if(sc==='feed')feedQ='';else boardQ='';render();});
   q('[data-win]',b=>b.onclick=()=>{boardWin=b.dataset.win;render(true);});
   const mar=$('#markAllRead'); if(mar) mar.onclick=markAllNotifsRead;
   q('[data-notif]',b=>b.onclick=()=>{markNotifRead(+b.dataset.notif);const pid=b.dataset.npact,go=b.dataset.ngo||'home',sid=+b.dataset.nset;if(sid)openComments.add(sid);if(pid&&isMemberOf(pid)&&pid!==curId)selectPact(pid);location.hash='#'+go;if(window.__v===go)render(true);});
@@ -2100,7 +2198,7 @@ function bind(){
     const {data,error}=await sb.from('profiles').update(payload).eq('id',me.id).select().single();
     sp.disabled=false; if(error)return toast(error.message);
     if(oldPaths.length)sb.storage.from('photos').remove(oldPaths).catch(()=>{});
-    if(data){me={...me,...data};const i=S.profiles.findIndex(x=>x.id===me.id);if(i>=0)S.profiles[i]=me;}
+    if(data){me={...me,...data};const i=S.profiles.findIndex(x=>x.id===me.id);if(i>=0)S.profiles[i]=me;touch();}
     draft=null; toast('Saved'); render(true);};
   const tr=$('#replayTour'); if(tr) tr.onclick=startTour;
   const so=$('#signOut2'); if(so) so.onclick=()=>sb.auth.signOut();
@@ -2108,7 +2206,7 @@ function bind(){
     const send=async()=>{const body=ci.value.trim(); if(!body)return; ci.value=''; $('#chatSend').classList.remove('ready');
       const {data,error}=await sb.from('messages').insert({user_id:me.id,pact_id:P.id,body}).select().single();
       if(error){toast(error.message);ci.value=body;$('#chatSend').classList.add('ready');return;}
-      if(data)S.messages.push(data);
+      if(data){S.messages.push(data);touch();}
       render(); const cb=$('#chatbox'); cb.scrollTop=cb.scrollHeight; $('#chatIn').focus();};
     $('#chatSend').onclick=send; ci.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)send()}; ci.oninput=()=>$('#chatSend').classList.toggle('ready',!!ci.value.trim());
     const cb=$('#chatbox');
@@ -2157,7 +2255,7 @@ function bind(){
   q('[data-rmm]',b=>b.onclick=()=>removeMember(b.dataset.pid,b.dataset.rmm));
   q('[data-nudge]',b=>b.onclick=()=>nudgeMember(b.dataset.nudge,b.dataset.nudgepact,b));
   q('[data-own]',b=>b.onclick=()=>makeOwner(b.dataset.pid,b.dataset.own));
-  q('[data-unban]',b=>b.onclick=async()=>{const {error}=await sb.from('pact_bans').delete().match({pact_id:b.dataset.pid,user_id:b.dataset.unban}); if(error)return toast(error.message); S.bans=S.bans.filter(x=>!(x.pact_id===b.dataset.pid&&x.user_id===b.dataset.unban)); toast(`${pname(b.dataset.unban)} can rejoin`); render();});
+  q('[data-unban]',b=>b.onclick=async()=>{const {error}=await sb.from('pact_bans').delete().match({pact_id:b.dataset.pid,user_id:b.dataset.unban}); if(error)return toast(error.message); S.bans=S.bans.filter(x=>!(x.pact_id===b.dataset.pid&&x.user_id===b.dataset.unban)); touch(); toast(`${pname(b.dataset.unban)} can rejoin`); render();});
   q('[data-editrules]',b=>b.onclick=()=>{const p=(rulesPactId&&S.pacts.find(x=>x.id===rulesPactId))||P, it=rulesOf(p);rulesEdit=it.length?it.map(r=>({t:r.t,d:r.d||''})):[{t:'',d:''}];render(true);});
   q('[data-rdel]',b=>b.onclick=()=>{syncRules();rulesEdit.splice(+b.dataset.rdel,1);render(false,true);});
   const ra=$('#rAdd'); if(ra) ra.onclick=()=>{syncRules();rulesEdit.push({t:'',d:''});render(false,true);const el=document.getElementById('rt-'+(rulesEdit.length-1));if(el)el.focus();};
@@ -2170,7 +2268,7 @@ function bind(){
     rs.disabled=true; const {data,error}=await sb.from('pacts').update({rules_items:rows.length?rows:null}).eq('id',pid).select(); rs.disabled=false;
     if(error)return toast(error.message); if(!data?.length)return toast("You can't edit these rules");
     rulesEdit=null; toast('Rules saved'); await load(); render(true);};
-  q('[data-delmsg]',b=>b.onclick=async()=>{if(!confirm('Delete this message?'))return; const id=+b.dataset.delmsg; const {error}=await sb.from('messages').delete().eq('id',id); if(error)return toast(error.message); S.messages=S.messages.filter(m=>m.id!==id); render();});
+  q('[data-delmsg]',b=>b.onclick=async()=>{if(!confirm('Delete this message?'))return; const id=+b.dataset.delmsg; const {error}=await sb.from('messages').delete().eq('id',id); if(error)return toast(error.message); S.messages=S.messages.filter(m=>m.id!==id); touch(); render();});
 }
 addEventListener('keydown',e=>{
   if(!me||$('dialog[open]'))return;
