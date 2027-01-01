@@ -69,6 +69,10 @@
   function isDuplicate(e) {
     return /23505/i.test(String((e && e.code) || '')) || /duplicate key|unique constraint|already exists/i.test(errText(e));
   }
+  function isMissingFunction(e) {
+    var t = errText(e) + ' ' + String((e && e.code) || '');
+    return /PGRST202|42883|could not find the function|function public\.register_device_token/i.test(t);
+  }
 
   /* ---------- IndexedDB: queue + meta (same stores the service worker uses) ---------- */
   var dbp = null;
@@ -305,18 +309,35 @@
     state.sub = sub;
     state.pushStatus = sub ? 'subscribed' : 'granted';
   }
-  /* the device subscription row: delete-then-insert keeps one row per endpoint */
+  /* One push subscription row per endpoint. A second account signing in on the same
+     browser cannot delete or read the previous owner's row (RLS "own devices"), so
+     the takeover goes through register_device_token(): a SECURITY DEFINER RPC that
+     upserts on endpoint and reassigns user_id to auth.uid(). Falls back to the old
+     direct delete+insert only when that migration has not been applied yet. */
   async function writeToken(keys) {
     var row = {
       user_id: A.me.id, endpoint: keys.endpoint, p256dh: keys.p256dh, auth: keys.auth,
       user_agent: (navigator.userAgent || '').slice(0, 240), last_seen: new Date().toISOString(), enabled: true
     };
     try {
+      var rpc = await db().rpc('register_device_token', {
+        p_endpoint: keys.endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth, p_user_agent: row.user_agent
+      });
+      if (!rpc || !rpc.error) return 'ok';
+      if (!isMissingFunction(rpc.error)) {
+        if (isMissingTable(rpc.error)) { state.serverReady = false; return 'missing'; }
+        console.debug('register_device_token', rpc.error.message);
+        return 'fail';
+      }
+    } catch (e) { return 'fail'; }
+    try {
       await db().from('device_tokens').delete().eq('endpoint', keys.endpoint);
       var res = await db().from('device_tokens').insert(row);
       if (res && res.error) {
         if (isMissingTable(res.error)) { state.serverReady = false; return 'missing'; }
-        if (isDuplicate(res.error)) return 'ok';
+        // A unique conflict here means another account owns this endpoint and the
+        // takeover RPC is not deployed yet: pushes would still go to that account,
+        // so never report this as success.
         console.debug('device_tokens', res.error.message);
         return 'fail';
       }
@@ -390,12 +411,16 @@
       if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(CFG.vapidPublicKey) });
       var j = sub.toJSON();
       var keys = { endpoint: j.endpoint, p256dh: j.keys && j.keys.p256dh, auth: j.keys && j.keys.auth };
-      await saveToken(keys);
+      var saved = await saveToken(keys);
       state.sub = sub;
       store.set(LS_ASKED, '1');
       state.pushPrompt = false;
       await refreshPushState();
       paintDialog(); onRender();
+      if (!saved) {
+        A.toast && A.toast("Couldn't register this device for notifications — we'll retry when you're back online", 4600);
+        return false;
+      }
       A.toast && A.toast('Notifications on for this device');
       sendWelcome(keys.endpoint);
       return true;
