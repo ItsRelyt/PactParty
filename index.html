@@ -1037,6 +1037,7 @@ let booted=false;
 sb.auth.onAuthStateChange((ev,session)=>{ if(session){ if(!booted){booted=true;boot(session.user);} } else {booted=false;showAuth();} });
 function showAuth(){
   if(rt){sb.removeChannel(rt);rt=null}
+  stopBootRetry();
   stopCountdown();
   finalizeUndo();clearInterval(boot.resync);clearTimeout(chatJumpingT);clearTimeout(mascotTimer);clearTimeout(mascotTalkTimer);mascotTimer=null;mascotCur={mood:'happy',text:''};
   tourPending=false;closeTour();
@@ -1070,20 +1071,37 @@ function tableSig(){
   mix(String(isAdmin));
   return h;
 }
+let renderedDay='', bootRetryOff=null;
 async function resyncNow(){
   if(!me||resyncBusy||document.hidden)return;
   resyncBusy=true;
-  try{ const changed=await load(true); lastResyncAt=Date.now(); if(changed&&me)render(); }
+  try{ const changed=await load(true); lastResyncAt=Date.now(); if((changed||renderedDay!==todayStr())&&me)render(); }
   finally{ resyncBusy=false; }
 }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&me&&Date.now()-lastResyncAt>120000)resyncNow(); });
 
+function stopBootRetry(){ if(bootRetryOff){bootRetryOff();bootRetryOff=null;} }
+function showUnreachable(user){
+  $('#main').innerHTML=`<div class="card" id="bootUnreachable"><h3>Can't reach Pact Party</h3><p class="sub" style="margin-top:6px">Your pacts live on the server and the connection is down right now. You'll stay signed in — the app retries on its own, and anything you log offline is kept until it can send.</p><button class="btn sm" id="bootRetryBtn" style="margin-top:14px">Try again</button></div>`;
+  const b=$('#bootRetryBtn'); if(b) b.onclick=()=>{ stopBootRetry(); boot(user); };
+  stopBootRetry();
+  const go=()=>{ if(document.hidden||navigator.onLine===false||!booted)return; stopBootRetry(); boot(user); };
+  window.addEventListener('online',go);
+  document.addEventListener('visibilitychange',go);
+  bootRetryOff=()=>{ window.removeEventListener('online',go); document.removeEventListener('visibilitychange',go); };
+}
 async function boot(user){
   authUser=user; $('#authView').classList.add('hidden');$('#app').classList.remove('hidden');
   $('#main').innerHTML=LOADING;
   const loaded=await load();
   let p=S.profiles.find(x=>x.id===user.id);
-  if(!loaded&&!p){ const r0=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle(); p=r0.data; }
+  if(!loaded&&!p){
+    // Supabase is unreachable (offline, or the project is paused). Keep the signed-in
+    // session and retry — creating a profile here would fail and sign the person out.
+    if(rt){sb.removeChannel(rt);rt=null;} clearInterval(boot.resync);
+    showUnreachable(user);
+    return;
+  }
   if(!p){
     const nm=String(user.user_metadata?.name||(user.email||'').split('@')[0]||'').trim().slice(0,40)||'Member';
     const r=await sb.from('profiles').insert({id:user.id,name:nm,tz:TZ}).select().single(); p=r.data;
@@ -1431,7 +1449,7 @@ function updateMascot(pickRandom=false){
 function updateSide(){
   const mine=myPacts(), sig=mine.map(p=>p.id+p.name).join('|')+'#'+curId;
   if(sig!==pickSig){pickSig=sig;
-    $('#pactPick').innerHTML=mine.length?`<label class="psel"><select id="pactSel" aria-label="Pact">${mine.map(p=>`<option value="${p.id}" ${p.id===curId?'selected':''}>${pactEmoji(p)} ${esc(p.name)}</option>`).join('')}</select></label>`:'';
+    $('#pactPick').innerHTML=mine.length?`<label class="psel"><select id="pactSel" aria-label="Pact">${mine.map(p=>`<option value="${p.id}" ${p.id===curId?'selected':''}>${esc(pactEmoji(p))} ${esc(p.name)}</option>`).join('')}</select></label>`:'';
     const ps=$('#pactSel'); if(ps) ps.onchange=()=>{selectPact(ps.value);feedLimit=0;window.scrollTo(0,0);render(true);};
   }
   $('#userChip').href='#u/'+me.id;
@@ -1454,7 +1472,7 @@ function restore(o){
   const rp=$('#reps'); if(rp) document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.pick===rp.value));
 }
 function render(fresh,skipSnap){
-  if(!me)return; setCtx(); const v=window.__v||'home';
+  if(!me)return; setCtx(); const v=window.__v||'home'; renderedDay=todayStr();
   NEWS=new Set();NEWM=new Set();
   if(seeded&&!fresh){PS.forEach(s=>{if(!seenSets.has(s.id))NEWS.add(s.id)});PMSG.forEach(m=>{if(!seenMsgs.has(m.id))NEWM.add(m.id)});}
   S.sets.forEach(s=>seenSets.add(s.id));S.messages.forEach(m=>seenMsgs.add(m.id));seeded=true;
@@ -1786,7 +1804,7 @@ function chat(){
 function pactCard(p,i=0){
   const joined=isMemberOf(p.id), n=(membersByPact().get(p.id)||[]).length;
   const total=joined?sum(setsByPact().get(p.id)||[]):0, pct=Math.min(100,total/p.target*100), A=act(p);
-  return `<div class="card pcard2" style="--n:${Math.min(i,8)}"><div class="row" style="align-items:flex-start"><div style="min-width:0"><h3>${pactEmoji(p)} ${esc(p.name)}</h3><div class="sub" style="margin-top:3px">${A.label==='Custom'?esc(p.unit):A.label}</div></div>${visTag(p)}</div>
+  return `<div class="card pcard2" style="--n:${Math.min(i,8)}"><div class="row" style="align-items:flex-start"><div style="min-width:0"><h3>${esc(pactEmoji(p))} ${esc(p.name)}</h3><div class="sub" style="margin-top:3px">${A.label==='Custom'?esc(p.unit):A.label}</div></div>${visTag(p)}</div>
   ${joined?`<div><div class="pbar"><b style="width:${pct}%"></b></div><div class="sub" style="margin-top:7px">${fmt(total)} of ${fmt(p.target)} ${esc(p.unit)}</div></div>`:`<div class="sub">${fmt(p.target)} ${esc(p.unit)}</div>`}
   <div class="sub">${n} ${n===1?'member':'members'} · ${!hasStarted(p)&&p.starts_on?`Starts ${dshort(p.starts_on+'T00:00:00')}`:leftTxt(p)}</div>
   <div class="btnrow">${joined?`<button class="btn sm" data-open="${p.id}">Open</button><a class="btn sm ghost" href="#pact/${p.id}">Manage</a>`:`<button class="btn sm" data-joinp="${p.id}">Join</button><a class="btn sm ghost" href="#pact/${p.id}">Details</a>`}</div></div>`;
@@ -1816,7 +1834,7 @@ function pactPage(){
   const nudgedKey=(uid)=>`pp-nudged-${p.id}-${uid}`;
   const alreadyNudged=(uid)=>{try{return (+localStorage.getItem(nudgedKey(uid))||0)>Date.now()-20*3600e3;}catch(e){return false;}};
   return `<a class="sub" href="#pacts" style="text-decoration:none">← Pacts</a>
-  <div class="card"><div class="row" style="align-items:flex-start;flex-wrap:wrap"><div style="min-width:0"><h2 style="font-size:clamp(26px,7vw,34px)">${pactEmoji(p)} ${esc(p.name)}</h2>  <div class="sub" style="margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">${visTag(p)}<span>${A.label==='Custom'?u:A.label}</span><span>${fmt(p.target)} ${u}</span><span>${p.starts_on?`Starts ${dshort(p.starts_on+'T00:00:00')}`:''}</span><span>${leftTxt(p)}</span></div></div>
+  <div class="card"><div class="row" style="align-items:flex-start;flex-wrap:wrap"><div style="min-width:0"><h2 style="font-size:clamp(26px,7vw,34px)">${esc(pactEmoji(p))} ${esc(p.name)}</h2>  <div class="sub" style="margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">${visTag(p)}<span>${A.label==='Custom'?u:A.label}</span><span>${fmt(p.target)} ${u}</span><span>${p.starts_on?`Starts ${dshort(p.starts_on+'T00:00:00')}`:''}</span><span>${leftTxt(p)}</span></div></div>
   <div class="btnrow">${joined?`<button class="btn sm" data-open="${p.id}">Open</button>`:`<button class="btn sm" data-joinp="${p.id}">Join</button>`}${mgr?`<button class="btn sm ghost" data-editpact="${p.id}">${ICON.edit} Edit</button>`:''}</div></div>
   ${joined?`<div class="pgbar" style="margin-top:18px"><b style="width:${pct}%"></b></div><div class="sub" style="margin-top:7px">${fmt(total)} of ${fmt(p.target)} ${u}</div>
   <div class="pstats">
@@ -2228,7 +2246,7 @@ function bind(){
     const r=window.PACT_PWA?await PACT_PWA.log({user_id:me.id,pact_id:P.id,reps:amt,note:$('#note').value.trim()||null},P)
       :await sb.from('sets').insert({user_id:me.id,pact_id:P.id,reps:amt,note:$('#note').value.trim()||null}).select().single().then(x=>x.error?{error:x.error.message}:{data:x.data});
     if(r.error){toast(r.error);lb.disabled=false;return;}
-    if(r.data){S.sets.unshift({...r.data,reps:+r.data.reps});touch();}
+    if(r.data&&!S.sets.some(s=>s.id===r.data.id)){S.sets.unshift({...r.data,reps:+r.data.reps});touch();}
     $('#reps').value='';$('#note').value=''; toast(r.queued?'Saved — sending when you\'re back online':`Logged ${fmt(amt)} ${P.unit}`); render();};
   const eg=$('#editGoal'); if(eg) eg.onclick=()=>openEdit(P.id);
   const sg=$('#signBtn'); if(sg) sg.onclick=async()=>{const {error}=await sb.rpc('sign_pact',{p:P.id}); if(error)return toast(error.message); toast('Signed'); await refresh();};
@@ -2243,14 +2261,14 @@ function bind(){
     } else {
       const {data,error}=await sb.from('reactions').insert({set_id:id,user_id:me.id}).select().single();
       if(error){toast(error.message);return;}
-      if(data){S.reactions.push(data);touch();}
+      if(data&&!S.reactions.some(x=>x.set_id===data.set_id&&x.user_id===data.user_id)){S.reactions.push(data);touch();}
       popId=id; render();
       setTimeout(()=>{if(popId===id){popId=null;document.querySelector(`[data-like="${id}"]`)?.classList.remove('liked-pop');}},600);
     }});
   q('[data-cm]',b=>b.onclick=()=>{const id=+b.dataset.cm; openComments.has(id)?openComments.delete(id):openComments.add(id); render(); const i=document.querySelector(`[data-ci="${id}"]`); if(i)i.focus();});
   q('[data-cs]',b=>b.onclick=async()=>{const id=+b.dataset.cs, inp=document.querySelector(`[data-ci="${id}"]`), body=inp.value.trim(); if(!body)return; inp.value='';
     const {data,error}=await sb.from('comments').insert({set_id:id,user_id:me.id,body}).select().single();
-    if(error){toast(error.message); inp.value=body; return;} if(data){S.comments.push(data);touch();} render();});
+    if(error){toast(error.message); inp.value=body; return;} if(data&&!S.comments.some(c=>c.id===data.id)){S.comments.push(data);touch();} render();});
   q('[data-ci]',i=>i.onkeydown=e=>{if(e.key==='Enter')document.querySelector(`[data-cs="${i.dataset.ci}"]`).click()});
   q('[data-del]',b=>b.onclick=()=>deleteEntry(+b.dataset.del));
   q('[data-edit]',b=>b.onclick=()=>{const id=+b.dataset.edit;editEntry=editEntry?.id===id?null:{id};render();if(editEntry)document.getElementById('edReps-'+id)?.focus();});
@@ -2296,7 +2314,7 @@ function bind(){
     const send=async()=>{const body=ci.value.trim(); if(!body)return; ci.value=''; $('#chatSend').classList.remove('ready');
       const {data,error}=await sb.from('messages').insert({user_id:me.id,pact_id:P.id,body}).select().single();
       if(error){toast(error.message);ci.value=body;$('#chatSend').classList.add('ready');return;}
-      if(data){S.messages.push(data);touch();}
+      if(data&&!S.messages.some(m=>m.id===data.id)){S.messages.push(data);touch();}
       render(); const cb=$('#chatbox'); cb.scrollTop=cb.scrollHeight; $('#chatIn').focus();};
     $('#chatSend').onclick=send; ci.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)send()}; ci.oninput=()=>$('#chatSend').classList.toggle('ready',!!ci.value.trim());
     const cb=$('#chatbox');
