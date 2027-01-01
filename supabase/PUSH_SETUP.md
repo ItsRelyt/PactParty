@@ -6,6 +6,7 @@ without any of this; push simply stays off until step 6 is done.
 | File | What it is |
 | --- | --- |
 | `supabase/migrations/migration_push.sql` | `device_tokens`, `notification_prefs`, `push_log`, `sets.client_id` + policies and indexes. Idempotent. |
+| `supabase/migrations/migration_push_hooks.sql` | `push_on_nudge()` + trigger on `public.notifications` and the `push-reminders` cron job, both over `pg_net`. Idempotent; fill in `<PUSH_WEBHOOK_SECRET>` before running. |
 | `supabase/functions/send-push/index.ts` | Sends a Web Push. One code path for the nudge webhook, the hourly reminders and the "test push" button. |
 | `supabase/functions/push-reminders/index.ts` | The hourly planner: pacts ending in 3 days, pacts ending today with no log today. Calls `send-push`. |
 | `supabase/functions/_shared/push-core.ts` | Time-zone, quiet-hours, copy and scheduling helpers shared by both functions (and unit-tested). |
@@ -82,57 +83,42 @@ themselves — `send-push` accepts only the shared secret (any user) or a signed
 access token (themselves only, for the "send a test notification" button). An anon key alone
 gets a `401`.
 
-## 5. Database webhook: nudge → send-push
+## 5. Database hook: nudge → send-push
 
-Dashboard → **Database → Webhooks → Create a new webhook**:
+The Dashboard's **Database → Webhooks** form (and `supabase_functions.http_request`) only works
+when the project has the `supabase_functions` schema. **This project does not have it**, so use
+the `pg_net` path: it is what step 6 needs anyway, and it is the path applied in production.
 
-| Field | Value |
-| --- | --- |
-| Name | `push-nudge` |
-| Table | `public.notifications` |
-| Events | **Insert** |
-| Condition | `kind = nudge` (if the form offers one; otherwise leave it blank — the function ignores other kinds) |
-| URL | `https://qfrgnevkhtxjwetfcxkc.supabase.co/functions/v1/send-push` |
-| Method | `POST` |
-| Header | `x-webhook-secret: <PUSH_WEBHOOK_SECRET>` |
+Run `supabase/migrations/migration_push_hooks.sql` in the SQL Editor — replace every
+`<PUSH_WEBHOOK_SECRET>` with the real secret from step 3 before pressing **Run**. It creates
+the function and the trigger, and stays safe to re-run:
 
-The anon `Authorization` header the dashboard adds by default is ignored by the function.
+- `public.push_on_nudge()` — `security definer`, `set search_path = ''`. Posts to
+  `https://qfrgnevkhtxjwetfcxkc.supabase.co/functions/v1/send-push` with headers
+  `Content-Type: application/json` and `x-webhook-secret: <PUSH_WEBHOOK_SECRET>`, body
+  `{"type":"INSERT","table":"notifications","schema":"public","record": <row>}`, timeout
+  `5000` ms. Execute is revoked from `public`, `anon` and `authenticated`.
+- Trigger `"push on nudge"` — `after insert on public.notifications`, `for each row`,
+  `when (new.kind = 'nudge')`, executing `public.push_on_nudge()`.
 
-Equivalent SQL if you prefer the editor (this is the same trigger the dashboard creates):
+The function reads the notification row out of the `record` field (the same envelope the
+Dashboard webhook sends), so the delivered push is unchanged: `"<actor> nudged you"` /
+`"<pact> — you haven't logged today."`, opening `/#pact/<pact id>`.
+
+Check both objects exist:
 
 ```sql
-drop trigger if exists "push on nudge" on public.notifications;
-create trigger "push on nudge"
-  after insert on public.notifications
-  for each row
-  when (new.kind = 'nudge')
-  execute function supabase_functions.http_request(
-    'https://qfrgnevkhtxjwetfcxkc.supabase.co/functions/v1/send-push',
-    'POST',
-    '{"Content-type":"application/json","x-webhook-secret":"<PUSH_WEBHOOK_SECRET>"}',
-    '{}',
-    '5000'
-  );
+select proname, prosecdef from pg_proc where proname = 'push_on_nudge';
+select tgname from pg_trigger where tgname = 'push on nudge';
 ```
-
-What arrives at the function is the notification row. It becomes:
-`"<actor> nudged you"` / `"<pact> — you haven't logged today."`, opening `/#pact/<pact id>`.
 
 ## 6. Hourly reminders with pg_cron
 
-`pg_cron` and `pg_net` are **not enabled** on this project yet. Dashboard → **Database →
-Extensions** → search `pg_cron` → enable; search `pg_net` → enable. Then run this once in the
-SQL Editor:
+`pg_cron` and `pg_net` are enabled by the same `migration_push_hooks.sql` from step 5
+(`create extension if not exists pg_cron; create extension if not exists pg_net;`), and the
+cron job `push-reminders` is scheduled there:
 
 ```sql
-create extension if not exists pg_cron;
-create extension if not exists pg_net;
-
-do $$ begin
-  perform cron.unschedule('push-reminders');
-exception when others then null;
-end $$;
-
 select cron.schedule(
   'push-reminders',
   '5 * * * *',
@@ -149,6 +135,11 @@ select cron.schedule(
   $$
 );
 ```
+
+If you only re-run the cron part, unschedule first so the job is not duplicated: the migration
+does this for you with a `do $$ ... perform cron.unschedule('push-reminders'); ... end $$;`
+block. The extensions are always available from **Database → Extensions** if you prefer the
+dashboard; both should show as enabled on this project.
 
 The schedule is UTC and runs at five past every hour. That is fine: each member is judged on
 their own `profiles.tz`, and a reminder that would land inside their quiet hours (22:00–07:00
@@ -209,5 +200,6 @@ Function logs: Dashboard → **Edge Functions** → `send-push` / `push-reminder
 - Prune old ledger rows whenever you like (optional):
   `delete from public.push_log where day < current_date - 60;`
 - Rotating the webhook secret means updating it in three places: the Supabase secret, the
-  webhook header, and the `cron.schedule` command above (re-run it).
+  `public.push_on_nudge()` function body, and the `push-reminders` cron job — re-run
+  `supabase/migrations/migration_push_hooks.sql` with the new secret to update the last two.
 - Changing the VAPID keys invalidates every subscription — only do it if the private key leaks.
