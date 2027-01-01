@@ -971,7 +971,7 @@ html.wr-lock{overflow:hidden}
     <div class="tour-acts"><button class="skip" id="tourSkip">Skip</button><span class="sub num-tab" id="tourCount"></span><button class="btn sm ghost" id="tourBack">Back</button><button class="btn sm hi" id="tourNext" autofocus>Next</button></div>
   </div>
 </dialog>
-<dialog id="wrappedDlg" aria-label="Pact Wrapped"></dialog>
+<dialog id="wrappedDlg" aria-label="Pact Recap"></dialog>
 <input type="file" id="fileIn" accept="image/*" hidden>
 <div class="toast" id="toast" role="status"></div>
 
@@ -1932,12 +1932,12 @@ function wrOrd(n){const m=n%100;const s=(m>=11&&m<=13)?'th':({1:'st',2:'nd',3:'r
 function wrBanner(p,compact){
   if(!p||!hasEnded(p)||!isMemberOf(p.id))return '';
   const seen=wrSeen(p.id), done=wrDone(p.id);
-  const title=!seen?'Your Wrapped is ready':done?'Replay your Wrapped':'Your Wrapped is still here';
+  const title=!seen?'Your Recap is ready':done?'Replay your Recap':'Your Recap is still here';
   return `<div class="wr-banner${compact?' compact':''}">
     <div class="wr-b-glow" aria-hidden="true"></div>
     <div class="wr-b-arts" aria-hidden="true">${discoBallSVG()}</div>
-    <div class="wr-b-txt"><div class="wr-b-k">${esc(pactEmoji(p))} ${esc(p.name)} · wrapped</div><h3>${title}</h3><p>Your totals, your streak and the stats nobody knew — all wrapped up.</p></div>
-    <div class="wr-b-acts"><button type="button" class="wr-b-act" data-wrapp="${esc(p.id)}">${!seen?'Open your Wrapped':'Replay'} →</button></div>
+    <div class="wr-b-txt"><div class="wr-b-k">${esc(pactEmoji(p))} ${esc(p.name)} · recap</div><h3>${title}</h3><p>Your totals, your streak and the stats nobody knew — all in one recap.</p></div>
+    <div class="wr-b-acts"><button type="button" class="wr-b-act" data-wrapp="${esc(p.id)}">${!seen?'Open your Recap':'Replay'} →</button></div>
   </div>`;
 }
 function wrShell(slides){
@@ -2071,8 +2071,8 @@ function buildWrappedSlides(p,st){
     <div class="wr-blob b1" aria-hidden="true">${BLOB.happy}</div>
     <div class="wr-blob b2" aria-hidden="true">${friendBlobSVG('#ff3d9a')}</div>
     <div class="wr-ball drop" style="--n:0"><div class="wr-cord"></div><div class="wr-dwrap"><div class="wr-disco">${discoBallSVG()}</div></div></div>
-    <div class="wr-kicker" style="--n:1">${esc(pactEmoji(p))} ${pn} · wrapped</div>
-    <h1 class="wr-cover-title" style="--n:2">Wrapped</h1>
+    <div class="wr-kicker" style="--n:1">${esc(pactEmoji(p))} ${pn} · recap</div>
+    <h1 class="wr-cover-title" style="--n:2">Recap</h1>
     <p class="wr-sub" style="--n:3">${wrDateL(pa.startNum)} – ${wrDateL(pa.endNum)} · ${pa.days} ${pa.days===1?'day':'days'} · ${pa.crew} ${pa.crew===1?'member':'members'}</p>
     <button type="button" class="wr-cta" data-wrnext style="--n:4">Let’s go →</button>
     <p class="wr-sub small" style="--n:5">Tap anywhere or use ← → · Esc closes</p>
@@ -2084,7 +2084,7 @@ function buildWrappedSlides(p,st){
       <div class="wr-emoji" style="--n:1">🪩</div>
       <div><span class="wr-value y wr-pop" style="--n:2">0</span></div>
       <div class="wr-label" style="--n:3">You didn’t log anything this time</div>
-      <p class="wr-sub" style="--n:4">${pa.total>0?`The crew still logged <b>${fmt(pa.total)} ${u}</b> between them — here’s how the pact’s story went.`:`Nobody logged a single entry. Quiet pact, honest Wrapped.`}</p>
+      <p class="wr-sub" style="--n:4">${pa.total>0?`The crew still logged <b>${fmt(pa.total)} ${u}</b> between them — here’s how the pact’s story went.`:`Nobody logged a single entry. Quiet pact, honest Recap.`}</p>
     </div>`});
   }else{
     slides.push({id:'total',bursts:[{x:.5,y:.38,n:22,delay:560}],html:`<div class="wr-slide wr-k-total">
@@ -2250,7 +2250,7 @@ function openWrapped(pid,opts={}){
   if(!me||!window.PactWrapped)return;
   const dlg=$('#wrappedDlg'); if(!dlg)return;
   const p=S.pacts.find(x=>x.id===pid)||null;
-  if(!p||!isMemberOf(pid)){ if(!opts.fromRoute)toast('That Wrapped isn’t yours to open'); return; }
+  if(!p||!isMemberOf(pid)){ if(!opts.fromRoute)toast('That Recap isn’t yours to open'); return; }
   if(!hasEnded(p)){ if(!opts.fromRoute)toast(`${p.name} hasn’t ended yet`); return; }
   if(WR.open){ if(WR.open.pid===pid)return; closeWrapped(); }
   const stats=PactWrapped.compute({

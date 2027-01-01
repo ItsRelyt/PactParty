@@ -1,4 +1,4 @@
-/* Test double for @supabase/supabase-js, served in place of the CDN bundle by the wrapped
+/* Test double for @supabase/supabase-js, served in place of the CDN bundle by the recap
    e2e harness. It implements only the query-builder surface the app (and js/pwa.js) uses,
    backed by window.__MOCK.tables. No network, no production writes. */
 (function () {
