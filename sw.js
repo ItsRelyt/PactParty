@@ -1,7 +1,7 @@
 /* Pact Party service worker — shell cache, push, background sync for the offline log queue.
    Bump V on every deploy that changes the shell. The page shows a "New version ready" toast
    and posts SKIP_WAITING; this worker never calls skipWaiting() on its own. */
-const V = 'pact-v4';
+const V = 'pact-v5';
 const CORE = V + '-core';
 
 const PRECACHE = [
@@ -10,6 +10,7 @@ const PRECACHE = [
   '/config.js',
   '/manifest.webmanifest',
   '/js/pwa.js',
+  '/js/wrapped-stats.js',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/icon-maskable-512.png',
