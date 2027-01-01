@@ -675,6 +675,38 @@ html[data-pwa-offline="1"] #app{min-height:calc(100dvh - var(--pwa-bar))}
 .pwa-row input[type=checkbox]:disabled{opacity:.4;cursor:default}
 .pwa-note{font-size:12.5px;color:var(--mute);margin-top:14px}
 .pwa-note:empty{display:none}
+
+/* install gate */
+dialog.pwa-gate{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:none;display:none;overflow:auto}
+dialog.pwa-gate[open]{display:grid;place-items:center;padding:calc(22px + var(--safe-t)) 18px calc(22px + var(--safe-b))}
+dialog.pwa-gate::backdrop{background:rgba(10,12,30,.72);backdrop-filter:blur(6px)}
+.pwa-gate .gate-card{width:min(100%,420px);background:var(--card);border:1px solid var(--line);border-radius:28px;padding:28px 24px 22px;text-align:center;box-shadow:0 24px 60px rgba(10,12,30,.32);animation:sheet .42s var(--ease)}
+.pwa-gate .gate-art{width:76px;height:76px;margin:0 auto 16px;border-radius:22px;overflow:hidden;background:var(--hero);box-shadow:0 10px 26px rgba(14,17,39,.2)}
+.pwa-gate .gate-art img{width:100%;height:100%;object-fit:cover;display:block}
+.pwa-gate h2{font-size:23px;margin-bottom:8px}
+.pwa-gate .gate-why{font-size:14px;color:var(--mute);line-height:1.45;max-width:34ch;margin:0 auto}
+.pwa-gate .gate-steps{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:11px;text-align:left}
+.pwa-gate .gate-steps li{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.4}
+.pwa-gate .gate-steps .snum{flex:none;width:24px;height:24px;border-radius:50%;background:var(--hi);color:#0e1127;font-size:12.5px;font-weight:700;display:grid;place-items:center;margin-top:-1px}
+.pwa-gate .gate-steps svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+.pwa-gate .gate-manual{margin:18px 0 0;font-size:14px;color:var(--mute);line-height:1.45}
+.pwa-gate .gate-acts{margin-top:22px;display:grid;gap:10px}
+.pwa-gate .gate-acts:empty{display:none}
+.pwa-gate .gate-acts .btn.block{height:52px;font-size:15px;width:100%}
+.pwa-gate .pwa-note{margin-top:14px;padding:0}
+
+/* alerts banner + You settings row */
+.pwa-alert{margin-bottom:14px}
+.pwa-setcard{padding:0;overflow:hidden}
+.pwa-setrow{display:flex;align-items:center;gap:13px;width:100%;text-align:left;padding:15px clamp(16px,4vw,20px);border-radius:var(--r-card);transition:background .2s}
+.pwa-setrow:hover{background:var(--chip)}
+.pwa-setrow .pwa-set-ic{width:42px;height:42px;border-radius:13px;background:var(--hero);color:var(--hi);display:grid;place-items:center;flex:none}
+.pwa-setrow .pwa-set-ic svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.pwa-setrow .pwa-set-txt{flex:1;min-width:0}
+.pwa-setrow .pwa-set-txt b{display:block;font-family:var(--display);font-size:16px;font-weight:650;line-height:1.2}
+.pwa-setrow .pwa-set-txt .sub{display:block;margin-top:2px}
+.pwa-setrow .chev{width:18px;height:18px;stroke:var(--mute);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pwa-setrow:hover .chev{stroke:var(--ink)}
 </style>
 </head>
 <body>
