@@ -1,0 +1,1754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pact Party — the nerd docs</title>
+<meta name="description" content="Every feature, every optimisation, every gotcha of Pact Party: a single-file group-challenge app on Supabase with a hand-built PWA, offline queue and Web Push pipeline.">
+<meta name="theme-color" content="#080c1a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%233b46d6'/%3E%3Ccircle cx='32' cy='32' r='19' fill='%23ffe332'/%3E%3Cpath d='M23 30c1-4 6-4 7 0M38 30c1-4 6-4 7 0M26 38c3 4 9 4 12 0' fill='none' stroke='%230c2347' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#overview">
+      <span class="mark"><svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#3b46d6"/><circle cx="32" cy="32" r="19" fill="#ffe332"/><path d="M23 30c1-4 6-4 7 0M38 30c1-4 6-4 7 0M26 38c3 4 9 4 12 0" fill="none" stroke="#0c2347" stroke-width="3" stroke-linecap="round"/></svg></span>
+      <span>Pact Party<small>docs, in full</small></span>
+    </a>
+    <div class="brand-tag">Built from <b>itsrelyt/pactparty</b> @ <b>c25afe4</b> — read out of the code, not a brochure.</div>
+
+    <nav aria-label="Docs">
+      <div class="navgroup">
+        <h4>Start</h4>
+        <a class="navlink" href="#overview" data-target="overview">Overview <span class="n">01</span></a>
+        <a class="navlink" href="#quickstart" data-target="quickstart">Quick start <span class="n">02</span></a>
+      </div>
+      <div class="navgroup">
+        <h4>Feature reference</h4>
+        <a class="navlink" href="#features" data-target="features">Complete feature list <span class="n">03</span></a>
+        <a class="navlink sub" href="#fe-shell" data-target="fe-shell">Accounts, routing, themes</a>
+        <a class="navlink sub" href="#fe-pacts" data-target="fe-pacts">Pacts &amp; membership</a>
+        <a class="navlink sub" href="#fe-wizard" data-target="fe-wizard">The 4-step wizard</a>
+        <a class="navlink sub" href="#fe-logging" data-target="fe-logging">Activities &amp; logging</a>
+        <a class="navlink sub" href="#fe-feed" data-target="fe-feed">Feed, likes, comments, undo</a>
+        <a class="navlink sub" href="#fe-board" data-target="fe-board">Board &amp; leaderboard</a>
+        <a class="navlink sub" href="#fe-chat" data-target="fe-chat">Chat</a>
+        <a class="navlink sub" href="#fe-alerts" data-target="fe-alerts">Alerts &amp; nudges</a>
+        <a class="navlink sub" href="#fe-delight" data-target="fe-delight">Countdown stage &amp; mascot</a>
+        <a class="navlink sub" href="#fe-profile" data-target="fe-profile">Rules, profile, tutorial</a>
+        <a class="navlink sub" href="#fe-admin" data-target="fe-admin">Admin &amp; realtime</a>
+      </div>
+      <div class="navgroup">
+        <h4>How it works</h4>
+        <a class="navlink" href="#architecture" data-target="architecture">Architecture <span class="n">04</span></a>
+        <a class="navlink" href="#speed" data-target="speed">How it is fast <span class="n">05</span></a>
+        <a class="navlink" href="#pwa" data-target="pwa">PWA &amp; offline <span class="n">06</span></a>
+        <a class="navlink" href="#push" data-target="push">Push, in full <span class="n">07</span></a>
+      </div>
+      <div class="navgroup">
+        <h4>Reference</h4>
+        <a class="navlink" href="#data" data-target="data">Data model <span class="n">08</span></a>
+        <a class="navlink" href="#security" data-target="security">Security <span class="n">09</span></a>
+        <a class="navlink" href="#nerdy" data-target="nerdy">Nerdy details <span class="n">10</span></a>
+        <a class="navlink" href="#verification" data-target="verification">Verification &amp; limits <span class="n">11</span></a>
+      </div>
+    </nav>
+    <div class="sidebar-foot">
+      <span>no CDNs, no build step</span> in this page either — it is one HTML file, a stylesheet and a script, zipped and published on beacon.host.
+    </div>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <button class="tb-btn menu-btn" id="menuBtn" aria-label="Open navigation">☰</button>
+      <div class="search">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Search the docs — try “quiet hours”, “client_id”, “SWR”, “RLS”" autocomplete="off" aria-label="Search the docs">
+        <span class="hint"><kbd>/</kbd></span>
+        <div class="search-results" id="results" role="listbox"></div>
+      </div>
+      <button class="tb-btn" id="themeBtn" aria-label="Toggle colour theme">☀ light</button>
+    </div>
+
+    <div class="wrap">
+
+      <!-- ===================== 01 OVERVIEW ===================== -->
+      <section id="overview">
+        <div class="hero">
+          <p class="eyebrow">Pact Party · engineering documentation</p>
+          <h1>Group challenges, one HTML file, and a lot of very deliberate glue.</h1>
+          <p class="lede">Pact Party is a static site where a crew chases one shared number together — push-ups, study hours, kilometres, anything — and everyone logs what they did. There is no server of its own: the page talks straight to Supabase from the browser. This document explains every single thing the app does, how it is put together, how it was made fast, and the exact traps the team hit along the way.</p>
+          <div class="hero-stats">
+            <div class="stat"><b>1</b><span>HTML file = the app</span></div>
+            <div class="stat"><b>207 KB</b><span>index.html (2,384 lines)</span></div>
+            <div class="stat"><b>0</b><span>build steps / bundles</span></div>
+            <div class="stat"><b>3×</b><span>faster cold boot*</span></div>
+            <div class="stat"><b>7</b><span>SQL migrations + schema</span></div>
+            <div class="stat"><b>4</b><span>push kinds: nudge, deadline, last_day, welcome</span></div>
+          </div>
+          <p class="small muted" style="margin-top:12px">*1085 ms → 346 ms, headless Chrome against a mocked Supabase with 60 ms query latency. All the numbers are in <a href="#speed">How it is fast</a>.</p>
+        </div>
+
+        <div class="cards">
+          <div class="card">
+            <span class="k">Shape of the thing</span>
+            <h3>A static page with a Postgres back end</h3>
+            <p><code>index.html</code> holds the entire app: markup, CSS, state, rendering and event wiring. <code>js/pwa.js</code> adds the installable shell, offline queue and push client without touching the original rendering. Supabase supplies auth, Postgres with Row Level Security, Realtime, a photo bucket and two Edge Functions.</p>
+          </div>
+          <div class="card">
+            <span class="k">Why it feels instant</span>
+            <h3>Re-render amplification was the enemy</h3>
+            <p>Every view is a single <code>innerHTML</code> render driven from in-memory arrays. The speed pass memoised derived lookups on a data-version counter and coalesced realtime bursts into one render, cutting a six-event burst from six renders to one. <a href="#speed">Details →</a></p>
+          </div>
+          <div class="card">
+            <span class="k">The Anywhere Drop</span>
+            <h3>Installable, offline-tolerant, push-notified</h3>
+            <p>An install gate on every browser, a service worker with stale-while-revalidate and an explicit <code>SKIP_WAITING</code> update flow, an IndexedDB log queue that sends exactly once via a client UUID, and VAPID Web Push with quiet hours, dedupe and a 4-per-day reminder cap.</p>
+          </div>
+        </div>
+
+        <h3 id="overview-surfaces">The map of the repository</h3>
+        <div class="code">
+          <div class="bar"><span>itsrelyt/pactparty</span><button class="copy">copy</button></div>
+          <pre>index.html                        the whole app — 207 KB, 2,384 lines
+config.js                         Supabase URL + anon key + VAPID public key
+manifest.webmanifest              PWA manifest (id "/", standalone, shortcuts)
+sw.js                             service worker — 276 lines, precache + SWR + push + sync
+js/pwa.js                         install gate, offline queue, push client, prefs — 989 lines
+icons/                            192 / 512 / maskable 512 / apple-touch 180 / badge 72 / favicons
+schema.sql                        base tables: profiles, sets, reactions, comments, messages, photos
+migration_multi_pacts.sql         pacts, pact_members, admins, RPCs, RLS, realtime publication
+migration_hardening.sql           limits, bans, moderation, 10-pact cap, ended-pact lock
+migration_public_for_all.sql      any member can create public or private pacts
+migration_rules_items.sql         rules become a validated JSONB list of {t, d}
+migration_timezones.sql           profiles.tz, today_for(), timezone-aware day maths
+migration_release_notes.sql       release_notes table (schema only in this revision)
+migration_performance_indexes.sql 3 optional FK indexes on notifications (flagged by advisor)
+supabase/migrations/              push tables, hooks (pg_net trigger + pg_cron) and welcome kind
+supabase/functions/send-push/     one send path: nudge webhook, reminders, welcome, test
+supabase/functions/push-reminders/ hourly planner for deadline + last-day pushes
+supabase/functions/_shared/       pure tz / quiet-hours / copy helpers (unit-tested)
+supabase/tests/push-core.test.ts  node --test, 18 assertions on the pure helpers
+supabase/PUSH_SETUP.md            the copy-paste deploy runbook</pre>
+        </div>
+
+        <div class="callout warn">
+          <span class="lbl">Accuracy note</span>
+          <p>Everything here was read from the code at the commit in the sidebar. Two things the README mentions are <em>not</em> in this revision: the <strong>What’s new</strong> UI (the README describes it and <code>migration_release_notes.sql</code> creates the table, but <code>index.html</code> has no release-notes code at this commit), and the <code>notifications</code>, <code>nudge_member</code> and <code>pacts.starts_on</code> schema, which live in the deployed database and are used by the app but have no migration file in the repo. This document describes what ships.</p>
+        </div>
+      </section>
+
+      <!-- ===================== 02 QUICK START ===================== -->
+      <section id="quickstart">
+        <p class="eyebrow">02 · Run it yourself</p>
+        <h2 id="quickstart-h">Quick start: from clone to a working pact in ten minutes</h2>
+        <p class="sec-lede">Pact Party has no build pipeline and no server to deploy. You need a Supabase project, the SQL run in order, and any static host (GitHub Pages is what it uses).</p>
+
+        <ol class="steps">
+          <li><b>Create a Supabase project</b> and open <em>SQL Editor</em>. Run the files in this exact order — later ones replace RPCs and policies from earlier ones:
+            <div class="code"><div class="bar"><span>SQL order</span><button class="copy">copy</button></div><pre>schema.sql
+migration_multi_pacts.sql
+migration_hardening.sql          <span class="c"># replace YOUR-PROJECT-REF with your project ref</span>
+migration_public_for_all.sql
+migration_rules_items.sql
+migration_timezones.sql
+migration_release_notes.sql
+supabase/migrations/migration_push.sql
+supabase/migrations/migration_push_welcome.sql
+supabase/migrations/migration_push_hooks.sql   <span class="c"># replace &lt;PUSH_WEBHOOK_SECRET&gt; twice</span></pre></div>
+            Each file is idempotent (<code>create table if not exists</code>, <code>create or replace function</code>, <code>drop policy if exists</code>), except the multi-pact migration which is the one-time conversion from the original single-pact schema.</li>
+          <li><b>Keep email confirmation on.</b> Auth → Providers → Email → “Confirm email”. The admin auto-grant trigger only fires for a confirmed email, and sign-up without a session shows “Confirm your email, then log in.”</li>
+          <li><b>Fill in <code>config.js</code></b> with the project URL, the anon key and the VAPID public key:
+            <div class="code"><div class="bar"><span>config.js</span><button class="copy">copy</button></div><pre>window.PACT_CONFIG = {
+  supabaseUrl: 'https://&lt;ref&gt;.supabase.co',
+  supabaseAnonKey: '&lt;anon key — safe in the browser, RLS protects the data&gt;',
+  vapidPublicKey: '&lt;public half of the VAPID pair — not a secret&gt;',
+};</pre></div></li>
+          <li><b>Publish the folder</b> on GitHub Pages from <code>main</code> (root). No compilation, no environment step: the files in the repo <em>are</em> the deployment.</li>
+          <li><b>Add the Pages URL</b> under Supabase Auth → URL Configuration → Site URL, and make sure the service worker sits at the root path (browsers only allow a worker to control the whole origin from there).</li>
+          <li><b>Switch push on</b> by following <code>supabase/PUSH_SETUP.md</code>: generate a VAPID pair, set four secrets, deploy both Edge Functions with <code>--no-verify-jwt</code>, run the hooks migration, and dry-run the planner. Until then push stays off and everything else works.</li>
+        </ol>
+
+        <h3 id="quickstart-rls">What the anon key can and cannot do</h3>
+        <p>The anon key is public by design: it only identifies the project to PostgREST. Every table has Row Level Security enabled, and the anon role has no policies that admit reads or writes — authenticated users only see pacts they belong to, sets inside those pacts, and their own notifications and device rows. The <code>push_log</code> ledger has RLS on with <em>no</em> policies and <code>revoke all</code>, so only the Edge Functions’ service-role client can touch it. Full policy-by-policy table in <a href="#security">Security</a>.</p>
+      </section>
+
+      <!-- ===================== 03 FEATURE REFERENCE ===================== -->
+      <section id="features">
+        <p class="eyebrow">03 · Feature reference</p>
+        <h2 id="features-h">Every feature, one by one</h2>
+        <p class="sec-lede">This is the exhaustive list — the headline features and the tiny ones, each described from the code that implements it. Nothing here is aspirational; if it is listed, it ships in <code>index.html</code>, <code>js/pwa.js</code> or <code>sw.js</code> at this revision.</p>
+
+        <!-- ============ SHELL ============ -->
+        <h3 id="fe-shell">Accounts, shell, routing &amp; themes</h3>
+
+        <div class="feature">
+          <h4>Email + password accounts <span class="tag">index.html · auth</span></h4>
+          <p>One form, two modes: <strong>Create account</strong> (name + email + password) and <strong>Log in</strong> (email + password), toggled by a link. On sign-up the display name travels in <code>auth.signUp({ options: { data: { name } } })</code>, so it is available before any profile row exists.</p>
+          <p>Email confirmation is respected: if <code>signUp</code> returns no session, the form says “Confirm your email, then log in.” and flips itself to login mode. Enter in any field submits the form, the button disables while the call is in flight, and Supabase’s error message is shown verbatim.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Profile bootstrap on first boot <span class="tag">boot()</span></h4>
+          <p>After the first login the app loads every table in parallel, looks for your profile row, and only falls back to a single-row lookup if the bulk load didn’t include it. If there still isn’t one, it inserts <code>{ id, name, tz }</code> — the name coming from auth metadata, then the email local-part, then “Member”, truncated to 40 characters. A failed profile insert signs you back out rather than leaving a half-booted app.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Time zone capture <span class="tag">boot() · profiles.tz</span></h4>
+          <p>The browser’s IANA time zone (<code>Intl.DateTimeFormat().resolvedOptions().timeZone</code>) is written to <code>profiles.tz</code> when the profile is created, and updated on every boot if it has changed. The database validates it against <code>pg_timezone_names</code> in a trigger and nulls anything unknown. Push quiet hours and “ends today” are both judged in this zone.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Hash routing <span class="tag">route() · hashchange</span></h4>
+          <p>Views are hashes: <code>#home</code>, <code>#board</code>, <code>#chat</code>, <code>#pacts</code>, <code>#you</code>, <code>#notifications</code>, <code>#rules</code>, plus <code>#pact/&lt;id&gt;</code>, <code>#u/&lt;user id&gt;</code> and <code>#join/&lt;CODE&gt;</code>. Unknown hashes fall back to home. The pact and user pages light up the Pacts and Board tabs respectively. <code>#join/…</code> runs the join RPC and then replaces the hash with <code>#home</code>.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Seven tabs, one navigation list <span class="tag">#tabs</span></h4>
+          <p>Home, Board, Chat, Pacts, You, Alerts and Rules. The Alerts tab carries an unread badge capped at <code>99+</code>. The selected pact is a dropdown above the tabs, written to <code>localStorage['pp-pact']</code> so a reload returns to the same pact; it is only rebuilt when the pact list or selection actually changes.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Layout + input detection <span class="tag">data-layout · data-input</span></h4>
+          <p>Two media queries (<code>min-width: 640px</code>, <code>min-width: 1024px</code>) set <code>documentElement.dataset.layout</code> to mobile/tablet/desktop and <code>data-input</code> to touch/pointer, and CSS keys off both. Changing breakpoint resets feed pagination and re-renders. The page size for “Show more” is 25 on desktop and 15 elsewhere.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Dark and light themes <span class="tag">#theme</span></h4>
+          <p>A toggle in the sidebar flips <code>data-theme</code> on <code>&lt;html&gt;</code> and saves it as <code>pp-theme</code>. With no saved preference the app follows the OS. Two <code>theme-color</code> meta tags paint the browser chrome <code>#f3f4fa</code> (light) or <code>#0b0d1d</code> (dark). The saved theme is applied by an inline script before first paint so there is no flash.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Motion that respects people <span class="tag">prefers-reduced-motion</span></h4>
+          <p><code>REDUCED</code> is read once from the media query and gates the count-up easing, confetti, the countdown chant animation, smooth chat scrolling and the mascot’s tick effects. Numbers still update — they just appear rather than animate.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Keyboard shortcuts <span class="tag">keydown</span></h4>
+          <p><code>/</code> focuses chat on the chat view, or navigates there and focuses the input from anywhere; <code>End</code> on chat jumps to the newest message; <code>Escape</code> blurs the chat input; Enter submits log forms, comments, chats, joins and inline edits. Shortcuts are suppressed while a dialog is open or while typing in a field.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Friendly failure messages <span class="tag">loadErr()</span></h4>
+          <p>Network errors, 5xx and offline states become “Supabase is unreachable…”. Supabase’s free-tier pause (<code>paus|wake|inactiv|resume</code> or HTTP 503) becomes a specific “Supabase project is paused — free projects pause after 7 days of inactivity.” Everything else is shown with the underlying message.</p>
+        </div>
+
+        <!-- ============ PACTS ============ -->
+        <h3 id="fe-pacts">Pacts &amp; membership</h3>
+
+        <div class="feature">
+          <h4>Private and public pacts <span class="tag">pacts.is_public</span></h4>
+          <p>A private pact is reachable only by its 6-character code or invite link — it never appears in listings. A public pact appears under <strong>Pacts → Public</strong> for anyone who isn’t in it yet, with a Join button that is a plain <code>pact_members</code> insert (RLS checks <code>is_public</code> and that you are not banned).</p>
+        </div>
+
+        <div class="feature">
+          <h4>Six-character join codes <span class="tag">create_pact()</span></h4>
+          <p>Codes are the first six hex-ish characters of <code>md5(random() || clock_timestamp())</code>, uppercased, generated in a loop until unique (the column is <code>unique</code>). It is not cryptographic, it is a join token — and it is short enough to read aloud.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Join by code or by pasting the whole link <span class="tag">#join/CODE · join_pact()</span></h4>
+          <p>The Pacts page has a Join field; pasting <code>…/#join/ABC123</code> also works because the client regexes the code out with <code>join\/([A-Za-z0-9]+)</code> before calling the <code>join_pact</code> RPC. A wrong code shows “No pact matches that code”; a banned user gets “You were removed from this pact” from the RPC.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Invite links &amp; native sharing <span class="tag">shareInvite()</span></h4>
+          <p>The link is <code>origin + pathname + '#join/' + code</code>, so it works on any host path. On phones (<code>curLayout !== 'desktop'</code>) it calls <code>navigator.share({ title, text, url })</code> when available and quietly ignores an aborted share; otherwise — and on desktop — it copies to the clipboard, with a <code>document.execCommand</code> fallback for insecure contexts.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Up to 10 owned pacts <span class="tag">create_pact() · DB</span></h4>
+          <p>Enforced server-side: a non-admin with ten rows in <code>pact_members</code> where <code>role = 'owner'</code> gets <code>You can own up to 10 pacts</code>. Joint membership in other people’s pacts is unlimited.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Owner vs member <span class="tag">pact_members.role</span></h4>
+          <p>Creating a pact makes you its <code>owner</code>. Owners get the Edit button, visibility toggle, +7-day extend, CSV export, rules editing, member removal, ownership transfer and pact deletion. Everyone can log, chat, react, comment and nudge.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Sign the pact <span class="tag">sign_pact()</span></h4>
+          <p>On Home, until you have signed the current pact, a <strong>Sign the pact</strong> button sets <code>pact_members.signed_at</code> to now via RPC. The card then shows your signature in a handwriting face with the date, plus everyone else who has signed, in signing order. Your own signature pops up on your public profile page while you are in that pact.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Leave a pact <span class="tag">leavePact()</span></h4>
+          <p>Members (not owners) can leave from the Danger zone after a confirm: “Leave this pact? Your entries stay.” It deletes your <code>pact_members</code> row and sends you to <code>#pacts</code>. Owners are told to make someone else owner first.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Remove a member → a ban <span class="tag">removeMember() · pact_bans</span></h4>
+          <p>Removing someone deletes their membership row. A Postgres trigger (<code>ban_on_remove</code>) notices that somebody else removed a <code>member</code> and inserts a <code>pact_bans</code> row, so they cannot rejoin by code or by public listing. Owners see a <strong>Removed</strong> card listing banned people with an <strong>Allow back</strong> button that deletes the ban.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Transfer ownership <span class="tag">transfer_pact()</span></h4>
+          <p>“Make owner” asks for confirmation, calls the RPC, which demotes the existing owner to member and promotes the target (who must already be a member). You become a regular member.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Delete a pact <span class="tag">deletePact()</span></h4>
+          <p>Owner-only, double-confirmed (“Entries and chat are lost for good.”). The delete cascades through <code>sets</code>, <code>messages</code>, <code>pact_members</code>, <code>pact_bans</code> and reactions/comments. If RLS refuses it, the client reports “You can’t delete this pact” instead of silently doing nothing.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Pact page (the manage screen) <span class="tag">#pact/&lt;id&gt;</span></h4>
+          <p>Progress bar, percentage, active-today count, “needed per day” (rounded up to 0.1), total entries, the invite code with Share / Copy link / Copy code, the rules list, and a member list ordered owner-first then by total, each with a today-dot, contribution total and — for owners — Make owner / Remove. Non-members see only the description and a Join button; private pacts show “This pact doesn’t exist, or it’s private.”</p>
+        </div>
+
+        <div class="feature">
+          <h4>Export CSV <span class="tag">exportPactCSV()</span></h4>
+          <p>Owner-only, client-side: columns <em>Date, Member, Amount, Unit, Note</em> with RFC-style quote doubling, downloaded as <code>pact-name-entries.csv</code>. It reads the sets already loaded in memory, so it is instantaneous and tokenless.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Extend by 7 days <span class="tag">data-extendp · edit dialog</span></h4>
+          <p>The pact page has a one-click <strong>+7 days</strong>; the edit dialog offers +7 / +14 / +30 chips. Both anchor on the later of today and the current end date, so extending an already-ended pact pushes it into the future instead of into the past.</p>
+        </div>
+
+        <!-- ============ WIZARD ============ -->
+        <h3 id="fe-wizard">The new-pact wizard</h3>
+
+        <div class="feature">
+          <h4>Four steps, one modal <span class="tag">#pactDlg</span></h4>
+          <p><strong>Step 1 Activity</strong> → <strong>Step 2 Goal &amp; dates</strong> → <strong>Step 3 Details</strong> → <strong>Step 4 Review</strong>, with a progress bar and “Step N of 4 — name” label. Back/Next switch steps; Cancel closes at any point; Create only appears on step 4.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Eight activity presets <span class="tag">ACT</span></h4>
+          <p>Push-ups, Pull-ups, Sit-ups, Squats, Study hours, Reading, Running and Custom. Each carries its own label, default unit, default target, quick-log chips, numeric step, verb, emoji and blurb. Choosing one fills the target, the unit, the icon and (until you edit the name field yourself) the name — tracked by a <code>nameTouched</code> flag.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Custom activities <span class="tag">guessVerb() · niceChips()</span></h4>
+          <p>Custom pacts ask for your own unit. The verb is guessed from it (“hours” → spent, “pages” → read, “miles/km/laps” → covered, “words” → wrote, “calls/sessions” → completed, otherwise “logged”), and the quick chips are derived from the target: for targets ≤ 12 it uses single increments, otherwise it proposes ~1/2/5/10/20/40 % of the target snapped to nice round numbers and falls back to 1/5/10/25/50/100.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Quick duration chips <span class="tag">setCreateDuration()</span></h4>
+          <p>7 / 14 / 30 / 60 / 90 days set the end date to <code>start + days − 1</code> (inclusive). Editing either date by hand clears the chip selection; the default open state is today → +30 days.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Pace preview <span class="tag">paceHint()</span></h4>
+          <p>Live from the target and dates: a hint under the target field (<code>~ 250/day</code>) and a preview box with daily pace, total days and weekly pace. The day span is counted with <code>dayNum()</code> — UTC-normalised local calendar dates — so DST can never add or lose a day.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Validation before you can leave step 2 <span class="tag">validateCreateStep()</span></h4>
+          <p>Name required, unit required for custom, target &gt; 0 and ≤ 1,000,000,000, a start date that cannot be in the past, an end date on or after the start. Each failure focuses the offending field and toasts the reason.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Starter rule and icon picker <span class="tag">step 3 · ICON_CHOICES</span></h4>
+          <p>An optional starter rule title is saved as the first <code>rules_items</code> entry after creation. The 16-emoji icon picker (✨ 🔥 💪 🏃 📚 📖 🧘 🦵 🎯 🎸 ☕ 💧 🚴 🏊 🌱 🥗) is shared by the create and edit dialogs; the picked emoji is stored in <code>pacts.icon</code> and prefixes every place the pact name appears.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Review card <span class="tag">step 4 · updateCreatePreview()</span></h4>
+          <p>A single card restating icon + name, goal + unit, dates with day count, daily pace and visibility — assembled live from the form values, so the last screen is a true reflection of what will be created.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Create, then fall back gracefully <span class="tag">#nCreate</span></h4>
+          <p>Calls the <code>create_pact</code> RPC with the start date. If the deployed database is older and the function signature lacks <code>p_starts_on</code>, it detects the “function does not exist / schema cache” error and retries without it. After success: reload, select the new pact, toast “Pact created”, go to <code>#pact/&lt;id&gt;</code>.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Editing a pact <span class="tag">#editDlg · eSave</span></h4>
+          <p>Name, target, start, end, extend chips, pace preview, icon and visibility, with the same validation. Another compatibility retry drops <code>starts_on</code> if the column isn’t there (toasting that the start date needs a migration). RLS rejection maps to “Only the owner can change this”. The visibility toggle also lives directly on the pact page as one button.</p>
+        </div>
+
+        <!-- ============ LOGGING ============ -->
+        <h3 id="fe-logging">Activities, logging, editing &amp; undo</h3>
+
+        <div class="feature">
+          <h4>What “a set” means <span class="tag">isSetType() · phrase()</span></h4>
+          <p>Rep-based presets use the verb “did a set of” and render as <em>did a set of 25</em>; everything else renders as its verb plus unit — <em>studied for 2 hours</em>, <em>ran 5 km</em>, <em>read 30 pages</em>, <em>logged 3 …</em>. That single helper decides unit labels, chip formatting and feed sentences.</p>
+        </div>
+
+        <div class="feature">
+          <h4>The log card <span class="tag">#logCard</span></h4>
+          <p>Six quick-amount chips derived from the activity (tap to fill the field; typing toggles the matching chip), a decimal-capable number input with the pact’s unit beside it, an optional 140-character note, and a Log button. Enter in either field logs. A pill shows today’s personal total once you have logged.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Client-side amount rules <span class="tag">#logBtn</span></h4>
+          <p>Rounded to two decimals, must be &gt; 0 and ≤ 10,000; whole numbers only for the four rep presets. Logging is blocked before the start date and after the end date, both in the UI and again in a database trigger (<code>sets_whole_reps</code>). If <code>js/pwa.js</code> is absent the button falls back to a plain <code>sets</code> insert.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Logging is measured in your own day <span class="tag">today_for(uid)</span></h4>
+          <p>“Has this pact ended” is evaluated in Postgres as <code>(now() at time zone profiles.tz)::date</code>, so a member in Sydney and a member in Los Angeles get the right answer for “today” at the same instant.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Inline edit an entry <span class="tag">editEntry · data-edsave</span></h4>
+          <p>Your own entries in the feed and in <strong>You → Recent</strong> switch into an edit row: amount + note + Save / Cancel, same validation, Enter saves and Escape cancels. The row updates in place and re-renders.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Delete with a 5-second undo <span class="tag">deleteEntry() · finalizeUndo()</span></h4>
+          <p>After a confirm, the row disappears instantly and an Undo toast appears for five seconds. The delete is <em>deferred</em>: nothing is sent to the server until the toast expires, the next toast replaces it, or you navigate away. Undo splices the row back at its original index and says “Entry restored”. This is why undo needs no restore API and cannot race an in-flight delete.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Offline-tolerant logging <span class="tag">PACT_PWA.log()</span></h4>
+          <p>Online, the log posts to <code>sets</code> with a generated <code>client_id</code> UUID and returns the inserted row. If the browser is offline or the request fails with a network error, the same row is written to IndexedDB, the feed shows it at the top with a <strong>sending…</strong> chip, and the toast says “Saved — sending when you’re back online”. Full mechanics in <a href="#pwa">PWA &amp; offline</a>.</p>
+        </div>
+
+        <!-- ============ FEED ============ -->
+        <h3 id="fe-feed">Feed, reactions, comments &amp; search</h3>
+
+        <div class="feature">
+          <h4>The feed <span class="tag">feedItem()</span></h4>
+          <p>Every entry in the current pact, newest first: avatar, name (linking to their profile), the sentence form, relative time with the full timestamp on hover, optional note, and the action row. Rows that arrived via realtime after the last render get an entry animation.</p>
+        </div>
+
+        <div class="feature">
+          <h4>All / Me filter <span class="tag">feedFilter</span></h4>
+          <p>Two segmented buttons above the feed. The filter resets pagination when changed.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Member search that doesn’t re-render per keystroke <span class="tag">data-qscope</span></h4>
+          <p>A search box matches on member names, case-insensitively, with a clear × button. Input is debounced 120 ms so typing a word causes one render, not one per character — the measured 4-char case went from 4 renders / 127 ms to 1 render / 12 ms. Pending offline rows are hidden while a search is active so they don’t contradict the filter.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Pagination <span class="tag">#more · feedLimit</span></h4>
+          <p>15 rows per page on mobile, 25 above 640 px, with a “Show more” button that grows the limit. On desktop the feed card’s height is capped to the left column’s height (<code>syncFeedHeight</code>) and scrolls internally.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Likes <span class="tag">reactions</span></h4>
+          <p>One heart per person per entry (<code>primary key (set_id, user_id)</code>). Clicking toggles your row; the newly liked heart pops for 600 ms; the count sits next to the icon; <code>aria-pressed</code> reflects state; the liker creates a <code>like</code> notification for the author server-side.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Comments <span class="tag">comments</span></h4>
+          <p>Clicking the chat-bubble opens that entry’s thread inline: existing comments with author links and a single input (280 chars) that posts on Enter or the Post button. Multiple threads can be open at once (a Set of open set ids); opening comments for a set that arrived via a notification link is automatic.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Moderation on entries <span class="tag">canManage()</span></h4>
+          <p>You can delete your own entries anywhere; owners (and admins, on public pacts) can delete any entry in their pact. The database grants the same via the owner moderation policy.</p>
+        </div>
+
+        <!-- ============ BOARD ============ -->
+        <h3 id="fe-board">Board &amp; leaderboard</h3>
+
+        <div class="feature">
+          <h4>Four time windows <span class="tag">boardWin</span></h4>
+          <p>Today, this week (weeks start Monday), this month or all time. Switching windows re-renders fresh. Ranks are computed for the selected window with entry counts, while the donut and share-of-goal stay all-time.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Ranks with proportional bars <span class="tag">.ranks</span></h4>
+          <p>Each row: position number, avatar, linked name, a bar scaled to the leader’s total, the amount and “N entries”. Your own row is highlighted. A member search box (same 120 ms debounce) filters the board by name.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Share-of-goal donut <span class="tag">board() · PALETTE</span></h4>
+          <p>An SVG donut where each person’s slice length is their total as a fraction of the <em>pact target</em> (not of what’s been logged), drawn with <code>stroke-dasharray</code>/<code>stroke-dashoffset</code> so slices stack without clip paths. Slice colours come from a nine-colour palette; the legend lists up to nine people with their percentage of the goal; the centre shows the crew’s covered percentage.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Last 14 days <span class="tag">.bars</span></h4>
+          <p>A bar per day over the last two weeks with the total for the window in the corner, today highlighted, and date labels underneath — built in the same single pass over the pact’s sets as the ranks.</p>
+        </div>
+
+        <!-- ============ CHAT ============ -->
+        <h3 id="fe-chat">Chat</h3>
+
+        <div class="feature">
+          <h4>Per-pact chat room <span class="tag">messages</span></h4>
+          <p>Each pact has its own room. The app loads the newest 600 messages (ordered newest-first by Postgres, reversed in memory) and renders day separators (Today / weekday + date), bubbles with your own on the right, and the sender’s name only when the speaker or day changes. Message limit is 500 chars; timestamps show on each bubble with the full datetime as a tooltip.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Crew panel <span class="tag">.crew</span></h4>
+          <p>Beside the chat: every member sorted by today’s total then name, each with a dot that lights when they have logged today and their today-total or “Nothing today”.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Sticky-bottom scrolling &amp; “New messages” <span class="tag">syncChatJump()</span></h4>
+          <p>If the list is at the bottom, new messages stay pinned. If you have scrolled up, a floating button appears — “<strong>↓ Jump to bottom</strong>”, or “<strong>New messages</strong>” with a dot when unseen ones arrived — and incoming bubbles are marked. Jumping engages a 700 ms anti-jitter window so the smooth scroll doesn’t immediately unpin you.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Delete a message <span class="tag">data-delmsg</span></h4>
+          <p>Your own messages — and any message for an owner of the pact — show a trash button with a confirm. Deletion is immediate and updates the local array.</p>
+        </div>
+
+        <!-- ============ ALERTS & NUDGES ============ -->
+        <h3 id="fe-alerts">Alerts, nudges &amp; push entry points</h3>
+
+        <div class="feature">
+          <h4>Notification kinds and copy <span class="tag">notifText()</span></h4>
+          <p>Six rendering templates keyed on <code>notifications.kind</code>: <strong>comment</strong> (“X commented on your 25 push-ups: ‘…’”), <strong>reply</strong>, <strong>like</strong>, <strong>chat</strong> (“X in chat: ‘…’”), <strong>overtake</strong> (“X overtook you on the leaderboard (120 vs 100 push-ups)”) and <strong>nudge</strong> (“X nudged you to log in Push-up Pact today”). Previews are clipped to 80 characters; every row shows the pact name and a relative time.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Reading an alert jumps to the cause <span class="tag">markNotifRead()</span></h4>
+          <p>Tapping a notification deletes the row, switches to the right pact if needed, navigates to the target view (home, board or chat) and opens that entry’s comment thread when the notification points at a set. <strong>Mark all read</strong> removes every unread row for you in one <code>delete().in('id', ids)</code>. The list is capped at the newest 80.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Unread badge, tab title and app badge <span class="tag">updateNotifBadge()</span></h4>
+          <p>The sidebar badge shows the unread count (capped at 99+). The same number drives the browser tab title — <code>(3) Pact Party</code> — and the installed app icon badge via <code>navigator.setAppBadge</code>, both through <code>PACT_PWA.setUnread</code>. On the Alerts view itself the count is forced to zero. App-badge and title write only when the number changes.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Nudging a pact-mate <span class="tag">nudgeMember()</span></h4>
+          <p>On the pact page, any member who has not logged today gets a bell button. It calls the <code>nudge_member</code> RPC, which records a <code>notifications</code> row of kind <code>nudge</code> — and that insert is what fires the push webhook (see <a href="#push">Push</a>). The client disables the button for 20 hours per (pact, target) using <code>localStorage['pp-nudged-&lt;pact&gt;-&lt;user&gt;']</code>, so the UI won’t let you spam even before the server dedupe kicks in.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Turning on notifications, four entry points <span class="tag">js/pwa.js</span></h4>
+          <p>(1) The Alerts tab gets a banner — a yellow <strong>Turn on notifications</strong> button when push is off, a calm “Notifications are on · Manage” card once subscribed, and a “blocked” card when the browser has denied permission. (2) The home screen shows a soft prompt card after your first log, dismissible until you clear it. (3) <strong>You → Notifications</strong> is a full-width settings row that opens the preferences dialog. (4) The dialog itself has the per-device toggle. All four call the same <code>subscribe()</code>.</p>
+        </div>
+
+        <div class="feature">
+          <h4>The notifications dialog <span class="tag">#pwaNotifDlg</span></h4>
+          <p>Rows for <strong>Push on this device</strong>, <strong>Nudges</strong>, <strong>Deadline reminders</strong>, <strong>Last day</strong>, <strong>Quiet hours</strong> (“Hold notifications between 10pm and 7am”) and <strong>This device</strong> with a live status line and an Unsubscribe button. Toggles write straight to <code>notification_prefs</code> (upsert on <code>user_id</code>) and each row describes itself in plain language.</p>
+        </div>
+
+        <!-- ============ DELIGHT ============ -->
+        <h3 id="fe-delight">Countdown stage &amp; the mascot</h3>
+
+        <div class="feature">
+          <h4>Pre-start countdown stage <span class="tag">countdownStage()</span></h4>
+          <p>If a pact has a future <code>starts_on</code>, Home becomes a full-screen launch stage instead of the log card: a live D·H·M·S flip counter (digits only animate when the value changes), a mood line that escalates from “Counting down to launch!” to “IT’S GO TIME!!”, a per-minute progress bar, beams, twinkling stars, a twelve-ray burst and a hand-built SVG disco ball.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Confetti and bouncy blobs <span class="tag">spawnBurst()</span></h4>
+          <p>Tapping anywhere on the stage (outside the tool buttons) spawns a 14-particle confetti burst from the click point and makes a tapped blob spin. At zero the stage gets a “go” state, the timer stops, and 1.4 seconds later Home re-renders into the open log card.</p>
+        </div>
+
+        <div class="feature">
+          <h4>The companion <span class="tag">buildMascotLines() · updateMascot()</span></h4>
+          <p>A little blob in the sidebar footer that swaps its mood with the hour (sleeping late at night, waving in the morning, happy otherwise — and asleep when the pact has ended) and rotates through context-aware lines every 11–20 seconds. Its pool is recomputed only when the data version, pact or hour changes, because it is memoised like any other derived stat.</p>
+        </div>
+
+        <div class="feature">
+          <h4>What the mascot actually knows <span class="tag">mascot lines</span></h4>
+          <p>Time-of-day greeting with your first name; today’s set count and total; “You haven’t logged yet today” plus how much the crew has logged; your streak at 2+ days; “You’re #1 on the board” or how far behind the person above you; sleep nag after 22:00 or before 05:00; weekend and late-afternoon nudges for rep pacts; goal thresholds at 50 %, 90 % and 100 %; and the unread alert count. The same line appears in the Home hero greeting, and the “waving” blob appears in empty states.</p>
+        </div>
+
+        <!-- ============ PROFILE / RULES / TOUR ============ -->
+        <h3 id="fe-profile">Rules, profile, public page &amp; tutorial</h3>
+
+        <div class="feature">
+          <h4>Rules as a structured list <span class="tag">rules_items jsonb</span></h4>
+          <p>Rules are an array of <code>{ t, d }</code> objects (max 12; title 1–60 chars; description ≤ 300), validated by a check constraint with an immutable helper. The Rules tab shows them as a numbered list; with none, the sleeping blob card appears. Owners get an <strong>Edit</strong> button: every rule becomes a title input and an auto-growing description textarea, with delete per row and <strong>Add rule</strong> up to 12. Saving requires a title on every kept row, trims, drops blank rows, stores <code>null</code> for an empty list.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Opening rules for a specific pact <span class="tag">pendingRulesOpen</span></h4>
+          <p>Edit rules from the pact page and the app remembers which pact was meant through the route change, so the Rules tab edits the right pact even though the Rules URL carries no id.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Profile editing <span class="tag">#saveProfile</span></h4>
+          <p>Name (required, ≤ 40), bio (≤ 160) and an avatar. Photos are resized client-side on a canvas — long edge 600 px for avatars (1400 px for other kinds), JPEG at 0.85 — into the public <code>photos</code> bucket under <code>&lt;your uuid&gt;/avatar-&lt;timestamp&gt;.jpg</code>, with a 15 MB input cap. Replacing or removing a photo deletes the old object from storage when you save. Storage RLS only allows writes inside a folder named after your uid.</p>
+        </div>
+
+        <div class="feature">
+          <h4>The You tab <span class="tag">you()</span></h4>
+          <p>Profile card with email, time zone, bio, “View my page” and “Replay tutorial”; four stat cards (total, entries, best, streak — all for the current pact); the details form; a “Your pacts” list with each pact’s total and streak and an Open button; and the six most recent entries with edit/delete right there.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Public profile page <span class="tag">#u/&lt;id&gt;</span></h4>
+          <p>Anyone in the current pact’s world can open a member page: name, bio, signature (if signed), the same four stats, and their ten latest entries with full like/comment interaction.</p>
+        </div>
+
+        <div class="feature">
+          <h4>The guided tour <span class="tag">buildTour() · placeTour()</span></h4>
+          <p>Starts by itself the first time an account signs in. Steps are generated for the actual situation: with no pact it walks through Create/Join and summarises the tabs; inside a pact it points at the shared goal, the log card, the sign button (only if you haven’t signed), the board, chat and pacts. Each step can switch tabs, spotlights a real element through a hole punched in the dimmed backdrop, and positions the card below, above or beside the target with clamping — flipping to the side of the sidebar on desktop. It re-positions on scroll and resize, and the last step focuses the amount field or opens the create dialog.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Tour state lives in auth metadata <span class="tag">user_metadata.tutorial</span></h4>
+          <p>No table needed: progress is stored as <code>tutorial: 'pending'</code> then <code>'done'</code> on the auth user, with a local <code>pp-tour-&lt;uid&gt;</code> flag as a fast path. A reload resumes, other devices don’t repeat it, and <strong>Replay tutorial</strong> on the You tab runs it again.</p>
+        </div>
+
+        <!-- ============ ADMIN & REALTIME ============ -->
+        <h3 id="fe-admin">Admin, realtime &amp; resync</h3>
+
+        <div class="feature">
+          <h4>Admin bootstrap by email <span class="tag">grant_admin_on_profile()</span></h4>
+          <p>A trigger on <code>profiles</code> insert grants admin to one configured email — only if the matching <code>auth.users</code> row is already email-confirmed. That is why “Confirm email” must stay on. Further admins are added with one SQL insert into <code>admins</code>.</p>
+        </div>
+
+        <div class="feature">
+          <h4>What an admin can do <span class="tag">canManage() · is_owner()</span></h4>
+          <p>Admins get manage rights over <em>public</em> pacts they are not in: edit, delete entries, remove members, edit rules. In the database, <code>is_owner()</code> is the union of actual ownership and “admin and the pact is public”; in the client, <code>canManage()</code> mirrors that so the UI shows exactly those buttons. Admins are also allowed past the 10-pact cap and see public pacts in their realtime scope. The You card and profile carry an “Admin” tag.</p>
+        </div>
+
+        <div class="feature">
+          <h4>One realtime channel <span class="tag">sb.channel('pp')</span></h4>
+          <p>A single Postgres-changes subscription listens on <code>public</code> and routes each event through <code>applyRealtime(table, event, new, old)</code>, which applies the change to the in-memory arrays row by row instead of refetching a table. Updates to an existing row replace in place; inserts push (or unshift for sets and notifications); deletes filter by a composite key. Reactions and pact memberships key on <code>(set_id,user_id)</code> / <code>(pact_id,user_id)</code> rather than an id.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Realtime respects what you can see <span class="tag">applyRealtime() filters</span></h4>
+          <p>Rows belonging to a pact you’re not in are dropped before they touch state (mirroring RLS, including public pacts for admins); comments and reactions on unknown sets are dropped; notifications for someone else are dropped. Identical self-echo rows are compared field by field and ignored.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Coalesced renders <span class="tag">scheduleRtRender()</span></h4>
+          <p>No event renders directly. Bursts land in a 40 ms debounce so six inserts in a second cause one render. Messages only render when you’re on the chat view for that pact; notifications arriving on another view only update the sidebar (badge + mascot) rather than re-rendering the page.</p>
+        </div>
+
+        <div class="feature">
+          <h4>The safety net: a 120-second resync <span class="tag">resyncNow() · tableSig()</span></h4>
+          <p>Every two minutes the app reloads all tables and compares an FNV-1a hash of the whole dataset with the one from before the fetch. Identical data means no render at all. While the tab is hidden the resync is skipped, and on return it runs if the last successful one is older than two minutes. This covers any event ever missed by the channel.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Render ergonomics <span class="tag">snapshot() · restore() · runCounts()</span></h4>
+          <p>Before replacing <code>#main</code>, every input’s value, focus and selection, the chat scroll position and the feed scroll are snapshotted and restored after the render. Big numbers count up toward their new value with a quartic ease-out over at most 1.1 s, keyed by the pact so switching pacts restarts the animation from zero. Scroll position is preserved on live updates, reset only on view changes.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Search-light search fields <span class="tag">searchField()</span></h4>
+          <p>Feed and Board share one search component with a clear button that appears only when there is text, its own scope id, and <code>aria-label="Search by member name"</code>.</p>
+        </div>
+      </section>
+
+      <!-- ===================== 04 ARCHITECTURE ===================== -->
+      <section id="architecture">
+        <p class="eyebrow">04 · Architecture</p>
+        <h2 id="architecture-h">A single page, three scripts and Postgres doing the heavy lifting</h2>
+        <p class="sec-lede">There is no application server, no bundler and no framework. The browser holds all the state it has permission to see, renders views from that state with string templates, and writes back to Supabase one row at a time. Everything else — security, invariants, scheduling, fan-out — is SQL and two Deno functions.</p>
+
+        <div class="diagram">
+          <svg viewBox="0 0 920 420" role="img" aria-label="System architecture diagram">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker>
+              <marker id="arrowY" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--yellow)"/></marker>
+              <marker id="arrowP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--pink)"/></marker>
+            </defs>
+
+            <!-- browser -->
+            <rect class="box-hi" x="16" y="60" width="250" height="290" rx="14"/>
+            <text x="32" y="86" font-size="13" font-weight="700">BROWSER</text>
+            <text class="lbl" x="32" y="104">index.html · in-memory state S</text>
+            <rect class="box" x="32" y="118" width="218" height="72" rx="9"/>
+            <text x="44" y="138" font-size="11" font-weight="700">index.html</text>
+            <text class="lbl" x="44" y="154">boot · load · route · render · bind</text>
+            <text class="lbl" x="44" y="168">updates S, re-renders #main</text>
+            <text class="lbl" x="44" y="182">window.PACT_APP bridge</text>
+            <rect class="box" x="32" y="200" width="218" height="64" rx="9"/>
+            <text x="44" y="220" font-size="11" font-weight="700">js/pwa.js</text>
+            <text class="lbl" x="44" y="236">install gate · offline queue</text>
+            <text class="lbl" x="44" y="250">push client · prefs · badge</text>
+            <rect class="box" x="32" y="274" width="218" height="62" rx="9"/>
+            <text x="44" y="294" font-size="11" font-weight="700">sw.js</text>
+            <text class="lbl" x="44" y="310">cache pact-v2-core · SWR</text>
+            <text class="lbl" x="44" y="324">push · click · sync</text>
+
+            <!-- supabase -->
+            <rect class="box-blue" x="358" y="16" width="260" height="388" rx="14"/>
+            <text x="374" y="42" font-size="13" font-weight="700">SUPABASE</text>
+            <rect class="box" x="374" y="58" width="228" height="44" rx="9"/>
+            <text x="386" y="76" font-size="11" font-weight="700">Auth</text>
+            <text class="lbl" x="386" y="91">email + password · user_metadata</text>
+            <rect class="box" x="374" y="112" width="228" height="72" rx="9"/>
+            <text x="386" y="130" font-size="11" font-weight="700">PostgREST + Row Level Security</text>
+            <text class="lbl" x="386" y="146">select / insert / update / delete</text>
+            <text class="lbl" x="386" y="160">RPCs: create_pact · join_pact</text>
+            <text class="lbl" x="386" y="174">sign_pact · transfer_pact · nudge</text>
+            <rect class="box" x="374" y="194" width="228" height="66" rx="9"/>
+            <text x="386" y="212" font-size="11" font-weight="700">Postgres</text>
+            <text class="lbl" x="386" y="228">tables · constraints · triggers</text>
+            <text class="lbl" x="386" y="242">pg_cron + pg_net (hooks)</text>
+            <text class="lbl" x="386" y="252">push_log · device_tokens</text>
+            <rect class="box" x="374" y="270" width="228" height="40" rx="9"/>
+            <text x="386" y="288" font-size="11" font-weight="700">Realtime</text>
+            <text class="lbl" x="386" y="302">one channel, postgres_changes *</text>
+            <rect class="box" x="374" y="320" width="228" height="34" rx="9"/>
+            <text x="386" y="341" font-size="11" font-weight="700">Storage</text>
+            <text class="lbl" x="470" y="341">bucket "photos"</text>
+            <rect class="box" x="374" y="364" width="228" height="34" rx="9"/>
+            <text x="386" y="380" font-size="11" font-weight="700">Edge Functions (service role)</text>
+            <text class="lbl" x="386" y="393">send-push · push-reminders</text>
+
+            <!-- push -->
+            <rect class="box" x="672" y="120" width="232" height="150" rx="14"/>
+            <text x="688" y="146" font-size="13" font-weight="700">PUSH SERVICES</text>
+            <text class="lbl" x="688" y="166">FCM (Chrome / Android)</text>
+            <text class="lbl" x="688" y="182">Apple push (Safari / iOS)</text>
+            <text class="lbl" x="688" y="198">Mozilla autopush (Firefox)</text>
+            <text class="lbl" x="688" y="220">VAPID-signed, encrypted</text>
+            <text class="lbl" x="688" y="234">payload: title/body/url/tag</text>
+            <text class="lbl" x="688" y="254">TTL 3600 · urgency normal</text>
+            <rect class="box" x="672" y="290" width="232" height="112" rx="14"/>
+            <text x="688" y="316" font-size="13" font-weight="700">INSTALLED DEVICE</text>
+            <text class="lbl" x="688" y="336">sw.js 'push' → showNotification</text>
+            <text class="lbl" x="688" y="352">tap → notificationclick</text>
+            <text class="lbl" x="688" y="368">focus tab or open /#pact/&lt;id&gt;</text>
+            <text class="lbl" x="688" y="388">offline log → Background Sync</text>
+
+            <!-- wires -->
+            <path class="assert-y" d="M266 140 C310 140 322 130 372 130" marker-end="url(#arrowY)"/>
+            <text class="lbl" x="296" y="122">HTTPS</text>
+            <path class="assert" d="M372 290 C310 290 300 260 266 246" marker-end="url(#arrow)"/>
+            <text class="lbl" x="288" y="284">WS events</text>
+            <path class="assert" d="M602 382 C640 382 640 270 670 250" marker-end="url(#arrow)"/>
+            <text class="lbl" x="610" y="330">web-push</text>
+            <path class="assert-p" d="M672 350 C630 350 620 380 600 388" marker-end="url(#arrowP)"/>
+            <path class="assert" d="M374 381 C344 381 344 198 372 198" marker-end="url(#arrow)"/>
+          </svg>
+          <div class="cap">Fig. 1 — Everything crosses the network through Supabase. The only server code is SQL in the database and the two Edge Functions, which read and write Postgres with the service role and are reachable only by the shared webhook secret or a user’s own token. IndexedDB (<code>pactparty</code>: <code>queue</code> + <code>meta</code>) sits inside the browser box.</div>
+        </div>
+
+        <h3>The lifecycle of a pact, layer by layer</h3>
+        <div class="grid2">
+          <div class="card">
+            <span class="k">Client</span>
+            <h4>One state object, one render</h4>
+            <p>All data lives in <code>S = { profiles, pacts, members, sets, reactions, comments, messages, bans, notifications }</code> plus the session’s <code>me</code>, current pact <code>P</code>, and its sliced views <code>PS</code>/<code>PM</code>/<code>PMSG</code>. Any mutation calls <code>touch()</code>, which bumps <code>dataVer</code>; the derived index caches are keyed on that counter and rebuild lazily on next access. <code>render()</code> then rebuilds <code>#main</code> as a string and rebinds handlers.</p>
+          </div>
+          <div class="card">
+            <span class="k">Database</span>
+            <h4>Constraints are the product rules</h4>
+            <p>Whole-number reps for rep pacts, no logs after a pact ends (in the member’s zone), at most 12 rules with a valid shape, a 10-pact ownership cap, a ban on removed members, at most one of each notification kind per local day in the push ledger — all enforced in Postgres so the client can be a dumb, fast shell.</p>
+          </div>
+          <div class="card">
+            <span class="k">Realtime</span>
+            <h4>One channel, incremental rows</h4>
+            <p>Instead of re-fetching a table on every change, the subscription applies events to the arrays in place, filters out what this user shouldn’t see, ignores echoes, then schedules a single render in 40 ms. A periodic full refresh acts as a correctness net.</p>
+          </div>
+          <div class="card">
+            <span class="k">Origin</span>
+            <h4>Only two external requests the app itself makes</h4>
+            <p>supabase-js 2.45.4 from jsDelivr and three Google Fonts faces, plus the Supabase endpoints. The service worker refuses to intercept any cross-origin request, so Realtime websockets, PostgREST and CDN traffic are never accidentally cached.</p>
+          </div>
+        </div>
+
+        <h3 id="architecture-flow">The render pipeline</h3>
+        <div class="diagram">
+          <svg viewBox="0 0 900 262" role="img" aria-label="Render pipeline diagram">
+            <defs>
+              <marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--yellow)"/></marker>
+            </defs>
+            <g>
+              <rect class="box-hi" x="10" y="20" width="150" height="54" rx="10"/>
+              <text x="24" y="42" font-size="11" font-weight="700">boot(user)</text>
+              <text class="lbl" x="24" y="58">show shell + loading</text>
+
+              <rect class="box" x="184" y="20" width="170" height="54" rx="10"/>
+              <text x="198" y="42" font-size="11" font-weight="700">Promise.all(10 queries)</text>
+              <text class="lbl" x="198" y="58">count:exact → parallel pages</text>
+
+              <rect class="box" x="378" y="20" width="150" height="54" rx="10"/>
+              <text x="392" y="42" font-size="11" font-weight="700">applyTable × 10</text>
+              <text class="lbl" x="392" y="58">touch() → dataVer++</text>
+
+              <rect class="box" x="552" y="20" width="160" height="54" rx="10"/>
+              <text x="566" y="42" font-size="11" font-weight="700">route() · setCtx()</text>
+              <text class="lbl" x="566" y="58">pick P, PS, PM, PMSG</text>
+
+              <rect class="box-hi" x="736" y="20" width="154" height="54" rx="10"/>
+              <text x="750" y="42" font-size="11" font-weight="700">render()</text>
+              <text class="lbl" x="750" y="58">innerHTML = view()</text>
+
+              <path class="assert-y" d="M160 47 H182" marker-end="url(#arrow2)"/>
+              <path class="assert-y" d="M354 47 H376" marker-end="url(#arrow2)"/>
+              <path class="assert-y" d="M528 47 H550" marker-end="url(#arrow2)"/>
+              <path class="assert-y" d="M712 47 H734" marker-end="url(#arrow2)"/>
+            </g>
+            <g>
+              <rect class="box" x="736" y="108" width="154" height="60" rx="10"/>
+              <text x="750" y="128" font-size="11" font-weight="700">snapshot / restore</text>
+              <text class="lbl" x="750" y="144">input focus + scroll</text>
+              <text class="lbl" x="750" y="158">bind() · runCounts()</text>
+
+              <rect class="box" x="500" y="108" width="200" height="60" rx="10"/>
+              <text x="514" y="128" font-size="11" font-weight="700">PACT_PWA.onRender()</text>
+              <text class="lbl" x="514" y="144">online · install gate · alerts</text>
+              <text class="lbl" x="514" y="158">you card · update toast</text>
+
+              <rect class="box" x="160" y="108" width="300" height="60" rx="10"/>
+              <text x="174" y="128" font-size="11" font-weight="700">Realtime event → applyRealtime()</text>
+              <text class="lbl" x="174" y="144">filter invisible · compare sameRow · mutate array</text>
+              <text class="lbl" x="174" y="158">touch() → scheduleRtRender(40 ms)</text>
+
+              <path class="assert-y" d="M813 74 V106" marker-end="url(#arrow2)"/>
+              <path class="assert-y" d="M734 138 H702" marker-end="url(#arrow2)"/>
+              <path class="assert-y" d="M498 138 H462" marker-end="url(#arrow2)"/>
+              <path class="assert" d="M300 108 C300 84 700 96 800 76"/>
+            </g>
+            <g>
+              <rect class="box" x="158" y="196" width="302" height="52" rx="10"/>
+              <text x="172" y="216" font-size="11" font-weight="700">Every 120 s: resyncNow()</text>
+              <text class="lbl" x="172" y="232">reload tables → FNV-1a tableSig → render only if changed</text>
+              <rect class="box" x="500" y="196" width="200" height="52" rx="10"/>
+              <text x="514" y="216" font-size="11" font-weight="700">tab hidden?</text>
+              <text class="lbl" x="514" y="232">skip; catch up on return if &gt;120 s stale</text>
+              <path class="assert" d="M498 222 H462" marker-end="url(#arrow)"/>
+              <path class="assert" d="M300 196 C300 170 340 160 360 150"/>
+            </g>
+          </svg>
+          <div class="cap">Fig. 2 — Load, render and the two ways state changes arrive: incremental realtime rows (coalesced) or the 120-second signature-checked resync.</div>
+        </div>
+
+        <h3>Boot and data loading in detail</h3>
+        <ul>
+          <li><strong>Ten table queries, in parallel.</strong> <code>profiles</code>, <code>pacts</code>, <code>pact_members</code>, <code>sets</code>, <code>reactions</code>, <code>comments</code>, <code>messages</code>, <code>admins</code> (your own row), <code>pact_bans</code> and <code>notifications</code> — fired with one <code>Promise.all</code>. Your profile lookup is folded into that batch instead of being a separate sequential request.</li>
+          <li><strong><code>fetchAll()</code></strong> asks for <code>count: 'exact'</code> on the first 1,000-row page, then fetches the remaining pages in parallel batches of six. If a PostgREST response carries no count, it falls back to speculative batches of four until a short page. Messages are capped at the newest 600 by a single <code>limit(600)</code>.</li>
+          <li><strong>Realtime</strong> subscribes after <code>me</code> and the data exist, and is torn down with <code>removeChannel</code> on sign-out.</li>
+          <li><strong>Sign-out</strong> resets every module-level variable — state, caches, seen-sets, timers, tour, countdown — closes dialogs and tells <code>PACT_PWA.setUser(null)</code>, so signing in as someone else never leaks the previous person’s pact data.</li>
+        </ul>
+      </section>
+
+      <!-- ===================== 05 SPEED ===================== -->
+      <section id="speed">
+        <p class="eyebrow">05 · Performance</p>
+        <h2 id="speed-h">How it is fast — profiled, then fixed</h2>
+        <p class="sec-lede">The speed pass started from a profile, not a guess. The dominant cost was not the Supabase round trips — it was <strong>re-render amplification</strong>: one realtime event rebuilt the whole app, every stat recomputed by scanning every array, and every keystroke in a search box re-rendered everything. All changes stayed inside <code>index.html</code>, with no feature or view touched.</p>
+
+        <div class="callout nerd">
+          <span class="lbl">The measurement rig</span>
+          <p>Headless Chrome, mocked Supabase, the same scenarios run on both builds: <strong>12 profiles, 4 pacts, 3.7k sets, 6.5k reactions, 1.8k comments, 380 messages, 60 ms per-query latency</strong>, reduced motion. A scripted UI smoke test (log/edit/like/comment, feed filter/search/clear/show more, board windows, chat send, pacts, pact page, rules edit/save, notifications read/all-read, profile edit, delete + undo, joining a public pact, pre-start countdown, user page, theme toggle) produced matching DOM text, counts, DB mutation log and screenshots on both versions — the only diffs were wall-clock text, countdown seconds and the persisted theme toggle. Zero console errors.</p>
+        </div>
+
+        <h3>Before → after</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Scenario</th><th>Before</th><th>After</th></tr></thead>
+            <tbody>
+              <tr><td>Cold boot to first render</td><td class="num t-before">1085 ms</td><td class="num t-after">346 ms</td></tr>
+              <tr><td>First render JS time</td><td class="num t-before">147 ms</td><td class="num t-after">28 ms</td></tr>
+              <tr><td>Feed search typing (4 chars)</td><td class="num t-before">4 renders, 127 ms</td><td class="num t-after">1 render, 12 ms</td></tr>
+              <tr><td>Board search typing (3 chars)</td><td class="num t-before">3 renders, 28 ms</td><td class="num t-after">1 render, 5 ms</td></tr>
+              <tr><td>Realtime burst (6 events)</td><td class="num t-before">6 renders, 196 ms</td><td class="num t-after">1 render, 11 ms</td></tr>
+              <tr><td>Chat realtime burst (6 events)</td><td class="num t-before">6 renders, 384 ms</td><td class="num t-after">1 render, 44 ms</td></tr>
+              <tr><td>Like click</td><td class="num t-before">2 renders, 38 ms</td><td class="num t-after">1 render, 18 ms</td></tr>
+              <tr><td>Post comment</td><td class="num t-before">2 renders, 62 ms</td><td class="num t-after">1 render, 15 ms</td></tr>
+              <tr><td>Send chat message</td><td class="num t-before">2 renders, 398 ms</td><td class="num t-after">1 render, 94 ms</td></tr>
+              <tr><td>Nav: board / chat / pacts / you / alerts / home</td><td class="num t-before">16 / 92 / 10 / 14 / 19 / 34 ms</td><td class="num t-after">7 / 46 / 3 / 3 / 13 / 26 ms</td></tr>
+              <tr><td>120 s resync, unchanged data</td><td class="num t-before">1 full re-render</td><td class="num t-after">0 renders</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>The ten changes that did it</h3>
+
+        <div class="feature on-yellow">
+          <h4>1 · Derived index caches keyed on a data-version counter <span class="tag">cached() · touch()</span></h4>
+          <p>Every render used to scan arrays linearly: <code>S.sets.filter(…)</code>, <code>S.reactions.find(…)</code>, profiles looked up by id in a loop — making a feed row O(rows × table size). Now <code>profMap</code>, <code>pactMap</code>, <code>setMap</code>, <code>reactBySet</code>, <code>commentBySet</code>, <code>membersByPact</code>, <code>setsByPact</code>, <code>msgsByPact</code> and <code>myMembership</code> are Maps built once per <code>dataVer</code>. <code>touch()</code> increments the counter on any mutation; the next read after it rebuilds lazily and discards the old maps. Lookups became O(1) and each map is built at most once per change.</p>
+        </div>
+
+        <div class="feature on-yellow">
+          <h4>2 · Memoised aggregates <span class="tag">memoStat() · calc() · userStats()</span></h4>
+          <p><code>calc()</code> (pact totals, today, week, last week, 7-day histogram, top member) and <code>userStats(id, pactId)</code> (total, count, best, streak, today) are cached on <code>dataVer | key | todayStr()</code>. During one render the mascot, the hero, every feed row, the You tab and the profile page all ask for the same stats; they are computed once. The mascot’s line pool is memoised on <code>dataVer | pactId | hour</code> too.</p>
+        </div>
+
+        <div class="feature on-yellow">
+          <h4>3 · Realtime bursts coalesce into one render <span class="tag">scheduleRtRender()</span></h4>
+          <p>A 40 ms timer collapses any number of changes into a single render. That alone took a six-event burst from 6 renders / 196 ms to 1 render / 11 ms, and a six-message chat burst from 6 renders / 384 ms to 1 render / 44 ms.</p>
+        </div>
+
+        <div class="feature">
+          <h4>4 · Self-echoes and irrelevant events ignored <span class="tag">sameRow() · onRealtimeChange()</span></h4>
+          <p>Your own insert comes back over the channel after you already applied it locally. <code>applyRealtime</code> compares the incoming row field by field with the stored one and returns “no change” if they match — no <code>touch()</code>, no render. Messages for another pact, or while you’re not on the chat view, are skipped; notifications arriving off the Alerts view only call <code>updateSide()</code> for the badge and mascot instead of re-rendering.</p>
+        </div>
+
+        <div class="feature">
+          <h4>5 · Search inputs debounce the render <span class="tag">qInputT · 120 ms</span></h4>
+          <p>Typing in the feed or board search updates the query variable immediately but schedules the render 120 ms after the last keystroke, flushed by clear or route change. Measured: 4-char feed search went 4 renders / 127 ms → 1 render / 12 ms; 3-char board search 3 renders / 28 ms → 1 render / 5 ms.</p>
+        </div>
+
+        <div class="feature">
+          <h4>6 · Boot no longer waits for the profile first <span class="tag">boot()</span></h4>
+          <p>The old boot did a sequential <code>profiles</code> query and only then started the parallel table load. The profile is now found inside the bulk load, with a fallback single-row query used only if it wasn’t in the loaded data. Cold boot to first render: 1085 ms → 346 ms; first render JS 147 ms → 28 ms.</p>
+        </div>
+
+        <div class="feature">
+          <h4>7 · <code>fetchAll()</code> paginates in parallel <span class="tag">count: 'exact'</span></h4>
+          <p>Large tables used to be fetched one 1,000-row round trip at a time. Page 1 now requests an exact count, and the rest are fetched in batches of six (or four speculative batches without a count). An environment of 3.7k sets / 6.5k reactions / 1.8k comments went from 4 → 2, 7 → 2 and 2 → 2 sequential round trips.</p>
+        </div>
+
+        <div class="feature">
+          <h4>8 · Board aggregates in one pass <span class="tag">board()</span></h4>
+          <p>Ranks, the share-of-goal donut, the legend and the 14-day bar chart all come from one iteration over the pact’s sets, instead of separate <code>filter</code>/<code>reduce</code> chains each walking the full array (and each other).</p>
+        </div>
+
+        <div class="feature">
+          <h4>9 · Resync skips when nothing changed — or when nobody is looking <span class="tag">tableSig() · resyncNow()</span></h4>
+          <p>The 120-second refresh used to fetch <em>and</em> re-render unconditionally. It now hashes the whole dataset with an FNV-1a pass (JSON per table plus the admin flag) before and after the fetch and only renders if the signature moved, which makes the steady state 0 renders. While the tab is hidden it does nothing, then catches up on visibility if the data is more than two minutes stale.</p>
+        </div>
+
+        <div class="feature">
+          <h4>10 · Notification rendering uses the same caches <span class="tag">displayNotifications()</span></h4>
+          <p>The Alerts list needed the pact for each row and the set for each set_id; both are now map lookups instead of repeated <code>find()</code>s, so an 80-row list is linear rather than quadratic.</p>
+        </div>
+
+        <div class="callout ok">
+          <span class="lbl">What was deliberately left alone</span>
+          <p>No query shape changed, no schema was required. Existing indexes already cover the hot paths — <code>sets(pact_id, created_at desc)</code>, <code>messages(pact_id, created_at)</code>, <code>reactions(set_id, user_id)</code> primary key, <code>notifications(user_id, created_at desc)</code>, <code>pact_members(user_id)</code>. A separate optional file, <code>migration_performance_indexes.sql</code>, adds three covering indexes on <code>notifications(actor_id | pact_id | set_id)</code> that Supabase’s performance advisor flagged for FK cascades — additive, not applied in production at the time of the report, and not needed for the client-side wins.</p>
+        </div>
+      </section>
+
+      <!-- ===================== 06 PWA ===================== -->
+      <section id="pwa">
+        <p class="eyebrow">06 · The Anywhere Drop</p>
+        <h2 id="pwa-h">The PWA and offline story</h2>
+        <p class="sec-lede">The goal was simple: Pact Party should install and open like an app, keep working when the signal drops, and update itself without ever trapping someone on an old build. It is four files — <code>manifest.webmanifest</code>, <code>icons/</code>, <code>sw.js</code> and <code>js/pwa.js</code> — plus a handful of hooks in the page’s head and boot.</p>
+
+        <h3 id="pwa-manifest">The manifest</h3>
+        <div class="cards">
+          <div class="card"><span class="k">Identity</span>
+            <p><code>id: "/"</code> keeps the app identity stable even if the name changes; <code>start_url</code> and <code>scope</code> are both <code>/</code>; <code>display: standalone</code> with <code>display_override: ["window-controls-overlay", "standalone"]</code> so desktop Chromium gets the title-bar treatment; portrait orientation; theme and background <code>#0c2347</code>. <code>short_name</code> is “Pact Party”.</p>
+          </div>
+          <div class="card"><span class="k">Icons</span>
+            <p>192 and 512 “any”, a 512 <strong>maskable</strong> variant built with the 20 % safe zone (the blob sits inside the centre 80 %), an apple-touch icon at 180, a 72 px <strong>notification badge</strong>, favicons. All are generated from the app’s own blob mark.</p>
+          </div>
+          <div class="card"><span class="k">Shortcuts</span>
+            <p>Long-press the icon for <strong>Log a set</strong> (<code>/#home</code>), <strong>Board</strong> (<code>/#board</code>) and <strong>Chat</strong> (<code>/#chat</code>), each with the 192 icon. Note that iOS does not surface manifest shortcuts, and the plan says so.</p>
+          </div>
+          <div class="card"><span class="k">Not present on purpose</span>
+            <p>There are no <code>screenshots</code> yet, so Chromium’s richer install dialog falls back to the icon-and-name card. The plan lists adding real Home/Board captures once they exist.</p>
+          </div>
+        </div>
+
+        <h3 id="pwa-sw">The service worker, line by line</h3>
+        <p><code>sw.js</code> is 276 lines and does four jobs: cache the shell, answer GETs smartly, own the push lifecycle, and flush the log queue when the page is closed.</p>
+
+        <h4>Versioning</h4>
+        <div class="code"><div class="bar"><span>sw.js</span><button class="copy">copy</button></div><pre>const V = 'pact-v2';
+const CORE = V + '-core';   <span class="c">// caches are named pact-&lt;version&gt;-core</span>
+
+PRECACHE = [ '/', '/index.html', '/config.js', '/manifest.webmanifest', '/js/pwa.js',
+             '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png',
+             '/icons/apple-touch-icon-180.png', '/icons/badge-72.png', '/icons/favicon.ico' ]</pre></div>
+
+        <div class="feature">
+          <h4>Install: resilient precache <span class="tag">install</span></h4>
+          <p>Precache uses <code>fetch(new Request(u, { cache: 'reload' }))</code> so the browser never serves a stale HTTP-cached copy into the cache, and wraps each file in its own try/catch — one missing optional asset cannot fail the whole install. Critically, <strong>it never calls <code>skipWaiting()</code></strong>: the new worker waits until a person says so.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Activate: clean up, take over <span class="tag">activate</span></h4>
+          <p>Deletes every cache that starts with <code>pact-</code> and isn’t the current <code>CORE</code>, then <code>self.clients.claim()</code> so the worker controls already-open tabs.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Fetch: only same-origin GETs, split by kind <span class="tag">fetch</span></h4>
+          <p>Non-GET requests are returned untouched (log inserts are POSTs and handled by the queue, not the cache). Cross-origin requests — Supabase REST, Storage, Realtime websockets, jsDelivr, Google Fonts — are returned untouched. Same-origin:
+          <strong>navigations</strong> → stale-while-revalidate keyed on <code>/index.html</code>;
+          <strong><code>/icons/*</code></strong> → cache-first (put on miss, 504 if offline and absent);
+          <strong><code>/</code>, <code>/index.html</code>, <code>/config.js</code>, <code>/manifest.webmanifest</code>, <code>/js/pwa.js</code></strong> → stale-while-revalidate;
+          anything else same-origin → straight to the network.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Why stale-while-revalidate, not cache-first <span class="tag">staleWhileRevalidate()</span></h4>
+          <p>Navigation returns the cached shell immediately — the app paints with zero network — while the fresh HTML streams into the cache in the background. The response is only cached when <code>res.ok && res.type === 'basic'</code>, so opaque cross-origin responses and errors never poison the cache. If nothing is cached and the network fails, navigations fall back to whichever of <code>/</code> or <code>/index.html</code> exists. The trade-off is exactly why the explicit update toast exists: an installed client can be one deploy behind until it updates.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Message channel <span class="tag">message</span></h4>
+          <p><code>SKIP_WAITING</code> makes the waiting worker take over immediately (only ever sent by the toast’s Refresh button). <code>FLUSH_QUEUE</code> asks the worker to run the queue flush on demand.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Push handler <span class="tag">push</span></h4>
+          <p>Parses the payload as JSON, falling back to <code>e.data.text()</code> as the body (and to an empty object when there’s no data at all — a null body used to throw). Shows a notification titled from the payload (default “Pact Party”), with the 192 icon, the 72 badge, and <code>data.url</code> for the click handler; passes <code>tag</code> through when present so same-tag notifications replace each other.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Notification click opens the right screen <span class="tag">notificationclick</span></h4>
+          <p>Closes the notification, resolves the target URL against the origin, then looks for an open same-origin window. If one exists it focuses it — and if its URL already matches, stops there; otherwise it uses <code>client.navigate(target)</code> when supported, or posts <code>{type:'pwa-navigate', url}</code> to the page as a fallback. With no window open it calls <code>clients.openWindow(target)</code>. Targets are in-app hash routes such as <code>/#pact/&lt;id&gt;</code> and <code>/#notifications</code>.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Subscription rotation <span class="tag">pushsubscriptionchange</span></h4>
+          <p>When the browser rotates a push subscription, the worker re-reads the VAPID public key by regex-ing <code>config.js</code> directly (so it works with no page open), re-subscribes with the same key, stores the new subscription in IndexedDB (<code>meta.pending_subscription</code>) and messages every open client (<code>pwa-resubscribe</code>). The page consumes both the message and the stored row on its next start. Before this fix the stored row was written but never read.</p>
+        </div>
+
+        <div class="feature">
+          <h4>Background Sync <span class="tag">sync 'log-queue'</span></h4>
+          <p>Where supported (Chromium), registering the <code>log-queue</code> sync tag lets the browser flush the queue even if the tab was closed. The worker’s flush reads the session from IndexedDB, sorts by <code>queued_at</code>, and POSTs each row to <code>/rest/v1/sets</code> with the anon key and the stored access token. 2xx or <strong>409</strong> (unique client_id — already landed) deletes the entry; 401/403 stops and asks the page to refresh its session; 5xx throws so the browser retries the sync later; any other 4xx deletes the entry and records the server’s message in <code>meta.sw_dropped</code> for the page to toast. If the stored token is within 60 seconds of expiry, it hands back to the page instead of attempting a doomed request.</p>
+        </div>
+
+        <div class="callout warn">
+          <span class="lbl">Session handoff, and its trust boundary</span>
+          <p>The worker needs a token to flush while the tab is shut, so <code>js/pwa.js</code> writes <code>{ access_token, expires_at, supabaseUrl, user_id }</code> plus the public anon key into IndexedDB <code>meta.session</code>. That is the same trust level as supabase-js’s own localStorage session — anything running on this origin could already read it — and it never leaves the origin.</p>
+        </div>
+
+        <h3 id="pwa-install">The install gate</h3>
+        <p>A full-screen <code>&lt;dialog id="pwaGate"&gt;</code> is shown whenever the app is not running standalone and the person hasn’t installed or skipped. It covers the sign-in screen as well as the app, Escape is prevented, and <code>appinstalled</code> closes it for good. The choice is remembered in <code>localStorage['pp-install']</code> as <code>done</code> or <code>skipped</code>; people already running standalone never see it.</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Detected as</th><th>Gate mode</th><th>What the card shows</th></tr></thead>
+            <tbody>
+              <tr><td>Chrome / Edge / Samsung / Opera with a <code>beforeinstallprompt</code> event captured</td><td><code>prompt</code></td><td>“Install Pact Party” button that fires the captured prompt; its outcome is awaited; if dismissed, the mode switches to manual guidance.</td></tr>
+              <tr><td>Same browsers, prompt not yet fired</td><td><code>waiting</code></td><td>Disabled “Getting the installer ready…” button that auto-upgrades the moment the event arrives. After 6 seconds without an event it falls back to manual.</td></tr>
+              <tr><td>iOS Safari (or iPadOS reporting MacIntel with touch)</td><td><code>ios</code></td><td>Three steps: tap Share (with an inline share glyph), scroll to Add to Home Screen, tap Add. No escape button — the installed app is the way in.</td></tr>
+              <tr><td>In-app browsers (Instagram, Facebook, TikTok, Line, WeChat, Twitter/Snapchat, Android WebView, any iOS non-Safari shell)</td><td><code>manual</code></td><td>“Open in Safari” (iOS) or browser-menu guidance (Chromium), <em>plus</em> a <strong>Continue in browser</strong> escape so nobody is locked out.</td></tr>
+              <tr><td>Firefox and other browsers with no install prompt</td><td><code>manual</code></td><td>“This browser can’t install Pact Party. Open it in Chrome or Safari…” and the Continue escape.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <ul>
+          <li><strong>Platform detection</strong> is UA-based: iOS via <code>iP(hone|ad|od)</code> or MacIntel + <code>maxTouchPoints &gt; 1</code>; webviews via a regex list including <code>FBAN</code>, <code>Instagram</code>, <code>Line/</code>, <code>MicroMessenger</code>, <code>; wv)</code> and iOS-without-“Safari/”; Chromium-capable via <code>Chrome|Chromium|Edg|SamsungBrowser|OPR</code> excluding Firefox/FxiOS.</li>
+          <li><strong>One-shot prompt object</strong>: after <code>prompt()</code> the captured event is cleared, because the same <code>BeforeInstallPromptEvent</code> can only be used once.</li>
+          <li><strong>The 6-second race</strong>: <code>PROMPT_WAIT = 6000</code>; if the prompt hasn’t arrived by then the gate re-renders as manual guidance with the Continue escape — the deliberate trade-off is never blocking someone forever on a browser that won’t prompt.</li>
+          <li><strong>Old install cards removed</strong>: the gate replaced the earlier optional Home/iOS install cards; the home push prompt is the only card left and is unrelated to installing.</li>
+        </ul>
+
+        <h3 id="pwa-update">The update flow: never trap someone on an old build</h3>
+        <div class="feature">
+          <h4>“New version ready — Refresh” <span class="tag">registerSW() · doRefresh()</span></h4>
+          <p>On registration the page checks <code>reg.waiting</code> (a worker already installed behind an existing controller) and listens for <code>updatefound</code> → <code>installed</code> on the installing worker. Either path shows a quiet toast. The toast is suppressed whenever <em>any</em> <code>&lt;dialog open&gt;</code> is on the page — tracked with a capture-phase <code>toggle</code> listener on <code>document</code>, which catches every dialog, including ones added later. Refresh posts <code>SKIP_WAITING</code> to the waiting worker and reloads after 1.5 s (or immediately if there is nothing waiting); a <code>controllerchange</code> listener reloads once as well, guarded by a <code>reloading</code> flag.</p>
+        </div>
+        <div class="feature">
+          <h4>Deploy rule <span class="tag">sw.js V</span></h4>
+          <p>Bump <code>V</code> in <code>sw.js</code> on every deploy that changes the shell. A cached index.html stays instant; the new worker installs behind it; the toast appears; clicking it swaps the worker; reloading gets the fresh shell. Ignoring the toast is fine — the next full navigation picks it up.</p>
+        </div>
+
+        <h3 id="pwa-queue">The offline log queue</h3>
+        <div class="feature">
+          <h4>What happens when you tap Log without signal <span class="tag">PACT_PWA.log()</span></h4>
+          <p><code>log(payload, pact)</code> mints a <code>client_id = uuid()</code> and a timestamp, tries the insert (with <code>client_id</code>) when online, and if the browser is offline or the request fails with a network error, writes the row to IndexedDB with <code>queued_at</code> plus the pact’s name and unit for display. It returns <code>{ queued: true }</code> and the UI toasts “Saved — sending when you’re back online”. If the Supabase database hasn’t had the push migration, the insert is retried without <code>client_id</code> (PGRST204 is detected) so logging still works.</p>
+        </div>
+        <div class="feature">
+          <h4>You see it immediately <span class="tag">pendingRow()</span></h4>
+          <p>Queued rows render at the top of the feed for the current pact with a <strong>sending…</strong> chip so the entry visibly counts. They are hidden while a feed search is active. An offline banner — “Offline — logs will send when you’re back.” — is shown across the top whenever <code>navigator.onLine</code> is false.</p>
+        </div>
+        <div class="feature">
+          <h4>Flush exactly once <span class="tag">flush()</span></h4>
+          <p>Oldest-first, one at a time, with a <code>flushing</code> guard so the page’s own flush and a background-sync poke can’t double-send. Each item includes its original <code>client_id</code>; the database has a partial unique index on <code>sets(client_id)</code>, so a retry that already landed comes back as a duplicate <code>23505</code> — treated as success and removed from the queue. Network errors stop the loop; auth errors (PGRST301/JWT/401/403) stop it too and leave the rest for later; a content rejection (RLS denied, pact gone, check constraint) drops the item and toasts the server’s own reason, mapped to friendly wording.</p>
+        </div>
+        <div class="feature">
+          <h4>Queue guard-rails <span class="tag">QUEUE_MAX = 200</span></h4>
+          <p>At 200 entries the oldest are dropped first and a toast says so. Each queue change writes the current session to <code>meta.session</code> and registers a <code>log-queue</code> Background Sync. After a flush the page applies each inserted row to local state via <code>applyRealtime</code> (deduped by id) and toasts “Saved log sent” / “N saved logs sent”. Rows the service worker had to drop are drained from <code>meta.sw_dropped</code> and toasted once.</p>
+        </div>
+        <div class="feature">
+          <h4>Reconnect <span class="tag">online · visibilitychange</span></h4>
+          <p><code>online</code> hides the banner, flushes the log queue and retries any pending device token. Returning to the tab runs the same catch-up. The worker also has its own <code>sync</code> handler for when the tab is gone.</p>
+        </div>
+
+        <h3 id="pwa-client">The push client and notification preferences</h3>
+        <div class="feature">
+          <h4>Capability checks <span class="tag">pushSupported() · vapidOk()</span></h4>
+          <p>Push is considered available only when service workers, <code>PushManager</code> and <code>Notification</code> all exist. The VAPID key is considered real only if it is a string longer than 40 chars and doesn’t contain <code>REPLACE</code>, <code>PLACEHOLDER</code> or <code>YOUR</code> — so a half-configured repo shows a clear note in the dialog instead of a cryptic browser error.</p>
+        </div>
+        <div class="feature">
+          <h4>Subscribing <span class="tag">subscribe()</span></h4>
+          <p>Guarded against double-clicks with a <code>busy</code> flag. Requests notification permission if needed; a denial writes <code>pp-push-asked</code>, hides the prompt and returns false. Otherwise it waits for the registration with a 5-second race against <code>navigator.serviceWorker.ready</code> (which can hang forever on a broken browser), reuses an existing subscription or creates one with <code>applicationServerKey</code> converted from the base64url VAPID key, writes the device token, toasts “Notifications on for this device”, and fires the welcome push (fire-and-forget).</p>
+        </div>
+        <div class="feature">
+          <h4>Device tokens, one row per endpoint <span class="tag">writeToken()</span></h4>
+          <p>Because the endpoint is <code>unique</code>, a token write is delete-then-insert by endpoint with the current <code>user_agent</code> (240 chars), <code>last_seen</code> and <code>enabled = true</code>. A duplicate error is treated as success. On a missing table the client sets <code>serverReady = false</code> so the dialog says “server setup pending” instead of failing loudly.</p>
+        </div>
+        <div class="feature">
+          <h4>Boot-time token housekeeping <span class="tag">refreshLastSeen() · flushPendingToken()</span></h4>
+          <p>On every start, if permission is granted and a subscription exists, the client updates <code>last_seen</code> and <code>enabled</code>; if the update matched no row (the row is gone), it re-creates the token. A failed write (offline, flaky) is parked in <code>meta.pending_token</code> and retried on the next start or reconnect. A <code>pending_subscription</code> left by the worker is consumed the same way.</p>
+        </div>
+        <div class="feature">
+          <h4>Unsubscribing <span class="tag">unsubscribe()</span></h4>
+          <p>Calls <code>sub.unsubscribe()</code>, deletes the matching <code>device_tokens</code> row, clears the prompt-asked flag so the prompt can return after the next log, and re-paints all three UI surfaces.</p>
+        </div>
+        <div class="feature">
+          <h4>Preferences that cannot be clobbered <span class="tag">loadPrefs() · savePrefs()</span></h4>
+          <p>Defaults are all-on, and a missing row in <code>notification_prefs</code> means all-on. Loading marks a <code>prefsTouched</code> flag; if you flipped a switch while the load was in flight, the response is discarded. Writes are serialised through a promise chain so rapid toggles land in order, each upserting the whole row with <code>onConflict: 'user_id'</code>. If the table doesn’t exist yet, the dialog degrades to “Notification preferences will start saving after the next server update.”</p>
+        </div>
+        <div class="feature">
+          <h4>Welcome push on first subscribe <span class="tag">sendWelcome(endpoint)</span></h4>
+          <p>Immediately after the token is stored, the client POSTs to <code>/functions/v1/send-push</code> with the user’s own access token: <code>{ kind: 'welcome', title: 'Notifications are on', body: "Thanks — we'll ping you when a pact-mate nudges you or a deadline is close.", url: '/#notifications', refKey: 'welcome-' + FNV-1a(endpoint) }</code>. It is never awaited for the subscribe result; a failure is swallowed. Full server semantics are in <a href="#push">Push, in full</a>.</p>
+        </div>
+        <div class="feature">
+          <h4>Permission changes in browser settings <span class="tag">onVisible()</span></h4>
+          <p>If you change notification permission in the browser UI, the app re-reads it when the tab becomes visible again and repaints the dialog, Alerts banner and You row if the status changed — no reload needed.</p>
+        </div>
+      </section>
+
+      <!-- ===================== 07 PUSH ===================== -->
+      <section id="push">
+        <p class="eyebrow">07 · Web Push</p>
+        <h2 id="push-h">Push, in full: four kinds, one sender, zero open relays</h2>
+        <p class="sec-lede">Pact Party only ever notifies about things a person asked for: someone nudging you, a pact ending in three days, the final day if you haven’t logged, and the one-time welcome push after you switch notifications on. There are no automated nudges — only a real person can nudge another person — and the sender enforces preferences, quiet hours, dedupe and a daily cap for the reminders the app generates itself.</p>
+
+        <div class="diagram">
+          <svg viewBox="0 0 920 320" role="img" aria-label="Push pipeline diagram">
+            <defs>
+              <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--yellow)"/></marker>
+              <marker id="a3p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--pink)"/></marker>
+            </defs>
+            <!-- nudge path -->
+            <rect class="box-hi" x="12" y="18" width="190" height="58" rx="10"/>
+            <text x="26" y="40" font-size="11" font-weight="700">Nudge a pact-mate</text>
+            <text class="lbl" x="26" y="56">nudge_member() RPC →</text>
+            <text class="lbl" x="26" y="68">notifications row, kind='nudge'</text>
+
+            <rect class="box" x="236" y="18" width="200" height="58" rx="10"/>
+            <text x="250" y="40" font-size="11" font-weight="700">Trigger "push on nudge"</text>
+            <text class="lbl" x="250" y="56">after insert · when kind='nudge'</text>
+            <text class="lbl" x="250" y="68">pg_net → http_post → send-push</text>
+
+            <!-- reminder path -->
+            <rect class="box-hi" x="12" y="104" width="190" height="58" rx="10"/>
+            <text x="26" y="126" font-size="11" font-weight="700">pg_cron · '5 * * * *'</text>
+            <text class="lbl" x="26" y="142">net.http_post → /push-reminders</text>
+            <text class="lbl" x="26" y="154">UTC hourly, per-user tz inside</text>
+
+            <rect class="box" x="236" y="104" width="200" height="58" rx="10"/>
+            <text x="250" y="126" font-size="11" font-weight="700">push-reminders planner</text>
+            <text class="lbl" x="250" y="142">ends_on in UTC−1 … +4 days</text>
+            <text class="lbl" x="250" y="154">totals · tz · logged today → jobs</text>
+
+            <!-- welcome path -->
+            <rect class="box" x="12" y="190" width="190" height="58" rx="10"/>
+            <text x="26" y="212" font-size="11" font-weight="700">App: subscribe()</text>
+            <text class="lbl" x="26" y="228">POST send-push, Bearer user token</text>
+            <text class="lbl" x="26" y="240">kind='welcome', refKey w/ endpoint hash</text>
+
+            <rect class="box" x="236" y="190" width="200" height="58" rx="10"/>
+            <text x="250" y="212" font-size="11" font-weight="700">send-push · auth</text>
+            <text class="lbl" x="250" y="228">shared secret → any user</text>
+            <text class="lbl" x="250" y="240">user token → self only · anon → 401</text>
+
+            <!-- sender -->
+            <rect class="box-hi" x="500" y="18" width="214" height="230" rx="12"/>
+            <text x="514" y="40" font-size="12" font-weight="700">send-push · per user</text>
+            <text class="lbl" x="514" y="60">1 tz + prefs (parallel)</text>
+            <text class="lbl" x="514" y="76">2 pref column off → skip</text>
+            <text class="lbl" x="514" y="92">3 quiet 22–07 local → skip</text>
+            <text class="lbl" x="514" y="108">   (welcome exempt)</text>
+            <text class="lbl" x="514" y="124">4 enabled tokens → none: skip</text>
+            <text class="lbl" x="514" y="140">5 ledger: lookup → retry? → cap?</text>
+            <text class="lbl" x="514" y="156">6 insert claim (unique = dedupe)</text>
+            <text class="lbl" x="514" y="172">7 send in batches of 50</text>
+            <text class="lbl" x="514" y="188">8 404/410 → delete token</text>
+            <text class="lbl" x="514" y="204">9 delivered / sent_at update</text>
+            <text class="lbl" x="514" y="226">skipped: pref · quiet · duplicate</text>
+            <text class="lbl" x="514" y="240">         no_devices · daily_cap</text>
+
+            <!-- push service -->
+            <rect class="box" x="752" y="60" width="156" height="86" rx="10"/>
+            <text x="766" y="82" font-size="11" font-weight="700">Push service</text>
+            <text class="lbl" x="766" y="98">VAPID JWT + aes128gcm</text>
+            <text class="lbl" x="766" y="112">TTL 3600</text>
+            <text class="lbl" x="766" y="126">urgency normal</text>
+            <text class="lbl" x="766" y="140">tag coalesces</text>
+
+            <rect class="box" x="752" y="176" width="156" height="74" rx="10"/>
+            <text x="766" y="198" font-size="11" font-weight="700">sw.js → phone</text>
+            <text class="lbl" x="766" y="214">showNotification</text>
+            <text class="lbl" x="766" y="228">tap → /#pact/&lt;id&gt;</text>
+            <text class="lbl" x="766" y="242">or /#notifications</text>
+
+            <path class="assert-y" d="M202 47 H234" marker-end="url(#a3)"/>
+            <path class="assert-y" d="M202 133 H234" marker-end="url(#a3)"/>
+            <path class="assert-y" d="M436 133 C470 133 470 100 498 100" marker-end="url(#a3)"/>
+            <path class="assert-y" d="M436 47 C470 47 470 60 498 60" marker-end="url(#a3)"/>
+            <path class="assert-y" d="M436 219 C470 219 470 210 498 210" marker-end="url(#a3)"/>
+            <path class="assert-y" d="M714 133 H750" marker-end="url(#a3)"/>
+            <path class="assert-p" d="M830 146 V174" marker-end="url(#a3p)"/>
+            <text class="lbl" x="26" y="292">send-push records every attempt in push_log (user_id, kind, ref_key, day) — dedupe key and daily-cap ledger.</text>
+          </svg>
+          <div class="cap">Fig. 3 — Three entry points, one sender. The planner never sends: it only decides who is due and hands the group to <code>send-push</code>, which owns every policy check.</div>
+        </div>
+
+        <h3 id="push-kinds">The four kinds</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Kind</th><th>Trigger</th><th>Title / body</th><th>Deep link</th><th>Quiet hours</th><th>Daily cap</th></tr></thead>
+            <tbody>
+              <tr><td><code>nudge</code></td><td>A <code>notifications</code> row of kind <code>nudge</code> inserted by <code>nudge_member</code>, picked up by the database trigger</td><td>“&lt;actor&gt; nudged you” / “&lt;pact&gt; — you haven’t logged today.”</td><td><code>/#pact/&lt;id&gt;</code></td><td class="t-good">applies</td><td class="t-good">never capped</td></tr>
+              <tr><td><code>deadline</code></td><td>Planner: pact ends in 3 local days <em>and</em> the crew is short of target</td><td>“&lt;pact&gt; ends in 3 days” / “120 of 400 push-ups — 280 to go.”</td><td><code>/#pact/&lt;id&gt;</code></td><td class="t-good">applies</td><td class="t-warn">counts toward 4/day</td></tr>
+              <tr><td><code>last_day</code></td><td>Planner: pact ends today (your local day) and you have no log today</td><td>“&lt;pact&gt; ends today” / “You haven’t logged today. 60 push-ups left to reach 400.”</td><td><code>/#pact/&lt;id&gt;</code></td><td class="t-good">applies</td><td class="t-warn">counts toward 4/day</td></tr>
+              <tr><td><code>welcome</code></td><td>The app itself, right after subscribing</td><td>“Notifications are on” / “Thanks — we’ll ping you when a pact-mate nudges you or a deadline is close.”</td><td><code>/#notifications</code></td><td class="t-good">exempt</td><td class="t-good">excluded</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="push-vapid">VAPID and the subscription</h3>
+        <ul>
+          <li><strong>Keys</strong> — a P-256 pair. The <em>public</em> key is in <code>config.js</code> as <code>vapidPublicKey</code> (it is not a secret; it is what <code>pushManager.subscribe</code> takes as <code>applicationServerKey</code>). The <em>private</em> key lives only in Supabase secrets as <code>VAPID_PRIVATE_KEY</code>, with <code>VAPID_PUBLIC_KEY</code> and a <code>mailto:</code> <code>VAPID_SUBJECT</code> beside it. Losing or changing the pair invalidates every existing subscription.</li>
+          <li><strong>Subscription</strong> — the browser returns <code>{ endpoint, keys: { p256dh, auth } }</code>; the client stores it in <code>device_tokens</code> keyed by the unique endpoint, with <code>user_id</code>, <code>user_agent</code>, <code>last_seen</code> and <code>enabled</code>.</li>
+          <li><strong>Payload</strong> — <code>{ title, body, url, tag }</code>, clamped to 120 / 240 characters, <code>url</code> restricted to same-origin in-app routes (anything else is rewritten to <code>/</code>), <code>tag</code> sanitised to <code>[a-zA-Z0-9_-]</code> and capped at 64 chars. Sent with <code>TTL: 3600</code> and <code>urgency: "normal"</code>.</li>
+          <li><strong>Coalescing</strong> — Web Push’s <code>topic</code> header is capped at 32 characters, too short for a <code>kind-uuid-date</code> key, so coalescing uses the payload <code>tag</code> instead (<code>nudge-&lt;pact id&gt;-&lt;utc day&gt;</code>, <code>deadline-&lt;pact id&gt;-&lt;utc day&gt;</code>, <code>last_day-…</code>).</li>
+        </ul>
+
+        <h3 id="push-sender">send-push: one sender, three callers</h3>
+
+        <h4>Who may call it</h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Caller</th><th>Credential</th><th>Can target</th><th>Ledger</th></tr></thead>
+            <tbody>
+              <tr><td>Database trigger (pg_net) or the cron job</td><td><code>x-webhook-secret: $PUSH_WEBHOOK_SECRET</code> or <code>Authorization: Bearer $PUSH_WEBHOOK_SECRET</code></td><td>any user ids, any title/body</td><td>claimed (dedupe + cap apply)</td></tr>
+              <tr><td>Signed-in app user</td><td><code>Authorization: Bearer &lt;their access token&gt;</code>, verified with <code>admin.auth.getUser()</code></td><td>only themselves — <code>userIds</code> may be omitted and defaults to the caller; naming anyone else returns 403</td><td>claimed only for <code>welcome</code>; a self “test” push is not logged</td></tr>
+              <tr><td>Everyone else, including a bare anon key</td><td>—</td><td>—</td><td><strong>401</strong> (403 for the webhook envelope without the secret)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The function is deployed with <code>--no-verify-jwt</code> precisely so the shared-secret callers can reach it, which makes its own identity check the security boundary. Secret comparison is a constant-time-ish XOR over equal-length strings.</p>
+
+        <h4>Body shapes it accepts</h4>
+        <div class="code"><div class="bar"><span>send-push request</span><button class="copy">copy</button></div><pre><span class="c">// internal / cron: any users</span>
+{ "kind": "deadline", "userIds": ["&lt;uuid&gt;"], "title": "…", "body": "…",
+  "url": "/#pact/&lt;id&gt;", "refKey": "&lt;pact id&gt;", "tag": "deadline-&lt;id&gt;-2027-01-01", "dryRun": false }
+
+<span class="c">// database webhook envelope (what the pg_net trigger sends)</span>
+{ "type": "INSERT", "table": "notifications", "schema": "public", "record": { "kind": "nudge", "user_id": "…", "pact_id": "…", "actor_id": "…", "id": 123 } }
+
+<span class="c">// signed-in user (welcome / self test) — no userIds needed</span>
+{ "kind": "welcome", "title": "Notifications are on", "body": "…", "url": "/#notifications", "refKey": "welcome-&lt;hash&gt;" }</pre></div>
+        <p>Validation: kind must be one of the four; UUIDs are regex-checked and de-duplicated; at most 500 users per call; title and refKey are required and clamped; a webhook envelope is only honoured for internal callers and only for <code>record.kind === 'nudge'</code> — anything else answers <code>{ ok: true, skipped: "ignored" }</code>. For a nudge the function looks up the actor’s name and the pact’s name to build the copy, and the ref key is the pact id (falling back to <code>notif-&lt;id&gt;</code>).</p>
+
+        <h4>The per-user pipeline</h4>
+        <ol class="steps">
+          <li><b>Profile time zone and preferences in parallel.</b> Two single-row lookups: <code>profiles.tz</code> and <code>notification_prefs</code>. A missing prefs row means everything is on; a null/unknown zone falls back to UTC.</li>
+          <li><b>Preference gate.</b> <code>nudge → nudges</code>, <code>deadline → deadline</code>, <code>last_day → last_day</code>. Explicit <code>false</code> skips with reason <code>pref</code>. <code>welcome</code> has no pref column and skips this gate entirely.</li>
+          <li><b>Quiet hours.</b> 22:00–07:00 in the recipient’s zone, unless <code>quiet_hours</code> is false. Skip reason <code>quiet</code>. Welcome is exempt because the person just asked for it.</li>
+          <li><b>Devices.</b> Enabled <code>device_tokens</code> for that user. None → skip <code>no_devices</code>.</li>
+          <li><b>Dry run.</b> If <code>dryRun</code> is set, stop here with <code>dry_run</code> — no ledger row, nothing sent.</li>
+          <li><b>Ledger claim</b> (<code>claimLedger</code>): look up the existing row for <code>(user, kind, ref_key[, day])</code>. If a row exists: <code>delivered</code> or <code>attempts ≥ 2</code> → <code>duplicate</code>; younger than 60 seconds → <code>duplicate</code>; otherwise bump <code>attempts</code> to 2 and proceed (the one allowed retry). If no row exists and the kind is a reminder: count the person’s <code>push_log</code> rows for their local day with <code>kind in ('deadline','last_day')</code>; at <strong>4</strong> → <code>capped</code> (reason <code>daily_cap</code>) and no row is inserted, so the same reminder is eligible again tomorrow. Finally insert the row; a unique violation (<code>23505</code>) is a <code>duplicate</code>.</li>
+          <li><b>Send</b> in batches of 50 with <code>Promise.allSettled</code> so one dead endpoint cannot fail the batch. 404 and 410 responses mark the token for deletion; any other failure is logged and the token is kept.</li>
+          <li><b>Clean-up</b>: delete the dead tokens; update the ledger row with <code>delivered = sent &gt; 0</code> and <code>sent_at</code>.</li>
+        </ol>
+        <p>The response is <code>{ ok, kind, refKey, dryRun, requested, sent, failed, removed, skipped: { pref, quiet, duplicate, no_devices, daily_cap }, users: [...] }</code> — every user gets an outcome line with a status, a reason and its own counts.</p>
+
+        <div class="callout nerd">
+          <span class="lbl">Why dedupe before the cap</span>
+          <p>The ledger used to insert first and check afterwards. It now looks the row up, checks the cap, and only then inserts, so a capped reminder leaves no orphan <code>push_log</code> row that would block the same reminder tomorrow. And because dedupe is <code>(user_id, kind, ref_key, day)</code> with <code>ref_key = pact id</code>, two people nudging you about the same pact on the same day, or an hourly planner running 24 times, collapse to one push.</p>
+        </div>
+
+        <div class="callout nerd">
+          <span class="lbl">The cap is for the app, not for people</span>
+          <p><code>DAILY_REMINDER_CAP = 4</code> applies only to <code>deadline</code> and <code>last_day</code>, spans every pact, and is counted per recipient’s own local calendar day. A nudge from another person is never blocked by it (it still keeps its own one-per-pact-per-person-per-day dedupe), and person-to-person activity — likes, comments, chat — never touches the ledger at all. Welcome is excluded from both the count and the block. The pure helpers <code>isReminderKind</code>, <code>countCappedPushes</code> and <code>withinDailyCap</code> live in <code>_shared/push-core.ts</code> so the policy is unit-tested outside Supabase.</p>
+        </div>
+
+        <h3 id="push-planner">push-reminders: the hourly planner</h3>
+        <p>An hour is too coarse to be right in every time zone, so the planner runs hourly in UTC and makes every decision on each member’s own calendar.</p>
+        <ol>
+          <li><strong>Candidate pacts.</strong> Reads only pacts whose <code>ends_on</code> falls within UTC−1 … UTC+4 days of today (<code>ENDS_ON_OFFSETS = [-1,0,1,2,3,4]</code>), paged 200 at a time, because a local calendar day can differ from the UTC date by at most one day in either direction and “3 days away” or “today” must cover every zone.</li>
+          <li><strong>Members.</strong> <code>pact_members</code> for those pacts, in chunks of 50 pact ids, paged 200 rows at a time.</li>
+          <li><strong>Time zones.</strong> <code>profiles.tz</code> for every candidate user, in chunks of 100.</li>
+          <li><strong>Sets.</strong> Every set for those pacts (1,000 per page): totals per pact in one pass, and the last 48 hours kept per pact for “logged today”.</li>
+          <li><strong>Decide</strong> (<code>planPactReminders</code>) per member: skip if the pact hasn’t started yet; <code>daysAway === 3</code> and the pact’s total is below target → <code>deadline</code> for that member; <code>daysAway === 0</code> and no log on their local day → <code>last_day</code>. The total is the pact-level collective total, matching the app’s own <code>calc()</code>.</li>
+          <li><strong>Dispatch.</strong> One grouped <code>send-push</code> call per pact per kind, with the shared secret, which re-checks prefs, quiet hours, dedupe and the cap. Anyone skipped for quiet hours is simply picked up by the next hourly run. The planner’s JSON summary adds up <code>sent/failed/removed/skipped</code> across all dispatches, and <code>{"dryRun": true}</code> (or <code>?dryRun=1</code>) lists the planned jobs without sending.</li>
+        </ol>
+
+        <h3 id="push-hooks">The database hooks</h3>
+        <div class="code"><div class="bar"><span>supabase/migrations/migration_push_hooks.sql</span><button class="copy">copy</button></div><pre><span class="k">create</span> <span class="k">or</span> <span class="k">replace</span> <span class="f">function</span> public.push_on_nudge() <span class="k">returns</span> trigger
+<span class="k">language</span> plpgsql <span class="k">security</span> definer <span class="k">set</span> search_path = <span class="s">''</span>
+<span class="k">as</span> $$
+<span class="k">begin</span>
+  <span class="k">perform</span> net.http_post(
+    url := <span class="s">'https://&lt;ref&gt;.supabase.co/functions/v1/send-push'</span>,
+    headers := jsonb_build_object(<span class="s">'Content-Type'</span>, <span class="s">'application/json'</span>,
+                                 <span class="s">'x-webhook-secret'</span>, <span class="s">'&lt;PUSH_WEBHOOK_SECRET&gt;'</span>),
+    body := jsonb_build_object(<span class="s">'type'</span>, <span class="s">'INSERT'</span>, <span class="s">'table'</span>, <span class="s">'notifications'</span>,
+                              <span class="s">'schema'</span>, <span class="s">'public'</span>, <span class="s">'record'</span>, to_jsonb(<span class="k">new</span>)),
+    timeout_milliseconds := 5000);
+  <span class="k">return new</span>;
+<span class="k">end</span>; $$;
+<span class="k">revoke execute on function</span> public.push_on_nudge() <span class="k">from</span> public, anon, authenticated;
+
+<span class="k">create trigger</span> <span class="s">"push on nudge"</span> <span class="k">after insert on</span> public.notifications
+  <span class="k">for each row when</span> (<span class="k">new</span>.kind = <span class="s">'nudge'</span>) <span class="k">execute function</span> public.push_on_nudge();
+
+<span class="k">create extension if not exists</span> pg_cron;
+<span class="k">create extension if not exists</span> pg_net;
+<span class="k">select</span> cron.schedule(<span class="s">'push-reminders'</span>, <span class="s">'5 * * * *'</span>,
+  $$ <span class="k">select</span> net.http_post(url := <span class="s">'…/functions/v1/push-reminders'</span>,
+        headers := …<span class="s">'x-webhook-secret'</span>…, body := <span class="s">'{}'</span>::jsonb,
+        timeout_milliseconds := 60000); $$);</pre></div>
+        <ul>
+          <li>Both hooks go through <strong>pg_net</strong>, not the Dashboard database-webhook form: the form and <code>supabase_functions.http_request</code> need a <code>supabase_functions</code> schema this project doesn’t have. The report behind this migration states it plainly rather than documenting a path that doesn’t exist.</li>
+          <li>The trigger function is <code>security definer</code> with an empty search path and execute revoked from every API role, so it can only ever be invoked by the trigger.</li>
+          <li>The migration unschedules any existing <code>push-reminders</code> job before re-scheduling, so re-running it for a secret rotation never duplicates the job.</li>
+          <li>The secret appears as a placeholder in two places in the migration; the real value is substituted before running and never committed.</li>
+          <li>Schedule is UTC, at five past each hour. Quiet-hour skips are retried by the next run, and identical runs dedupe through <code>push_log</code>.</li>
+        </ul>
+
+        <h3 id="push-client">What the app does with a push</h3>
+        <ul>
+          <li><strong>Display</strong> — the service worker shows <code>title</code> and <code>body</code> with the 192 icon, the 72 badge, and the target stored in <code>data.url</code>.</li>
+          <li><strong>Tap</strong> — <code>notificationclick</code> focuses an existing tab and navigates it, or opens a new window, to the hash route. A nudge lands on the pact; a reminder lands on the pact; the welcome push lands on Alerts.</li>
+          <li><strong>Self-test / welcome</strong> — the same function serves a signed-in user’s own token; the client uses that path only for the post-subscribe welcome and never relies on its success.</li>
+          <li><strong>No re-subscribe surprises</strong> — if the browser rotates the subscription, the worker re-subscribes with the same VAPID key and the page stores the new endpoint; if the database row has disappeared, boot re-creates it.</li>
+        </ul>
+
+        <h3 id="push-deploy">Deploy runbook (the short version)</h3>
+        <ol>
+          <li>Run <code>migration_push.sql</code>, then <code>migration_push_welcome.sql</code> (it widens the ledger’s <code>kind</code> check to include <code>welcome</code> and adds the <code>(user_id, day)</code> index the cap counts on — run it <em>before</em> deploying the new sender).</li>
+          <li>Generate a VAPID pair. Copy the public key into <code>config.js</code> and into a Supabase secret; the private key goes only into a secret. Create a 32-byte hex <code>PUSH_WEBHOOK_SECRET</code>.</li>
+          <li><code>supabase secrets set</code> four values: <code>VAPID_PUBLIC_KEY</code>, <code>VAPID_PRIVATE_KEY</code>, <code>VAPID_SUBJECT</code>, <code>PUSH_WEBHOOK_SECRET</code>. <code>SUPABASE_URL</code> and <code>SUPABASE_SERVICE_ROLE_KEY</code> are injected by the platform.</li>
+          <li>Deploy both functions with <code>--no-verify-jwt</code>.</li>
+          <li>Run <code>migration_push_hooks.sql</code> with the secret substituted — it enables <code>pg_cron</code> and <code>pg_net</code>, creates the trigger, and schedules the hourly job.</li>
+          <li>Verify: dry-run the planner with <code>curl … -d '{"dryRun": true}'</code>; send a manual push with a fresh <code>refKey</code>; re-send it and confirm <code>skipped.duplicate: 1</code>; then nudge someone from the app and inspect <code>push_log</code>.</li>
+        </ol>
+        <div class="callout warn">
+          <span class="lbl">Housekeeping</span>
+          <p>Prune old ledger rows whenever you like (<code>delete from push_log where day &lt; current_date - 60</code>). Rotating the webhook secret means updating the Supabase secret and re-running the hooks migration (it contains the secret in two places). Changing the VAPID keys invalidates every subscription — only do it if the private key leaks. If a send returns a 500 “Vapid private key should be 32 bytes long when decoded”, the private key is the wrong length — see the next section.</p>
+        </div>
+      </section>
+
+      <!-- ===================== 08 DATA MODEL ===================== -->
+      <section id="data">
+        <p class="eyebrow">08 · Data model</p>
+        <h2 id="data-h">The schema, table by table</h2>
+        <p class="sec-lede">Supabase’s Postgres is the source of truth for everything. The database enforces the business rules with constraints, triggers and Row Level Security; the app is a fast, thin shell on top.</p>
+
+        <div class="diagram">
+          <svg viewBox="0 0 920 470" role="img" aria-label="Entity relationship overview">
+            <defs>
+              <marker id="er" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker>
+            </defs>
+            <!-- left column -->
+            <rect class="box-blue" x="12" y="14" width="196" height="48" rx="9"/>
+            <text x="24" y="34" font-size="11" font-weight="700">auth.users</text>
+            <text class="lbl" x="24" y="50">Supabase-managed identity</text>
+
+            <rect class="box-hi" x="12" y="84" width="196" height="56" rx="9"/>
+            <text x="24" y="104" font-size="11" font-weight="700">profiles</text>
+            <text class="lbl" x="24" y="118">id (pk) → auth.users</text>
+            <text class="lbl" x="24" y="131">name · bio · avatar_url · tz</text>
+
+            <rect class="box" x="12" y="162" width="196" height="42" rx="9"/>
+            <text x="24" y="180" font-size="11" font-weight="700">admins</text>
+            <text class="lbl" x="24" y="195">user_id (pk) → profiles</text>
+
+            <rect class="box" x="12" y="226" width="196" height="42" rx="9"/>
+            <text x="24" y="244" font-size="11" font-weight="700">notification_prefs</text>
+            <text class="lbl" x="24" y="259">user_id (pk) · nudges · deadline…</text>
+
+            <rect class="box" x="12" y="290" width="196" height="50" rx="9"/>
+            <text x="24" y="308" font-size="11" font-weight="700">device_tokens</text>
+            <text class="lbl" x="24" y="322">endpoint unique · p256dh · auth</text>
+            <text class="lbl" x="24" y="334">enabled · last_seen</text>
+
+            <rect class="box" x="12" y="362" width="196" height="62" rx="9"/>
+            <text x="24" y="380" font-size="11" font-weight="700">push_log</text>
+            <text class="lbl" x="24" y="394">user_id · kind · ref_key · day</text>
+            <text class="lbl" x="24" y="407">unique · attempts · delivered</text>
+            <text class="lbl" x="24" y="418">service-role only (no policies)</text>
+
+            <!-- middle column -->
+            <rect class="box" x="356" y="14" width="200" height="42" rx="9"/>
+            <text x="368" y="32" font-size="11" font-weight="700">release_notes</text>
+            <text class="lbl" x="368" y="47">id · title · intro · items (read-only)</text>
+
+            <rect class="box-hi" x="356" y="84" width="200" height="66" rx="9"/>
+            <text x="368" y="104" font-size="11" font-weight="700">pacts</text>
+            <text class="lbl" x="368" y="118">name · activity · unit · target</text>
+            <text class="lbl" x="368" y="131">code unique · is_public · rules_items</text>
+            <text class="lbl" x="368" y="143">starts_on · ends_on · icon</text>
+
+            <rect class="box" x="356" y="176" width="200" height="42" rx="9"/>
+            <text x="368" y="194" font-size="11" font-weight="700">pact_bans</text>
+            <text class="lbl" x="368" y="209">(pact_id, user_id) pk</text>
+
+            <rect class="box-hi" x="356" y="244" width="200" height="66" rx="9"/>
+            <text x="368" y="264" font-size="11" font-weight="700">pact_members</text>
+            <text class="lbl" x="368" y="278">(pact_id, user_id) pk</text>
+            <text class="lbl" x="368" y="291">role owner|member</text>
+            <text class="lbl" x="368" y="303">signed_at · joined_at</text>
+
+            <!-- right column -->
+            <rect class="box-hi" x="676" y="84" width="228" height="78" rx="9"/>
+            <text x="688" y="104" font-size="11" font-weight="700">sets</text>
+            <text class="lbl" x="688" y="118">id · user_id · pact_id · reps</text>
+            <text class="lbl" x="688" y="131">note ≤140 · created_at</text>
+            <text class="lbl" x="688" y="144">client_id uuid (unique, partial)</text>
+
+            <rect class="box" x="676" y="178" width="228" height="42" rx="9"/>
+            <text x="688" y="196" font-size="11" font-weight="700">reactions</text>
+            <text class="lbl" x="688" y="211">(set_id, user_id) pk → sets</text>
+
+            <rect class="box" x="676" y="236" width="228" height="50" rx="9"/>
+            <text x="688" y="254" font-size="11" font-weight="700">comments</text>
+            <text class="lbl" x="688" y="268">id · set_id → sets · user_id</text>
+            <text class="lbl" x="688" y="279">body ≤280</text>
+
+            <rect class="box" x="676" y="302" width="228" height="50" rx="9"/>
+            <text x="688" y="320" font-size="11" font-weight="700">messages</text>
+            <text class="lbl" x="688" y="334">id · pact_id → pacts · user_id</text>
+            <text class="lbl" x="688" y="345">body ≤500</text>
+
+            <rect class="box" x="676" y="368" width="228" height="68" rx="9"/>
+            <text x="688" y="386" font-size="11" font-weight="700">notifications</text>
+            <text class="lbl" x="688" y="400">kind · user_id · actor_id · pact_id</text>
+            <text class="lbl" x="688" y="413">set_id · preview · meta</text>
+            <text class="lbl" x="688" y="426">live table (no migration in repo)</text>
+
+            <!-- connectors -->
+            <path class="assert" d="M110 62 V82" marker-end="url(#er)"/>
+            <path class="assert" d="M110 140 C110 152 110 156 110 162" marker-end="url(#er)"/>
+            <path class="assert" d="M110 204 V224" marker-end="url(#er)"/>
+            <path class="assert" d="M110 268 V288" marker-end="url(#er)"/>
+            <path class="assert" d="M110 340 V360" marker-end="url(#er)"/>
+            <path class="assert" d="M208 112 C280 112 290 112 354 112" marker-end="url(#er)"/>
+            <path class="assert" d="M356 210 C260 210 240 200 208 128"/>
+            <path class="assert" d="M356 276 C300 276 300 300 208 320" marker-end="url(#er)"/>
+            <path class="assert" d="M556 120 C620 120 630 120 674 120" marker-end="url(#er)"/>
+            <path class="assert" d="M556 270 C620 270 630 200 674 198" marker-end="url(#er)"/>
+            <path class="assert" d="M676 200 C596 200 596 150 556 140"/>
+            <path class="assert" d="M676 258 C600 258 600 160 556 146"/>
+            <path class="assert" d="M676 326 C600 326 600 150 556 150"/>
+            <path class="assert" d="M676 396 C600 396 600 150 556 148"/>
+          </svg>
+          <div class="cap">Fig. 4 — Core relationships. <code>sets</code>, <code>messages</code> and <code>pact_members</code> cascade on pact delete; <code>profiles</code> cascades from <code>auth.users</code>. Foreign keys drawn without cardinality marks to keep it readable — every list below names the real constraint.</div>
+        </div>
+
+        <h3 id="data-tables">Tables and how they are constrained</h3>
+
+        <h4>profiles</h4>
+        <ul>
+          <li><code>id uuid primary key references auth.users on delete cascade</code>, <code>name text not null</code> (1–40 chars after trim), <code>bio</code> (≤ 160), <code>avatar_url</code> (must sit under the project’s public <code>photos</code> bucket prefix; the legacy <code>before_url</code>, <code>after_url</code>, <code>before_caption</code>, <code>after_caption</code> columns exist from an earlier feature and are length/URL-checked the same way).</li>
+          <li><code>tz text</code> (≤ 64, nulled by a trigger if it isn’t a real <code>pg_timezone_names</code> entry), <code>created_at</code>.</li>
+          <li>Writes are restricted to your own row (id = <code>auth.uid()</code>).</li>
+        </ul>
+
+        <h4>pacts</h4>
+        <ul>
+          <li><code>id uuid default gen_random_uuid()</code>, <code>name</code> 1–60, <code>activity</code> in <code>pushups | pullups | situps | squats | study | reading | running | custom</code>, <code>unit</code> 1–20, <code>target numeric(12,2) &gt; 0</code> and ≤ 1,000,000,000, <code>is_public boolean</code>, <code>code text unique</code>.</li>
+          <li><code>rules_items jsonb</code> — <code>null</code> or an array of ≤ 12 objects, each with a 1–60 char <code>t</code> and a ≤ 300 char <code>d</code>, enforced by a check constraint and the immutable helper <code>rules_items_ok()</code>. The older free-text <code>rules</code> column was migrated into it and dropped.</li>
+          <li><code>starts_on date</code>, <code>ends_on date not null</code>, <code>icon text</code>, <code>created_by → profiles(id) on delete set null</code>, <code>created_at</code>. (<code>starts_on</code> and <code>icon</code> are live columns used by the app; their <code>alter table</code> isn’t in the repo’s migration files.)</li>
+        </ul>
+
+        <h4>pact_members</h4>
+        <ul>
+          <li><code>(pact_id, user_id)</code> primary key, both cascade on delete; <code>role</code> in <code>owner | member</code>; <code>signed_at</code>; <code>joined_at</code>. Index on <code>user_id</code> so “my pacts” is cheap.</li>
+          <li>A trigger on delete (<code>ban_on_remove</code>) inserts into <code>pact_bans</code> when someone other than the member deletes a <code>member</code> row — removal doubles as a ban.</li>
+        </ul>
+
+        <h4>sets</h4>
+        <ul>
+          <li><code>id bigint identity</code>, <code>user_id → profiles</code> cascade, <code>pact_id → pacts</code> cascade (not null after the multi-pact migration), <code>reps numeric(10,2)</code> with <code>&gt; 0 and ≤ 10000</code>, <code>note</code> ≤ 140, <code>created_at</code>.</li>
+          <li><code>client_id uuid</code> with a partial unique index <code>where client_id is not null</code> — the idempotency key for the offline queue.</li>
+          <li>Before-insert trigger <code>sets_whole_reps</code>: rejects entries once <code>ends_on &lt; today_for(user)</code>, and rejects fractional reps for the four rep-based activities.</li>
+          <li>Indexes: <code>(pact_id, created_at desc)</code>.</li>
+        </ul>
+
+        <h4>reactions · comments · messages</h4>
+        <ul>
+          <li><code>reactions (set_id, user_id) primary key</code>, both cascade; visible and insertable only when the set itself is visible to you.</li>
+          <li><code>comments</code>: id, <code>set_id</code> cascade, <code>user_id</code>, <code>body</code> ≤ 280, <code>created_at</code>. Deletable by the author or the pact owner.</li>
+          <li><code>messages</code>: id, <code>pact_id</code> cascade, <code>user_id</code>, <code>body</code> ≤ 500, <code>created_at</code>; index <code>(pact_id, created_at)</code>. Deletable by the author or the owner.</li>
+        </ul>
+
+        <h4>admins · pact_bans · release_notes</h4>
+        <ul>
+          <li><code>admins (user_id primary key → profiles)</code>, granted by the signup trigger for one configured email, or manually by SQL.</li>
+          <li><code>pact_bans (pact_id, user_id)</code> primary key, <code>banned_at</code>; owners read and delete; the insert comes from the trigger, not the client.</li>
+          <li><code>release_notes</code>: <code>id text pk</code>, title 1–120, optional intro, <code>items jsonb</code> array ≤ 20, <code>published_at</code>; readable by anon and authenticated with <code>select</code> only, write access revoked. Seeded with one note by the migration; no UI reads it at this commit.</li>
+        </ul>
+
+        <h4>Push-side tables (supabase/migrations/migration_push*.sql)</h4>
+        <ul>
+          <li><code>device_tokens</code>: id, <code>user_id → auth.users</code> cascade, <code>endpoint text unique</code>, <code>p256dh</code>, <code>auth</code>, <code>user_agent</code>, <code>last_seen</code>, <code>enabled boolean default true</code>, <code>created_at</code>; partial index on <code>(user_id) where enabled</code>; RLS “own devices” for all commands.</li>
+          <li><code>notification_prefs</code>: <code>user_id primary key → auth.users</code> cascade, four booleans all default <code>true</code> (<code>nudges</code>, <code>deadline</code>, <code>last_day</code>, <code>quiet_hours</code>), <code>updated_at</code>; RLS “own prefs”.</li>
+          <li><code>push_log</code>: id, <code>user_id → auth.users</code> cascade, <code>kind check in ('nudge','deadline','last_day','welcome')</code>, <code>ref_key</code>, <code>day date</code> (recipient’s local day), <code>attempts int default 1</code>, <code>delivered boolean default false</code>, <code>created_at</code>, <code>sent_at</code>; <code>unique (user_id, kind, ref_key, day)</code>; indexes on <code>day</code> and <code>(user_id, day)</code>. RLS enabled with <em>no policies</em> and <code>revoke all</code> from anon/authenticated — the Edge Functions’ service-role client is the only reader and writer.</li>
+          <li><code>notifications</code> (live, no migration in the repo): per-user rows with <code>kind</code>, <code>user_id</code>, <code>actor_id</code>, <code>pact_id</code>, <code>set_id</code>, <code>preview</code>, <code>meta</code>, <code>created_at</code>; the push trigger fires on inserts of kind <code>nudge</code>.</li>
+        </ul>
+
+        <h3 id="data-rls">Row Level Security, policy by policy</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Table</th><th>Policy</th><th>Rule</th></tr></thead>
+            <tbody>
+              <tr><td>profiles</td><td>read / insert / update own</td><td>Any authenticated user reads all profiles; you insert and update only your own row.</td></tr>
+              <tr><td>pacts</td><td>see public or own</td><td><code>is_public OR is_member(id)</code>. Update and delete need <code>is_owner(id)</code>.</td></tr>
+              <tr><td>pact_members</td><td>see members</td><td>You, a fellow member, or anyone for a public pact. Insert “join public pact”: yourself, role <code>member</code>, pact is public, not banned. Delete: role <code>member</code> and (you or an owner).</td></tr>
+              <tr><td>admins</td><td>own row</td><td>You can see whether you are an admin, nothing else.</td></tr>
+              <tr><td>sets</td><td>members &amp; owners read; members insert; delete own or moderate</td><td>Read: <code>is_member(pact_id) OR is_owner(pact_id)</code>. Insert: <code>user_id = auth.uid()</code> and membership. Delete: your row or an owner.</td></tr>
+              <tr><td>reactions</td><td>read / insert via visible set</td><td>Allowed when the referenced set is itself visible to you; delete your own row.</td></tr>
+              <tr><td>comments</td><td>read / insert via visible set; delete own or moderate</td><td>Delete by author, or by the owner of the set’s pact.</td></tr>
+              <tr><td>messages</td><td>members &amp; owners read; members send; delete own or moderate</td><td>Membership checked against <code>is_member</code>/<code>is_owner</code>.</td></tr>
+              <tr><td>pact_bans</td><td>owner sees / owner lifts</td><td>Only <code>is_owner(pact_id)</code>; clients never insert.</td></tr>
+              <tr><td>release_notes</td><td>anyone reads</td><td><code>select</code> granted to anon and authenticated; all writes revoked.</td></tr>
+              <tr><td>device_tokens</td><td>own devices</td><td><code>user_id = auth.uid()</code> for all commands.</td></tr>
+              <tr><td>notification_prefs</td><td>own prefs</td><td><code>user_id = auth.uid()</code> for all commands.</td></tr>
+              <tr><td>push_log</td><td>none</td><td>RLS on, no policies, <code>revoke all</code> from anon and authenticated. Service role bypasses RLS.</td></tr>
+              <tr><td>storage.objects (photos)</td><td>own folder</td><td>insert/update/delete where <code>bucket_id = 'photos'</code> and the first folder segment equals <code>auth.uid()</code>. The bucket is public for reads.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The helper functions used inside policies — <code>is_admin()</code>, <code>is_member(uuid)</code>, <code>is_owner(uuid)</code>, <code>is_banned(uuid)</code> — are <code>security definer</code> with <code>set search_path = ''</code>, so a policy on <code>pact_members</code> can consult <code>pact_members</code> without recursing, and they use <code>(select auth.uid())</code> so Postgres evaluates the JWT claim once per statement. Execute is revoked from <code>public</code> and <code>anon</code> and granted only to <code>authenticated</code>. The trigger functions (<code>ban_on_remove</code>, <code>sets_whole_reps</code>, <code>profiles_check_tz</code>, <code>grant_admin_on_profile</code>, <code>push_on_nudge</code>) are revoked from the API roles entirely.</p>
+
+        <h3 id="data-rpc">RPCs</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Function</th><th>What it does</th><th>Guards</th></tr></thead>
+            <tbody>
+              <tr><td><code>create_pact(p_name, p_activity, p_unit, p_target, p_starts_on, p_ends_on, p_is_public, p_rules, p_icon)</code></td><td>Generates a unique code, inserts the pact and an owner membership, returns the pact row.</td><td>Signed in; end date today or later (in the caller’s zone); non-admin capped at 10 owned pacts. (An earlier version restricted public pacts to admins; <code>migration_public_for_all.sql</code> removed that.)</td></tr>
+              <tr><td><code>join_pact(p_code)</code></td><td>Looks up the code, inserts a membership (conflict-do-nothing), returns the pact id.</td><td>Signed in; valid code; not banned.</td></tr>
+              <tr><td><code>sign_pact(p)</code></td><td>Sets <code>signed_at = now()</code> once for you.</td><td>Own membership row only.</td></tr>
+              <tr><td><code>transfer_pact(p, new_owner)</code></td><td>Demotes the current owner and promotes a member.</td><td>Caller must be owner; target must be a member.</td></tr>
+              <tr><td><code>nudge_member(p_pact_id, p_target)</code></td><td>Inserts a <code>nudge</code> notification for the target (live function; also the trigger source for the push).</td><td>Live schema; the client only shows the button to members for targets who haven’t logged today.</td></tr>
+              <tr><td><code>today_for(uid)</code></td><td>Returns the date in that user’s time zone.</td><td>Stable, <code>search_path = ''</code>, used by triggers.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="data-realtime">What Realtime publishes</h3>
+        <p>The schema adds <code>sets</code>, <code>reactions</code>, <code>comments</code>, <code>messages</code>, <code>profiles</code>, <code>pacts</code>, <code>pact_members</code> (and, historically, <code>settings</code>) to the <code>supabase_realtime</code> publication. The client subscribes to <code>postgres_changes</code> with <code>event: '*'</code>, <code>schema: 'public'</code> on one channel — and filters each event against its own membership map before applying it, because a realtime stream does not run RLS on your behalf in this setup.</p>
+      </section>
+
+      <!-- ===================== 09 SECURITY ===================== -->
+      <section id="security">
+        <p class="eyebrow">09 · Security</p>
+        <h2 id="security-h">The browser is untrusted; Postgres and two Deno functions hold the line</h2>
+        <p class="sec-lede">Pact Party has no server of its own, so its whole security model is Row Level Security in Postgres plus the caller checks inside the push functions. The client is treated as a convenience layer: every rule it shows is enforced again in the database.</p>
+
+        <h3 id="security-model">Trust boundaries</h3>
+        <div class="cards">
+          <div class="card"><span class="k">Public by design</span>
+            <h4>The anon key</h4>
+            <p>Supabase anon keys are meant to ship in the client. Alone they grant nothing here: every table has RLS enabled, no policy targets the anon role (except reading <code>release_notes</code>), and the Edge Functions reject a bare anon token with 401. The key only tells PostgREST which project to talk to.</p>
+          </div>
+          <div class="card"><span class="k">Server-side truth</span>
+            <h4>RLS + constraints + triggers</h4>
+            <p>Membership scopes set/message/reaction reads; owner/admin checks gate edits and moderation; bans are triggered by the database, not the client; limits (10 owned pacts, 12 rules, 10,000 reps, one signature) live in SQL. A hand-crafted request cannot bypass them.</p>
+          </div>
+          <div class="card"><span class="k">Only place with the service role</span>
+            <h4>The Edge Functions</h4>
+            <p><code>send-push</code> and <code>push-reminders</code> run with the service-role key, so they bypass RLS — and therefore check their caller themselves on every request. No other code in the project can read or write <code>push_log</code> or enumerate device tokens.</p>
+          </div>
+        </div>
+
+        <h3 id="security-rls">Policy design details</h3>
+        <ul>
+          <li><strong><code>security definer</code> helpers with an empty search path.</strong> Membership checks used inside policies would recurse if they ran as the caller; each helper is owned by the table owner, pins <code>search_path = ''</code>, and is revoked from <code>public</code>/<code>anon</code> and granted only to <code>authenticated</code>.</li>
+          <li><strong><code>(select auth.uid())</code></strong> inside policies lets the planner evaluate the JWT claim once per statement instead of per row.</li>
+          <li><strong>One read policy per table where possible.</strong> The timezone migration merged the separate “members read” and “owners read” policies on <code>sets</code> and <code>messages</code> into a single <code>is_member OR is_owner</code> policy, avoiding overlapping permissive policies.</li>
+          <li><strong>Admin scope.</strong> <code>is_owner(p)</code> returns true for an actual owner <em>or</em> for an admin when the pact is public. That single definition is reused by every policy, and mirrored in the client as <code>canManage()</code>.</li>
+          <li><strong>Administrator bootstrap requires a confirmed email.</strong> The trigger that grants admin checks <code>email_confirmed_at is not null</code>. Without that, anyone could register the address and claim admin before the real owner does.</li>
+          <li><strong>No client writes to bans.</strong> <code>pact_bans</code> rows are created by the <code>ban_on_remove</code> trigger; owners can only read and delete them.</li>
+        </ul>
+
+        <h3 id="security-input">Input handling on the client</h3>
+        <ul>
+          <li><strong>Output escaping.</strong> Every value interpolated into a template goes through <code>esc()</code> (the HTML entities map); text is rendered as text in the few places that use <code>textContent</code>.</li>
+          <li><strong>Image URLs are constrained server-side</strong> by a check that they begin with the project’s own <code>/storage/v1/object/public/photos/</code> prefix, and storage policies confine writes to <code>&lt;your uid&gt;/…</code>. Uploads are re-encoded through a canvas at a fixed size as JPEG, so nothing exotic reaches the bucket from the app.</li>
+          <li><strong>Length ceilings everywhere</strong>: name 40, bio 160, note 140, comment 280, message 500, rule title 60 / description 300, up to 12 rules, rep target ≤ 10,000, pact target ≤ 10<sup>9</sup>.</li>
+          <li><strong>Client-side nudges</strong> are capped at one per (pact, target) per 20 hours purely in localStorage — that is anti-spam UX, not security; the server dedupe in <code>push_log</code> is what actually prevents repeat pushes.</li>
+        </ul>
+
+        <h3 id="security-functions">The functions’ caller model</h3>
+        <div class="code"><div class="bar"><span>send-push — identity check</span><button class="copy">copy</button></div><pre><span class="k">const</span> secretHeader = (req.headers.get(<span class="s">"x-webhook-secret"</span>) ?? <span class="s">""</span>).trim();
+<span class="k">const</span> bearer = bearerToken(req);
+<span class="k">const</span> internal = Boolean(WEBHOOK_SECRET) &amp;&amp; (safeEqual(secretHeader, WEBHOOK_SECRET) || safeEqual(bearer, WEBHOOK_SECRET));
+
+<span class="k">let</span> callerUserId = <span class="k">null</span>;
+<span class="k">if</span> (!internal) {
+  <span class="k">if</span> (!bearer) <span class="k">return</span> json({ error: <span class="s">"Unauthorized"</span> }, 401);
+  <span class="k">const</span> { data: userData, error: authError } = <span class="k">await</span> admin.auth.getUser(bearer);
+  <span class="k">if</span> (authError || !userData?.user) <span class="k">return</span> json({ error: <span class="s">"Unauthorized"</span> }, 401);
+  callerUserId = userData.user.id;
+}</pre></div>
+        <ul>
+          <li><strong>Why <code>--no-verify-jwt</code>:</strong> Supabase’s gateway would otherwise demand a Supabase JWT, which the webhook and cron do not have (they carry the shared secret). Disabling gateway verification means the function’s own check is the only gate — hence the explicit <code>admin.auth.getUser()</code> for user tokens and 401 for everything else.</li>
+          <li><strong>No open relay:</strong> a non-internal caller may only push to their own id (the validator rewrites an omitted <code>userIds</code> to the caller and returns 403 if any id differs). The webhook envelope is refused to non-internal callers with 403.</li>
+          <li><strong>Output is fixed:</strong> payload <code>url</code> must start with a single <code>/</code> (not <code>//</code>), so a notification cannot open an external site; title/body/refKey are whitespace-collapsed and clamped; <code>tag</code> is stripped to <code>[a-zA-Z0-9_-]</code>; at most 500 recipients per request.</li>
+          <li><strong>Constant-time-ish comparison</strong> of equal-length secrets (<code>safeEqual</code>) avoids leaking the secret through a timing side channel on the length check edge.</li>
+          <li><strong>CORS</strong> is permissive (<code>*</code>) because the API is not credentialed by cookies; authentication is the bearer token or shared secret, never an ambient cookie.</li>
+          <li><strong>Dry run</strong> never touches the ledger or the network.</li>
+        </ul>
+
+        <h3 id="security-secrets">Secrets inventory</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Secret</th><th>Where it lives</th><th>Who can see it</th></tr></thead>
+            <tbody>
+              <tr><td>Supabase URL + anon key</td><td><code>config.js</code> (in the repo)</td><td>Public. RLS is the boundary.</td></tr>
+              <tr><td>VAPID public key</td><td><code>config.js</code> (in the repo)</td><td>Public — it is the app server’s identity to push services.</td></tr>
+              <tr><td>VAPID private key</td><td>Supabase secret <code>VAPID_PRIVATE_KEY</code></td><td>Edge Functions runtime only. Never in the repo.</td></tr>
+              <tr><td>VAPID subject</td><td>Supabase secret <code>VAPID_SUBJECT</code></td><td><code>mailto:</code> contact required by push services.</td></tr>
+              <tr><td>Webhook secret</td><td>Supabase secret <code>PUSH_WEBHOOK_SECRET</code>; substituted into <code>push_on_nudge()</code> and the cron command (placeholder in the repo)</td><td>The database and the functions. Rotating it means updating the secret and re-running the hooks migration.</td></tr>
+              <tr><td>Service role key</td><td>Injected by Supabase into the Edge Functions</td><td>Functions only; it bypasses RLS so it never leaves the runtime.</td></tr>
+              <tr><td>User session token</td><td>supabase-js localStorage; copied to IndexedDB <code>meta.session</code> for the service worker</td><td>Same-origin scripts only. Same trust level as the session itself; needed so the worker can flush while the tab is closed.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout warn">
+          <span class="lbl">Honest limits</span>
+          <p>There is no server-side rate limiter on writes beyond the push dedupe and the constraints; abuse protection depends on Supabase’s own quotas. Realtime visibility filtering happens in the client after the rows arrive, which is fine because the publication only streams rows the user can already read through RLS. The admin bootstrap email is visible in <code>migration_multi_pacts.sql</code> — it is a convenience, not a secret, and the confirmed-email check is what protects it. And the install gate is a product choice, not a security control: “Continue in browser” always exists on browsers that can’t install.</p>
+        </div>
+      </section>
+
+      <!-- ===================== 10 NERDY DETAILS ===================== -->
+      <section id="nerdy">
+        <p class="eyebrow">10 · War stories</p>
+        <h2 id="nerdy-h">Nerdy details: the traps that actually bit</h2>
+        <p class="sec-lede">Most of this was learned the hard way in the build threads. Each entry is a real defect or a design trade-off that is baked into the code today.</p>
+
+        <div class="feature on-pink">
+          <h4>The VAPID private key that was 31 bytes long <span class="tag">docs · crypto</span></h4>
+          <p>The setup doc’s one-liner printed <code>e.getPrivateKey().toString('base64url')</code>. <code>createECDH('prime256v1').getPrivateKey()</code> returns a variable-length <code>Buffer</code>; roughly one in 256 key generations the first byte is <code>0x00</code>, the buffer is 31 bytes and the base64url string decodes to 31 bytes — and <code>web-push</code> rejects it with <code>Vapid private key should be 32 bytes long when decoded</code> (a 500 from <code>send-push</code>). The fix pads the raw key to 32 bytes before encoding — <code>Buffer.concat([Buffer.alloc(32 - raw.length), raw]).toString('base64url')</code> — and left-padding an existing short key derives the identical public key, so live subscriptions stay valid. Reproduced locally: the 31-byte case shows up within ~20,000 generations.</p>
+        </div>
+
+        <div class="feature on-pink">
+          <h4>Supabase’s gateway accepts the anon key, so the function must not <span class="tag">edge functions</span></h4>
+          <p>An Edge Function behind the default <code>verify_jwt</code> still accepts the public anon key as a valid JWT. That would make a push function an open relay. Both functions therefore verify identity themselves (shared secret, or a user token resolved with the admin client and limited to that user) and are deployed with <code>--no-verify-jwt</code> so the secret-bearing callers can get through.</p>
+        </div>
+
+        <div class="feature on-pink">
+          <h4>Web Push’s <code>topic</code> header is capped at 32 characters <span class="tag">push payload</span></h4>
+          <p>Coalescing seemed like a job for the <code>topic</code> header, but its maximum is 32 characters and a <code>kind-uuid-date</code> key blows past it. The payload’s <code>tag</code> does the same job in <code>showNotification</code>, is length-clamped to 64 and sanitised, and never causes the push service to reject the request.</p>
+        </div>
+
+        <div class="feature on-pink">
+          <h4>“Ends in 3 days” and quiet hours are local-calendar questions <span class="tag">tz maths</span></h4>
+          <p>Quiet hours are 22:00–07:00 in the <em>recipient’s</em> <code>profiles.tz</code>, not UTC; “ends today” and “ends in 3 days” are measured on each member’s own calendar day. A local day can differ from the UTC date by ±1 day, so the planner selects a wide UTC window of candidate pacts (UTC−1 to +4 days) and then filters per member. <code>startOfLocalDay()</code> settles the UTC instant of a local midnight in two passes to survive DST transitions, and <code>dayNum()</code> on the client counts days in UTC-normalised local dates. Simple subtraction of timestamps would be wrong twice a year in Sydney and most of the northern hemisphere.</p>
+        </div>
+
+        <div class="feature on-pink">
+          <h4>Stale-while-revalidate plus an explicit <code>SKIP_WAITING</code>, on purpose <span class="tag">sw.js · pwa.js</span></h4>
+          <p>Cache-first would trap an installed client on old HTML; network-first kills the instant paint and breaks offline. SWR plus a waiting worker plus a “New version ready — Refresh” toast is the middle path. Three details make it work: the worker never calls <code>skipWaiting()</code> itself; the toast is driven both by an existing <code>reg.waiting</code> on load and by watching <code>updatefound → installed</code> on the incoming worker; and the toast hides while any dialog is open, which is detected with a capture-phase <code>toggle</code> listener on <code>document</code> (it fires for every <code>&lt;dialog&gt;</code> regardless of when it was created).</p>
+        </div>
+
+        <div class="feature on-pink">
+          <h4>A variable-name collision silently broke the push flow <span class="tag">js/pwa.js</span></h4>
+          <p>An older version declared both a hoisted <code>var swReg</code> and an <code>async function swReg()</code>. JavaScript hoisted the variable over the function, so the call threw at boot and nothing that depended on the registration worked. The helper is now called <code>swReady()</code>.</p>
+        </div>
+
+        <div class="feature on-pink">
+          <h4>Tests that hard-coded the cache version rotted immediately <span class="tag">test harness</span></h4>
+          <p>The browser test suites asserted the literal cache name <code>pact-v1-core</code> and the literal version string <code>'pact-v1'</code>; bumping the worker to v2 broke them. They now read the version out of <code>sw.js</code> instead. In the same spirit, a mandatory install gate broke every pointer-driven test that touched the app, so the harness gained an explicit “installed” switch (<code>matchMedia('(display-mode: standalone)')</code>) that is off only in the one test that exercises the gate.</p>
+        </div>
+
+        <div class="feature on-pink">
+          <h4>Things the service worker wrote that nothing read <span class="tag">PACT-7 fixes</span></h4>
+          <p>Five small defects, all real: <code>pending_subscription</code> (written by <code>pushsubscriptionchange</code>) was never consumed on start; a failed <code>last_seen</code> update swallowed the error and never re-created a deleted token row; <code>loadPrefs()</code> could overwrite a toggle made while it was in flight and quick toggles could land out of order; <code>navigator.serviceWorker.ready</code> can hang forever (now raced with a 5-second timeout); and the SW’s <code>push</code> handler threw on a null JSON body. Permission changes made in browser settings were also only picked up on reload — now re-read on <code>visibilitychange</code>.</p>
+        </div>
+
+        <div class="feature on-pink">
+          <h4>Dedupe before cap: don’t leave orphan ledger rows <span class="tag">claimLedger()</span></h4>
+          <p>The first implementation of the daily cap inserted optimistically and checked afterwards; a capped reminder could leave its <code>push_log</code> row behind, which then made the same reminder look like a duplicate tomorrow. The restructure looks the row up, checks the cap, and only inserts if allowed — a capped push logs nothing, so eligibility resets on the next local day.</p>
+        </div>
+
+        <div class="feature on-pink">
+          <h4>Undo without a restore endpoint <span class="tag">deleteEntry()</span></h4>
+          <p>Deleting an entry removes it locally, shows an Undo toast for five seconds and only then sends <code>DELETE</code>. Undo puts the row back and cancels the pending request. Any other toast finalises the pending delete first, so there can never be two undos in flight. No soft-delete column, no restore API.</p>
+        </div>
+
+        <div class="feature on-pink">
+          <h4>The service worker flush and the duplicate that wasn’t an error <span class="tag">client_id</span></h4>
+          <p>A queued log carries its own UUID. If the insert actually landed but the response was lost, the retry hits <code>sets_client_id_uidx</code> and returns Postgres <code>23505</code>. The queue treats that as success and removes the entry. It also handles the case where the live database is older than the client: a PGRST204 mentioning <code>client_id</code> triggers a retry without the column so logging still works, just without idempotency.</p>
+        </div>
+
+        <div class="feature on-pink">
+          <h4>The migration files are not the whole live schema <span class="tag">repo vs production</span></h4>
+          <p>Several live objects have no migration file in the repo: the <code>notifications</code> table, <code>nudge_member()</code>, and <code>pacts.starts_on</code> / <code>icon</code>. The last <code>create_pact</code> in the repo’s migration order still has the seven-argument signature (…, <code>p_rules</code>), while the app calls it with <code>p_starts_on</code> and <code>p_icon</code>. The client detects the “function does not exist / schema cache” error and retries with the older signature, which is why the app keeps working before and after the database is updated. New environments built purely from the repo need those live changes re-applied.</p>
+        </div>
+
+        <div class="feature on-pink">
+          <h4>No <code>supabase_functions</code> schema, so the webhook became a pg_net function <span class="tag">hooks</span></h4>
+          <p>The Dashboard’s database-webhook form (and <code>supabase_functions.http_request</code>) depend on an optional schema this project doesn’t have. The migration instead defines a small <code>security definer</code> trigger function calling <code>net.http_post()</code>, which is the same extension the hourly cron job needs anyway. The migration file carries the exact live definitions — privileges, timeouts, body envelope — rather than a dashboard path that may not exist.</p>
+        </div>
+
+        <div class="feature on-pink">
+          <h4>Re-render amplification, not query tuning <span class="tag">PACT-3 lesson</span></h4>
+          <p>Saving every Supabase query shape and putting the effort into coalescing events, suppressing self-echoes and caching derived lookups gave far more than any index did. The single biggest surprise was that a “like” click caused two renders — one optimistic, one from the realtime echo — until <code>sameRow()</code> learned to ignore the echo.</p>
+        </div>
+
+        <div class="feature on-pink">
+          <h4>Small things that make the single-file app pleasant <span class="tag">misc</span></h4>
+          <p><code>tableSig</code> is FNV-1a over every table’s JSON plus the admin flag. The welcome-push ref key hashes the push endpoint with the same FNV-1a, so re-subscribing to the same endpoint is deduped. Toast replacement finalises pending undos. <code>snapshot()</code> copies every input’s value, focus and selection plus scroll offsets around a full <code>innerHTML</code> swap. Cached stats include today’s date in their key, so they self-invalidate at midnight. And the client hides the app with a “Connect Supabase” card if <code>config.js</code> still says <code>YOUR…</code>.</p>
+        </div>
+      </section>
+
+      <!-- ===================== 11 VERIFICATION ===================== -->
+      <section id="verification">
+        <p class="eyebrow">11 · Proof</p>
+        <h2 id="verification-h">How it was verified — and what still needs a real phone</h2>
+        <p class="sec-lede">Every claim in this document comes from code and from test runs the build threads recorded. The automated harnesses are real; the hardware checks are listed honestly as outstanding.</p>
+
+        <div class="grid2">
+          <div class="card">
+            <span class="k">Speed pass</span>
+            <h4>Measured, both builds, same scenarios</h4>
+            <p>Headless Chrome against a mocked Supabase at 60 ms per query with 3.7k sets / 6.5k reactions / 1.8k comments. The full before/after table is in <a href="#speed">How it is fast</a>. A scripted UI smoke test ran on both builds and matched on DOM text, counts, DB mutation log and screenshots; the only differences were wall-clock text, countdown seconds and the persisted theme. Zero console errors.</p>
+          </div>
+          <div class="card">
+            <span class="k">PWA front end</span>
+            <h4>61 / 61, then 85 / 85 checks</h4>
+            <p>Headless Chrome with a mocked PostgREST and a stubbed <code>send-push</code> — no production traffic. Covered installability (<code>Page.getAppManifest</code>, <code>Page.getInstallabilityErrors</code>), SW registration and precache, all views rendering with zero console errors, the offline queue (3 logs → 1 row each, duplicate client_id as success, content rejection toast, queue cap), subscribe → device_tokens → last_seen → unsubscribe, offline shell from cache, update toast timing, the install gate on Chrome / iOS / webview / Firefox, and the welcome push contract.</p>
+          </div>
+          <div class="card">
+            <span class="k">Push core</span>
+            <h4>18 / 18 unit assertions + deno check</h4>
+            <p><code>node --test supabase/tests/push-core.test.ts</code> exercises the pure helpers: tz/quiet-hours boundaries, the daily cap boundary (3 allowed, 4 blocked), nudge and welcome exclusion, copy formatting, planning per local day. Both Edge Functions type-check with <code>deno check</code>. A local harness ran the real handlers against a fake Supabase client and fake web-push: 401/403 caller checks, webhook payload, replay dedupe, quiet-hour skip leaving no ledger row, pref-off skip, 410 token deletion, 500 token retention, external-URL rewrite, dry run, and the planner’s dry-run result.</p>
+          </div>
+          <div class="card">
+            <span class="k">Docs-only fixes</span>
+            <h4>The key padding and the hooks migration</h4>
+            <p>The padded VAPID snippet was verified to decode to 32 bytes, and a real 31-byte key was reproduced and left-padded to derive the identical public key. The hooks migration was written to mirror the already-live definitions exactly; it was not re-executed anywhere (no production writes were permitted), so it is review-verified rather than run-verified.</p>
+          </div>
+        </div>
+
+        <div class="callout warn">
+          <span class="lbl">Not verified on hardware</span>
+          <ul>
+            <li>A real Web Push delivery via FCM / Apple / Mozilla endpoints (the mocks stop at the send call).</li>
+            <li>iOS standalone install from Safari, and the iOS home-screen shortcuts (which iOS does not support from a manifest anyway).</li>
+            <li>A real notification tap deep-linking into a cold or warm app window.</li>
+            <li>Safe-area insets on a notched phone, and the Chromium install prompt on a real Android device.</li>
+            <li>The 6-second <code>beforeinstallprompt</code> fallback on a slow mobile connection.</li>
+            <li>Real end-to-end nudge and deadline reminder delivery with production VAPID keys.</li>
+          </ul>
+        </div>
+
+        <h3 id="verification-repro">Reproducing the checks yourself</h3>
+        <div class="code"><div class="bar"><span>commands</span><button class="copy">copy</button></div><pre><span class="c"># pure push helpers: time zones, quiet hours, cap, planning</span>
+node --test supabase/tests/push-core.test.ts
+
+<span class="c"># type-check both Edge Functions (Deno 2.x)</span>
+deno check supabase/functions/send-push/index.ts supabase/functions/push-reminders/index.ts
+
+<span class="c"># planner dry run against a deployed project (sends nothing)</span>
+curl -sS -X POST "https://&lt;ref&gt;.supabase.co/functions/v1/push-reminders" \
+  -H "x-webhook-secret: $PUSH_WEBHOOK_SECRET" -H "content-type: application/json" \
+  -d '{"dryRun": true}'
+
+<span class="c"># inspect the ledger after a real nudge</span>
+<span class="c">select user_id, kind, ref_key, day, attempts, delivered, sent_at</span>
+<span class="c">from public.push_log order by created_at desc limit 20;</span></pre></div>
+
+        <h3 id="verification-glossary">Tiny glossary</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Term</th><th>Meaning here</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Pact</strong></td><td>A group challenge with one shared target, a unit, dates and a crew. Private (code) or public (listed).</td></tr>
+              <tr><td><strong>Set / entry</strong></td><td>One logged contribution: an amount, an optional note and a timestamp. Rows in <code>sets</code>.</td></tr>
+              <tr><td><strong>Nudge</strong></td><td>A member poking a member who hasn’t logged today. Creates a <code>nudge</code> notification and, through the trigger, a push.</td></tr>
+              <tr><td><strong>The Anywhere Drop</strong></td><td>The project name for the installable PWA + offline queue + push work.</td></tr>
+              <tr><td><strong>SWR</strong></td><td>Stale-while-revalidate: serve the cached shell immediately, refresh it in the background.</td></tr>
+              <tr><td><strong><code>client_id</code></strong></td><td>The UUID an offline log carries so a retry cannot duplicate it.</td></tr>
+              <tr><td><strong>Daily cap</strong></td><td>At most 4 app-generated reminders (<code>deadline</code> + <code>last_day</code>) per person per local day, across all pacts.</td></tr>
+              <tr><td><strong>Ledger</strong></td><td><code>push_log</code>: every push attempt; the same unique key is the dedupe and the cap ledger.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="foot">
+          <p>Built from <strong>itsrelyt/pactparty</strong> (<code>main</code>, <code>c25afe4</code>) — read from <code>index.html</code>, <code>js/pwa.js</code>, <code>sw.js</code>, the SQL in <code>supabase/migrations/</code>, both Edge Functions, <code>PUSH_SETUP.md</code>, and the build-thread reports PACT-3 through PACT-9.</p>
+          <p>This page is itself dependency-free: one HTML file, <code>assets/styles.css</code> and <code>assets/app.js</code>. No analytics, no external requests, and no mermaid.</p>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>
