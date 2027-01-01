@@ -6,8 +6,9 @@ without any of this; push simply stays off until step 6 is done.
 | File | What it is |
 | --- | --- |
 | `supabase/migrations/migration_push.sql` | `device_tokens`, `notification_prefs`, `push_log`, `sets.client_id` + policies and indexes. Idempotent. |
+| `supabase/migrations/migration_push_welcome.sql` | Follow-up to `migration_push.sql`: lets `push_log.kind` be `welcome` and adds the `(user_id, day)` index the reminder cap counts on. Idempotent. |
 | `supabase/migrations/migration_push_hooks.sql` | `push_on_nudge()` + trigger on `public.notifications` and the `push-reminders` cron job, both over `pg_net`. Idempotent; fill in `<PUSH_WEBHOOK_SECRET>` before running. |
-| `supabase/functions/send-push/index.ts` | Sends a Web Push. One code path for the nudge webhook, the hourly reminders and the "test push" button. |
+| `supabase/functions/send-push/index.ts` | Sends a Web Push. One code path for the nudge webhook, the hourly reminders, the "test push" button and the one-time `welcome` push. |
 | `supabase/functions/push-reminders/index.ts` | The hourly planner: pacts ending in 3 days, pacts ending today with no log today. Calls `send-push`. |
 | `supabase/functions/_shared/push-core.ts` | Time-zone, quiet-hours, copy and scheduling helpers shared by both functions (and unit-tested). |
 | `supabase/tests/push-core.test.ts` | `node --test supabase/tests/push-core.test.ts` |
@@ -23,6 +24,15 @@ Supabase Dashboard → **SQL Editor** → New query → paste `supabase/migratio
 It is safe to run twice. Afterwards you should have `device_tokens`, `notification_prefs`
 and `push_log` (RLS on; `push_log` has no policies so only the service role touches it)
 and a `client_id` column on `sets`.
+
+If that schema is **already live**, also run `supabase/migrations/migration_push_welcome.sql`
+the same way (SQL Editor → Run). It is the follow-up migration for the daily cap and the
+`welcome` kind: it widens `push_log.kind` to accept `welcome` and adds
+`push_log_user_day_idx (user_id, day)`. Run it before deploying the updated `send-push`,
+otherwise a welcome push fails its ledger insert with a check-constraint error.
+
+The daily cap itself needs no schema change: it counts rows already in `push_log`
+(`kind in ('deadline', 'last_day')` for the recipient's local `day`).
 
 ## 2. Generate the VAPID key pair (once)
 
@@ -80,8 +90,11 @@ supabase functions deploy push-reminders --project-ref qfrgnevkhtxjwetfcxkc --no
 `--no-verify-jwt` is deliberate: Supabase's gateway otherwise demands a Supabase JWT, and the
 webhook and cron authenticate with the shared secret instead. Both functions check the caller
 themselves — `send-push` accepts only the shared secret (any user) or a signed-in user's own
-access token (themselves only, for the "send a test notification" button). An anon key alone
-gets a `401`.
+access token (themselves only, for the "send a test notification" button and the one-time
+`welcome` push). An anon key alone gets a `401`.
+
+Redeploy `send-push` whenever its code changes; `push-reminders` calls it over HTTP, so it
+only needs redeploying when the planner itself changes.
 
 ## 5. Database hook: nudge → send-push
 
@@ -172,6 +185,17 @@ curl -X POST "https://qfrgnevkhtxjwetfcxkc.supabase.co/functions/v1/send-push" \
   -d '{"kind":"nudge","userIds":["<your-user-id>"],"title":"Hello","body":"Test push","url":"/#notifications","refKey":"manual-test-1"}'
 ```
 
+The welcome push the app fires right after notifications are switched on uses the person's
+own access token instead of the shared secret (self only, one per `refKey`):
+
+```bash
+curl -X POST "https://qfrgnevkhtxjwetfcxkc.supabase.co/functions/v1/send-push" \
+  -H "Authorization: Bearer <user access token>" -H "content-type: application/json" \
+  -d '{"kind":"welcome","title":"Notifications are on","body":"We will only ping you when it matters.","url":"/#notifications","refKey":"welcome-<uuid>"}'
+```
+
+Posting the same body again returns `skipped.duplicate: 1` and sends nothing.
+
 Then, in the app, tap **Nudge** on someone who has push turned on. To see what happened:
 
 ```sql
@@ -188,6 +212,23 @@ Function logs: Dashboard → **Edge Functions** → `send-push` / `push-reminder
 - **Quiet hours** — 22:00–07:00 in the recipient's `profiles.tz` (UTC if null/unknown).
 - **One push per pact per person per day** — nudges and every reminder are keyed on the pact
   id in `push_log`, so a chatty pact can't send more than one push of a kind a day.
+- **Daily cap on app-generated reminders: at most 4 per person per local day** — this caps
+  only the reminders the app sends on its own (`kind = 'deadline'` and `last_day`). After
+  the per-pact/per-kind dedupe above, `send-push` counts that person's `push_log` rows for
+  their local day (`profiles.tz`, UTC if unset) with `kind in ('deadline', 'last_day')`;
+  at 4 the reminder is skipped with reason `daily_cap` and nothing is logged, so it is
+  eligible again on the next local day. The cap spans every pact. A `nudge` (one person
+  poking another) is **not** part of the cap: nudges keep their own one-per-pact-per-person
+  dedupe and are never blocked however many reminders went out that day.
+- **Welcome push** — `kind: 'welcome'` is the one-time "thanks for turning notifications on"
+  push the app sends to itself right after subscribing, with
+  `Authorization: Bearer <user access token>` and body
+  `{ kind: "welcome", title, body, url: "/#notifications", refKey: "welcome-<uuid>" }`.
+  Self-only (same auth path as the test push), deduped on `refKey` so a second subscribe
+  with the same key is a no-op, logged in `push_log` as `kind = 'welcome'` so it never
+  counts towards and is never blocked by the daily cap, and exempt from the preference and
+  quiet-hours checks since the person just asked for it. It still needs an enabled
+  `device_tokens` row (`no_devices` otherwise).
 - **Dedupe / idempotence** — a second run with the same key is a no-op; a failed delivery is
   retried at most once, and only after a minute has passed.
 - **Dead devices** — an endpoint answering 404 or 410 is deleted from `device_tokens`; other

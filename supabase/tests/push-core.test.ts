@@ -7,9 +7,14 @@ import test from "node:test";
 import {
   addDays,
   buildPayload,
+  countCappedPushes,
+  DAILY_REMINDER_CAP,
   daysBetween,
   deadlineCopy,
+  isPushKind,
   isQuietHours,
+  isReminderKind,
+  isWelcomePush,
   lastDayCopy,
   localDateString,
   localParts,
@@ -17,9 +22,11 @@ import {
   nudgeCopy,
   planPactReminders,
   prefColumn,
+  respectsQuietHours,
   safeTag,
   safeUrl,
   startOfLocalDay,
+  withinDailyCap,
   type MemberInfo,
   type PactInfo,
   type SetRow,
@@ -119,6 +126,41 @@ test("prefColumn maps each kind to its notification_prefs column", () => {
   assert.equal(prefColumn("nudge"), "nudges");
   assert.equal(prefColumn("deadline"), "deadline");
   assert.equal(prefColumn("last_day"), "last_day");
+  assert.equal(prefColumn("welcome"), null);
+});
+
+test("welcome is a kind of its own, with no preference or quiet-hours gate", () => {
+  assert.equal(isPushKind("welcome"), true);
+  assert.equal(isPushKind("nudge"), true);
+  assert.equal(isPushKind("reminder"), false);
+  assert.equal(isWelcomePush("welcome"), true);
+  assert.equal(isWelcomePush("nudge"), false);
+  assert.equal(respectsQuietHours("welcome"), false);
+  assert.equal(respectsQuietHours("deadline"), true);
+  assert.equal(isReminderKind("deadline"), true);
+  assert.equal(isReminderKind("last_day"), true);
+  assert.equal(isReminderKind("nudge"), false);
+  assert.equal(isReminderKind("welcome"), false);
+});
+
+test("at most four app-generated reminders go out per person per local day", () => {
+  assert.equal(DAILY_REMINDER_CAP, 4);
+  // Only the system's own reminders count: nudges between people and welcome do not.
+  assert.equal(countCappedPushes(["deadline", "last_day", "deadline", "last_day"]), 4);
+  assert.equal(countCappedPushes(["nudge", "nudge", "nudge", "welcome", "deadline"]), 1);
+  assert.equal(countCappedPushes(["nudge", "welcome"]), 0);
+  assert.equal(countCappedPushes([]), 0);
+
+  assert.equal(withinDailyCap(0, "deadline"), true);
+  assert.equal(withinDailyCap(3, "last_day"), true);
+  assert.equal(withinDailyCap(4, "deadline"), false);
+  assert.equal(withinDailyCap(4, "last_day"), false);
+  assert.equal(withinDailyCap(9, "deadline"), false);
+  // A nudge from another person and the welcome push are never capped.
+  assert.equal(withinDailyCap(4, "nudge"), true);
+  assert.equal(withinDailyCap(40, "nudge"), true);
+  assert.equal(withinDailyCap(4, "welcome"), true);
+  assert.equal(withinDailyCap(40, "welcome"), true);
 });
 
 const pact: PactInfo = {

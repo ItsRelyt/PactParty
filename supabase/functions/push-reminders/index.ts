@@ -4,9 +4,10 @@
 //   * a pact ending today for members with no log today
 //
 // It decides who is due, then hands each pact's group to send-push, which owns the
-// preference check, quiet hours (22:00–07:00 local), the one-per-pact-per-day cap and
-// the push_log dedupe. Anyone skipped for quiet hours is simply picked up by the next
-// hourly run, so this function is safe to run as often as you like.
+// preference check, quiet hours (22:00–07:00 local), the push_log dedupe and the cap of
+// four app-generated reminders per person per local day (nudges from other people and
+// the welcome push are never capped). Anyone skipped for quiet hours is simply picked up
+// by the next hourly run, so this function is safe to run as often as you like.
 //
 // Caller: the pg_cron job (or a manual curl) with `x-webhook-secret: $PUSH_WEBHOOK_SECRET`.
 // Dry run: POST {"dryRun": true} or ?dryRun=1 — reports what would go out and sends nothing.
@@ -258,7 +259,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       sent: 0,
       failed: 0,
       removed: 0,
-      skipped: { pref: 0, quiet: 0, duplicate: 0, no_devices: 0 } as Record<string, number>,
+      skipped: { pref: 0, quiet: 0, duplicate: 0, no_devices: 0, daily_cap: 0 } as Record<string, number>,
       planned: [] as { kind: string; pactId: string; title: string; body: string; users: number }[],
       errors: [] as string[],
     };

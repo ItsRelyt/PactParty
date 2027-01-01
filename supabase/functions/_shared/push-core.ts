@@ -1,19 +1,57 @@
 // Pure helpers shared by the push Edge Functions. No Deno or network APIs here so
 // the same file can be tested with `node --test` outside Supabase.
 
-export type PushKind = "nudge" | "deadline" | "last_day";
+export type PushKind = "nudge" | "deadline" | "last_day" | "welcome";
 
-export const PUSH_KINDS: readonly PushKind[] = ["nudge", "deadline", "last_day"];
+export const PUSH_KINDS: readonly PushKind[] = ["nudge", "deadline", "last_day", "welcome"];
 
 export const QUIET_START_HOUR = 22;
 export const QUIET_END_HOUR = 7;
+
+/** The kinds the app generates on its own; only these are capped per person per day. */
+export type ReminderKind = "deadline" | "last_day";
+
+export const REMINDER_KINDS: readonly ReminderKind[] = ["deadline", "last_day"];
+
+/** Most app-generated reminders one person can receive in a local day, across all pacts. */
+export const DAILY_REMINDER_CAP = 4;
 
 export function isPushKind(value: unknown): value is PushKind {
   return typeof value === "string" && (PUSH_KINDS as readonly string[]).includes(value);
 }
 
-export function prefColumn(kind: PushKind): "nudges" | "deadline" | "last_day" {
+/** The one-time "thanks for turning notifications on" push; never capped. */
+export function isWelcomePush(kind: PushKind): boolean {
+  return kind === "welcome";
+}
+
+export function isReminderKind(kind: PushKind): kind is ReminderKind {
+  return kind === "deadline" || kind === "last_day";
+}
+
+export function prefColumn(kind: PushKind): "nudges" | "deadline" | "last_day" | null {
+  if (kind === "welcome") return null;
   return kind === "nudge" ? "nudges" : kind;
+}
+
+/** Welcome is requested by the person themselves right now, so it is not held for quiet hours. */
+export function respectsQuietHours(kind: PushKind): boolean {
+  return kind !== "welcome";
+}
+
+/**
+ * How many of a day's logged pushes count towards the cap. Only the app's own
+ * reminders do: nudges (people poking people) and welcome are never capped.
+ */
+export function countCappedPushes(kinds: readonly string[]): number {
+  let n = 0;
+  for (const kind of kinds) if (kind === "deadline" || kind === "last_day") n++;
+  return n;
+}
+
+/** Whether a push may still go out when `sentToday` reminders were already logged. */
+export function withinDailyCap(sentToday: number, kind: PushKind, cap = DAILY_REMINDER_CAP): boolean {
+  return !isReminderKind(kind) || sentToday < cap;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
