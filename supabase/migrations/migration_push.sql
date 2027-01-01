@@ -56,7 +56,7 @@ create policy "own prefs" on public.notification_prefs
 create table if not exists public.push_log (
   id bigint generated always as identity primary key,
   user_id uuid not null references auth.users on delete cascade,
-  kind text not null check (kind in ('nudge', 'deadline', 'last_day')),
+  kind text not null check (kind in ('nudge', 'deadline', 'last_day', 'welcome')),
   ref_key text not null,          -- pact id for reminders and nudges, notification id as a fallback
   day date not null,              -- the recipient's local calendar day
   attempts int not null default 1,
