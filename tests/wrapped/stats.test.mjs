@@ -1,4 +1,4 @@
-// Pact Wrapped stats maths. Run: node --test tests/wrapped/
+// Pact Recap stats maths. Run: node --test tests/wrapped/
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';

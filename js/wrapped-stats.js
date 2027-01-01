@@ -1,4 +1,4 @@
-/* Pact Wrapped stats engine.
+/* Pact Recap stats engine.
    Pure functions over one pact's data: no DOM, no fetch. The app calls compute() once when the
    recap opens; tests call it directly in Node. Every number is derived from the rows passed in. */
 (function (root, factory) {

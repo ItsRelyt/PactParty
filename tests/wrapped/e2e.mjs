@@ -1,4 +1,4 @@
-/* Headless-Chrome end-to-end harness for Pact Wrapped.
+/* Headless-Chrome end-to-end harness for Pact Recap.
    Zero npm dependencies: starts a static server for the repo, stubs the Supabase CDN with
    tests/wrapped/mock-supabase.js, drives real Chrome over CDP, and screenshots the slides.
    Run: node tests/wrapped/e2e.mjs
@@ -267,7 +267,7 @@ async function main() {
     await sleep(950);
     await shot('01-cover-mobile.png');
     let m = await slideInfo();
-    check('cover names the pact', /holiday push-up party/i.test(m.text) && /wrapped/i.test(m.text), m.text);
+    check('cover names the pact', /holiday push-up party/i.test(m.text) && /recap/i.test(m.text), m.text);
 
     /* total */
     await press('right'); await settleSlide(1);
@@ -337,7 +337,7 @@ async function main() {
     check('Escape closes and cleans up', await ev(`WR.open===null`));
     await sleep(1500);
     check('never re-opens after being seen', await ev(`!document.getElementById('wrappedDlg').open`));
-    check('home shows replay banner', await ev(`!!document.querySelector('#main .wr-banner [data-wrapp="${P1}"]') && /Replay your Wrapped/.test(document.querySelector('#main .wr-banner').innerText)`), await ev(`document.querySelector('#main .wr-banner')?.innerText`));
+    check('home shows replay banner', await ev(`!!document.querySelector('#main .wr-banner [data-wrapp="${P1}"]') && /Replay your Recap/.test(document.querySelector('#main .wr-banner').innerText)`), await ev(`document.querySelector('#main .wr-banner')?.innerText`));
     await shot('22-ended-home-banner-mobile.png');
 
     /* replay from banner */
@@ -440,7 +440,7 @@ async function main() {
     await gotoHome();
     await sleep(1800);
     check('server-seen recap does not auto-open', await ev(`!document.getElementById('wrappedDlg').open`));
-    check('banner offers replay instead', await ev(`/Replay your Wrapped/.test(document.querySelector('#main .wr-banner').innerText)`), await ev(`document.querySelector('#main .wr-banner')?.innerText`));
+    check('banner offers replay instead', await ev(`/Replay your Recap/.test(document.querySelector('#main .wr-banner').innerText)`), await ev(`document.querySelector('#main .wr-banner')?.innerText`));
 
     /* ============ Scenario F: missing migration degrades gracefully ============ */
     console.log('\nScenario F — wrapped_views table missing (migration not applied)');
