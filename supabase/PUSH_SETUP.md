@@ -45,8 +45,10 @@ npx web-push generate-vapid-keys
 The same thing without npx, if that is easier:
 
 ```bash
-node -e "const e=require('crypto').createECDH('prime256v1');e.generateKeys();console.log('Public Key: '+e.getPublicKey().toString('base64url'));console.log('Private Key: '+e.getPrivateKey().toString('base64url'))"
+node -e "const e=require('crypto').createECDH('prime256v1');e.generateKeys();const raw=e.getPrivateKey();console.log('Public Key: '+e.getPublicKey().toString('base64url'));console.log('Private Key: '+Buffer.concat([Buffer.alloc(32 - raw.length), raw]).toString('base64url'))"
 ```
+
+The private key is left-padded to 32 bytes before it is base64url-encoded: when the key's leading byte is zero, `getPrivateKey()` drops it and returns only 31 bytes, which web-push rejects.
 
 Copy **Public Key** and **Private Key** straight into step 3, and keep a copy in your password
 manager. The pair is the app's identity to every phone: if the private key is lost or
@@ -76,6 +78,10 @@ Or in the Dashboard: **Project Settings → Edge Functions → Secrets** (add ea
 - `VAPID_SUBJECT` must be a `mailto:` address (push services require a contact).
 - `VAPID_PUBLIC_KEY` is **not** a secret — it is the same value that goes into `config.js` as
   `vapidPublicKey` (owned by the frontend thread). Only the private key must stay out of the repo.
+- After setting the secrets, a send-push test (step 7) should return `200`. A `500` with
+  `Vapid private key should be 32 bytes long when decoded` means `VAPID_PRIVATE_KEY` decoded to the
+  wrong length: re-run the padded snippet in step 2, or left-pad the existing key to 32 bytes, which
+  derives the same public key and keeps existing subscriptions valid.
 
 ## 4. Deploy the two functions
 
