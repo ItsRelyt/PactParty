@@ -1169,7 +1169,9 @@
   ensureUi();
   paintGate();
   syncOnline();
-  registerSW();
+  // Register the worker once the first screen has had the connection to itself.
+  if (document.readyState === 'complete') setTimeout(registerSW, 400);
+  else window.addEventListener('load', function () { setTimeout(registerSW, 400); }, { once: true });
   window.addEventListener('online', function () { syncOnline(); flush(); flushPendingPrune(); ensureSubscription().then(flushPendingToken); checkForUpdate(); });
   window.addEventListener('offline', function () { syncOnline(); });
   window.addEventListener('focus', checkForUpdate);
