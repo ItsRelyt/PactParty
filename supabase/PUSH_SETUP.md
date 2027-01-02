@@ -235,10 +235,16 @@ Function logs: Dashboard → **Edge Functions** → `send-push` / `push-reminder
   counts towards and is never blocked by the daily cap, and exempt from the preference and
   quiet-hours checks since the person just asked for it. It still needs an enabled
   `device_tokens` row (`no_devices` otherwise).
-- **Dedupe / idempotence** — a second run with the same key is a no-op; a failed delivery is
-  retried at most once, and only after a minute has passed.
-- **Dead devices** — an endpoint answering 404 or 410 is deleted from `device_tokens`; other
-  delivery errors leave the token in place and mark `delivered = false`.
+- **Dedupe / idempotence** — a second run with the same key is a no-op. A failed delivery is
+  retried by the `push-retries` cron (`send-push { action: "retry_due" }`, every 5 minutes)
+  at most twice (after 2 minutes, then 10 minutes) using the payload stored on its
+  `push_log` row; a delivered row is never sent again.
+- **Dead devices** — an endpoint answering 404, 410 or 403 is deleted from `device_tokens`;
+  other delivery errors leave the token in place, record `failure_count` / `last_error` on
+  the token, and store `status`, `http_status` and `error` on the `push_log` row.
+- **Observability** — `select * from public.push_health` summarises recent sends by
+  day/kind/status; `public.push_log_recent` lists the latest 200 rows with user names and
+  diagnostics. Both are service-role only.
 - **Payloads** — `{ title, body, url, tag }`, ≤ 120/240 chars, and `url` must be an in-app
   route (`/#pact/<id>`, `/#notifications`). External links are rewritten to `/`.
 
@@ -246,7 +252,9 @@ Function logs: Dashboard → **Edge Functions** → `send-push` / `push-reminder
 
 - Prune old ledger rows whenever you like (optional):
   `delete from public.push_log where day < current_date - 60;`
-- Rotating the webhook secret means updating it in three places: the Supabase secret, the
-  `public.push_on_nudge()` function body, and the `push-reminders` cron job — re-run
-  `supabase/migrations/migration_push_hooks.sql` with the new secret to update the last two.
-- Changing the VAPID keys invalidates every subscription — only do it if the private key leaks.
+- Rotating the webhook secret means updating it in four places: the Supabase secret, the
+  `public.push_on_nudge()` function body, the `push-reminders` cron job, and the
+  `push-retries` cron job — re-run `supabase/migrations/migration_push_hooks.sql` and
+  `supabase/migrations/migration_notification_reliability.sql` with the new secret to update them.
+- Changing the VAPID keys invalidates existing subscriptions (the push service answers 403).
+  `send-push` prunes those tokens and the app re-subscribes with the new key on next start.

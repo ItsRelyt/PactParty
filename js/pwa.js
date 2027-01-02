@@ -8,7 +8,7 @@
   var CFG = window.PACT_CONFIG || {};
   var $ = function (s) { return document.querySelector(s); };
 
-  var LS_INSTALL = 'pp-install', LS_ASKED = 'pp-push-asked', LS_LOGGED = 'pp-logged';
+  var LS_INSTALL = 'pp-install', LS_ASKED = 'pp-push-asked', LS_LOGGED = 'pp-logged', LS_VAPID = 'pp-vapid';
   var UA = navigator.userAgent || '';
   var ios = /iP(hone|ad|od)/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var android = /Android/i.test(UA);
@@ -298,6 +298,24 @@
       ]);
     } catch (e) { return null; }
   }
+  /* Does this browser subscription belong to the current VAPID key? A subscription made
+     with an older key is rejected by the push service with 403 forever, so it has to be
+     replaced. Chrome exposes the key it used; elsewhere we compare with the key we
+     recorded when we created the subscription. */
+  function subMatchesVapid(sub) {
+    try {
+      var opt = sub && sub.options && sub.options.applicationServerKey;
+      if (opt) {
+        var want = urlB64ToUint8Array(CFG.vapidPublicKey);
+        var have = new Uint8Array(opt);
+        if (have.length !== want.length) return false;
+        for (var i = 0; i < want.length; i++) if (have[i] !== want[i]) return false;
+        return true;
+      }
+    } catch (e) {}
+    var used = store.get(LS_VAPID);
+    return !used || used === CFG.vapidPublicKey;
+  }
   async function refreshPushState() {
     if (!pushSupported()) { state.pushStatus = 'unsupported'; return; }
     var perm = Notification.permission;
@@ -307,7 +325,7 @@
     var sub = null;
     try { if (reg) sub = await reg.pushManager.getSubscription(); } catch (e) {}
     state.sub = sub;
-    state.pushStatus = sub ? 'subscribed' : 'granted';
+    state.pushStatus = sub && subMatchesVapid(sub) ? 'subscribed' : 'granted';
   }
   /* One push subscription row per endpoint. A second account signing in on the same
      browser cannot delete or read the previous owner's row (RLS "own devices"), so
@@ -396,6 +414,29 @@
       });
     } catch (e) {}
   }
+  async function pruneEndpoint(endpoint) {
+    if (!endpoint || !A.sb) return;
+    try { await db().from('device_tokens').delete().eq('endpoint', endpoint); } catch (e) {}
+  }
+  /* Reuse a healthy subscription, replace one made with an older VAPID key, or create
+     a new one. Permission has already been granted by the caller. */
+  async function getOrCreateSubscription(reg) {
+    var sub = null;
+    try { sub = await reg.pushManager.getSubscription(); } catch (e) { sub = null; }
+    if (sub && !subMatchesVapid(sub)) {
+      var stale = sub.endpoint;
+      try { await sub.unsubscribe(); } catch (e) {}
+      await pruneEndpoint(stale);
+      sub = null;
+    }
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(CFG.vapidPublicKey) });
+      store.set(LS_VAPID, CFG.vapidPublicKey);
+    } else if (!store.get(LS_VAPID)) {
+      store.set(LS_VAPID, CFG.vapidPublicKey);
+    }
+    return sub;
+  }
   async function subscribe() {
     if (state.busy) return false;
     if (!pushSupported()) { A.toast && A.toast("This browser can't show notifications"); return false; }
@@ -407,8 +448,7 @@
       if (perm !== 'granted') { store.set(LS_ASKED, '1'); state.pushPrompt = false; await refreshPushState(); paintDialog(); onRender(); return false; }
       var reg = await swReady();
       if (!reg || !reg.pushManager) throw new Error('no push manager');
-      var sub = await reg.pushManager.getSubscription();
-      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(CFG.vapidPublicKey) });
+      var sub = await getOrCreateSubscription(reg);
       var j = sub.toJSON();
       var keys = { endpoint: j.endpoint, p256dh: j.keys && j.keys.p256dh, auth: j.keys && j.keys.auth };
       var saved = await saveToken(keys);
@@ -441,7 +481,8 @@
         var sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
         if (sub) { endpoint = sub.endpoint; try { await sub.unsubscribe(); } catch (e) {} }
       } catch (e) {}
-      if (endpoint) { try { await db().from('device_tokens').delete().eq('endpoint', endpoint); } catch (e) {} }
+      if (endpoint) await pruneEndpoint(endpoint);
+      await idbOp('meta', 'readwrite', function (s) { return s.delete('pending_token'); }).catch(function () {});
       state.sub = null;
       store.set(LS_ASKED, '');               // the prompt can come back on the next log
       await refreshPushState();
@@ -449,24 +490,41 @@
       A.toast && A.toast('Notifications off for this device');
     } finally { state.busy = false; }
   }
-  /* on every start, keep the token row fresh — and re-create it if the row is gone */
-  async function refreshLastSeen() {
-    if (!pushSupported() || Notification.permission !== 'granted' || !A.me) return;
-    var reg = await getSW();
-    if (!reg || !reg.pushManager) return;
-    var sub = null;
-    try { sub = await reg.pushManager.getSubscription(); } catch (e) { return; }
-    if (!sub) return;
-    state.sub = sub;
-    var res = null;
+  /* Signing out must stop pushes reaching this browser: drop the device row and the
+     browser subscription. The next sign-in re-creates both if permission is granted. */
+  async function pruneDevice() {
     try {
-      res = await db().from('device_tokens').update({ last_seen: new Date().toISOString(), enabled: true }).eq('endpoint', sub.endpoint).select('id');
-    } catch (e) { res = { error: e }; }
-    if (res && !res.error && res.data && res.data.length) return;
-    try {
-      var j = sub.toJSON();
-      await saveToken({ endpoint: j.endpoint, p256dh: j.keys && j.keys.p256dh, auth: j.keys && j.keys.auth });
+      var reg = await getSW();
+      var sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
+      if (sub) {
+        var endpoint = sub.endpoint;
+        await pruneEndpoint(endpoint);
+        try { await sub.unsubscribe(); } catch (e) {}
+      }
     } catch (e) {}
+    await idbOp('meta', 'readwrite', function (s) { return s.delete('pending_token'); }).catch(function () {});
+    state.sub = null;
+  }
+  /* Keep the browser subscription and its device token row in step on every start,
+     login/session restore, reconnect and return to the tab. A missing token row (or a
+     subscription made with an older VAPID key) is repaired here rather than waiting
+     for the next reminder. */
+  async function ensureSubscription() {
+    if (!pushSupported() || !vapidOk() || !A.me || navigator.onLine === false) return false;
+    if (Notification.permission !== 'granted') return false;
+    var reg = await swReady();
+    if (!reg || !reg.pushManager) return false;
+    var before = state.pushStatus;
+    var sub = null;
+    try {
+      sub = await getOrCreateSubscription(reg);
+    } catch (e) { return false; }
+    state.sub = sub;
+    var j = sub.toJSON();
+    var saved = await saveToken({ endpoint: j.endpoint, p256dh: j.keys && j.keys.p256dh, auth: j.keys && j.keys.auth });
+    await refreshPushState();
+    if (before !== state.pushStatus) { paintDialog(); onRender(); }
+    return saved;
   }
 
   /* ---------- notification preferences ---------- */
@@ -977,6 +1035,8 @@
       state.pending = []; state.pushPrompt = false;
       var d = $('#pwaNotifDlg'); if (d && d.open) d.close();
       setUnread(0);
+      await pruneDevice();
+      await refreshPushState();
       return;
     }
     ensureUi();
@@ -984,8 +1044,8 @@
     await refreshPushState();
     paintAlerts(); paintYouCard(); paintGate();
     writeSessionMeta();
-    refreshLastSeen().then(flushPendingToken);
     consumePendingSubscription();
+    ensureSubscription().then(flushPendingToken);
     loadPrefs().then(function () { paintDialog(); });
     syncOnline();
     flush();
@@ -998,6 +1058,7 @@
     if (!A.me) return;
     var before = state.pushStatus;
     await flushPendingToken();
+    await ensureSubscription();
     await refreshPushState();
     if (before !== state.pushStatus) { paintDialog(); onRender(); }
   }
@@ -1007,7 +1068,7 @@
   paintGate();
   syncOnline();
   registerSW();
-  window.addEventListener('online', function () { syncOnline(); flush(); flushPendingToken(); });
+  window.addEventListener('online', function () { syncOnline(); flush(); ensureSubscription().then(flushPendingToken); });
   window.addEventListener('offline', function () { syncOnline(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) onVisible(); });
   if (A.me) setUser(A.me);
