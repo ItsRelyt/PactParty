@@ -57,6 +57,7 @@ function startServer() {
         res.end("window.PACT_CONFIG={supabaseUrl:'http://127.0.0.1:1/mock',supabaseAnonKey:'mock-anon-key',vapidPublicKey:'BCig5jdG_m1kOPpqP6DFBaQzt173aDgiFI3kppVT8yyLsO63eecQ4kaX9rAQSwvaXSZJHqgJorOd7FW3agtkrRk'};");
         return;
       }
+      if (u === '/js/vendor/supabase.min.js') { res.writeHead(200, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-store' }); res.end(fs.readFileSync(path.join(ROOT, 'tests/wrapped/mock-supabase.js'), 'utf8')); return; }
       if (u === '/') u = '/index.html';
       const fp = path.join(ROOT, u);
       if (!fp.startsWith(ROOT) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) { res.writeHead(404); res.end('not found'); return; }
