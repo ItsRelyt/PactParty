@@ -1,16 +1,19 @@
 /* Pact Party service worker — shell cache, push, background sync for the offline log queue.
    Bump V on every deploy that changes the shell. The page shows a "New version ready" toast
    and posts SKIP_WAITING; this worker never calls skipWaiting() on its own. */
-const V = 'pact-v9';
+const V = 'pact-v10';
 const CORE = V + '-core';
 
 const PRECACHE = [
   '/',
   '/index.html',
+  '/styles.css',
   '/config.js',
   '/manifest.webmanifest',
+  '/js/app.js',
   '/js/pwa.js',
   '/js/wrapped-stats.js',
+  '/js/vendor/supabase.min.js',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/icon-maskable-512.png',
@@ -42,7 +45,8 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('message', e => {
   const d = e.data || {};
-  if (d.type === 'SKIP_WAITING') self.skipWaiting();
+  if (d.type === 'SKIP_WAITING') e.waitUntil(self.skipWaiting());
+  if (d.type === 'GET_VERSION' && e.source) e.source.postMessage({ type: 'PWA_VERSION', version: V });
   if (d.type === 'FLUSH_QUEUE') e.waitUntil(flushQueue().catch(() => {}));
 });
 
@@ -60,7 +64,8 @@ self.addEventListener('fetch', e => {
 
   const p = url.pathname;
   if (p.startsWith('/icons/')) { e.respondWith(cacheFirst(e, p)); return; }
-  if (p === '/' || p === '/index.html' || p === '/config.js' || p === '/manifest.webmanifest' || p === '/js/pwa.js') {
+  if (p === '/js/vendor/supabase.min.js') { e.respondWith(cacheFirst(e, p)); return; }
+  if (p === '/' || p === '/index.html' || p === '/styles.css' || p === '/config.js' || p === '/manifest.webmanifest' || p === '/js/app.js' || p === '/js/pwa.js' || p === '/js/wrapped-stats.js') {
     e.respondWith(staleWhileRevalidate(e, p === '/' ? SHELL_KEY : p));
     return;
   }

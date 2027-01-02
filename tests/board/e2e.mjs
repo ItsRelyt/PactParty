@@ -91,6 +91,7 @@ function startServer() {
     const srv = http.createServer((req, res) => {
       let u = decodeURIComponent(req.url.split('?')[0]);
       if (u === '/config.js') { res.writeHead(200, { 'Content-Type': MIME['.js'] }); res.end("window.PACT_CONFIG={supabaseUrl:'http://127.0.0.1:1/mock',supabaseAnonKey:'mock-anon-key',vapidPublicKey:''};"); return; }
+      if (u === '/js/vendor/supabase.min.js') { res.writeHead(200, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-store' }); res.end(fs.readFileSync(path.join(ROOT, 'tests/wrapped/mock-supabase.js'), 'utf8')); return; }
       if (u === '/') u = '/index.html';
       const fp = path.join(ROOT, u);
       if (!fp.startsWith(ROOT) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) { res.writeHead(404); res.end('not found'); return; }

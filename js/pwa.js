@@ -49,7 +49,11 @@
     serverReady: true,
     pushStatus: 'unknown',
     busy: false,
-    updating: false
+    updating: false,
+    updateDismissed: false,
+    refreshing: false,
+    refreshPending: false,
+    registeredEndpoint: ''
   };
 
   /* ---------- tiny safe wrapper around supabase-js (via the app) ---------- */
@@ -213,12 +217,12 @@
 
   async function flush() {
     if (flushing || !A.me || navigator.onLine === false) return;
-    var items = await queueAll();
-    items = items.filter(function (it) { return it.user_id === A.me.id; }).sort(function (a, b) { return (a.queued_at || 0) - (b.queued_at || 0); });
-    if (!items.length) { drainSwDropped(); return; }
     flushing = true;
     var sent = 0, dropped = 0, added = [];
     try {
+      var items = await queueAll();
+      items = items.filter(function (it) { return it.user_id === A.me.id; }).sort(function (a, b) { return (a.queued_at || 0) - (b.queued_at || 0); });
+      if (!items.length) { drainSwDropped(); return; }
       for (var i = 0; i < items.length; i++) {
         var it = items[i];
         if (navigator.onLine === false) break;
@@ -369,6 +373,7 @@
     if (!A.me || !keys || !keys.endpoint) return false;
     var r = await writeToken(keys);
     if (r === 'ok') {
+      state.registeredEndpoint = keys.endpoint;
       await idbOp('meta', 'readwrite', function (s) { return s.delete('pending_token'); }).catch(function () {});
       return true;
     }
@@ -505,6 +510,7 @@
       if (endpoint) await queuePrune(endpoint);
       await idbOp('meta', 'readwrite', function (s) { return s.delete('pending_token'); }).catch(function () {});
       state.sub = null;
+      state.registeredEndpoint = '';
       // An explicit "off" sticks: no re-subscribe on the next start and no prompt on the next log.
       store.set(LS_ASKED, 'off');
       await refreshPushState();
@@ -526,6 +532,7 @@
     } catch (e) {}
     await idbOp('meta', 'readwrite', function (s) { return s.delete('pending_token'); }).catch(function () {});
     state.sub = null;
+    state.registeredEndpoint = '';
   }
   /* Keep the browser subscription and its device token row in step on every start,
      login/session restore, reconnect and return to the tab. A missing token row (or a
@@ -544,7 +551,11 @@
     } catch (e) { return false; }
     state.sub = sub;
     var j = sub.toJSON();
-    var saved = await saveToken({ endpoint: j.endpoint, p256dh: j.keys && j.keys.p256dh, auth: j.keys && j.keys.auth });
+    var saved = true;
+    if (j.endpoint !== state.registeredEndpoint) {
+      saved = await saveToken({ endpoint: j.endpoint, p256dh: j.keys && j.keys.p256dh, auth: j.keys && j.keys.auth });
+      if (saved) state.registeredEndpoint = j.endpoint;
+    }
     await refreshPushState();
     if (before !== state.pushStatus) { paintDialog(); onRender(); }
     return saved;
@@ -640,10 +651,11 @@
     if ($('#pwaOffline')) return;
     document.body.insertAdjacentHTML('beforeend',
       '<div id="pwaOffline" class="pwa-offline" role="status" aria-live="polite">Offline — logs will send when you\'re back.</div>' +
-      '<div id="pwaUpdate" class="pwa-update" role="status"><span>New version ready</span><button type="button" id="pwaUpdateBtn">Refresh</button></div>' +
+      '<div id="pwaUpdate" class="pwa-update" role="status" aria-live="polite"><span>New version ready</span><button type="button" id="pwaUpdateBtn">Refresh</button><button type="button" id="pwaUpdateDismiss" class="pwa-x" aria-label="Not now">×</button></div>' +
       dialogHtml() + gateHtml());
 
     $('#pwaUpdateBtn').onclick = function () { doRefresh(); };
+    $('#pwaUpdateDismiss').onclick = function () { dismissUpdate(); };
     $('#pwaNotifClose').onclick = function () { var d = $('#pwaNotifDlg'); if (d) d.close(); };
     $('#pwaUnsub').onclick = function () { unsubscribe(); };
     $('#pwaPushToggle').onchange = function (e) {
@@ -676,24 +688,59 @@
   function updateToast() {
     var el = $('#pwaUpdate');
     if (!el) return;
-    var show = state.updating && !anyDialogOpen();
+    var show = state.updating && !state.updateDismissed && !state.refreshing && !anyDialogOpen();
     el.classList.toggle('show', show);
   }
-  function showUpdate() {
+  function markUpdateAvailable() {
+    if (!state.updating) state.updateDismissed = false;
     state.updating = true;
     ensureUi();
     updateToast();
   }
+  function dismissUpdate() {
+    state.updateDismissed = true;
+    updateToast();
+  }
   var reloading = false;
-  function doRefresh() {
+  /* Save any half-filled form before the reload so the new shell comes back to the same place. */
+  function reloadNow() {
+    if (reloading) return;
+    reloading = true;
+    state.refreshing = true;
+    try { A.saveFormDrafts && A.saveFormDrafts(); } catch (e) {}
+    location.reload();
+  }
+  function paintUpdateBtn(busy) {
+    var b = $('#pwaUpdateBtn');
+    if (!b) return;
+    b.disabled = !!busy;
+    b.textContent = busy ? 'Refreshing…' : 'Refresh';
+  }
+  /* Ask the waiting worker to take over; controllerchange reloads as soon as it does.
+     The timeout is a fallback so a missed message can never leave the app on a stale shell. */
+  function applyUpdate() {
+    if (reloading) return;
     var waiting = swReg && swReg.waiting;
     if (waiting) {
+      state.refreshing = true;
       try { waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
-      setTimeout(function () { if (!reloading) { reloading = true; location.reload(); } }, 1500);
+      setTimeout(function () { if (!reloading) reloadNow(); }, 4000);
     } else {
-      reloading = true;
-      location.reload();
+      reloadNow();
     }
+  }
+  function doRefresh() {
+    if (reloading || state.refreshPending) return;
+    state.refreshPending = true;
+    paintUpdateBtn(true);
+    var started = Date.now();
+    (function waitForIdle() {
+      var busy = false;
+      try { busy = !!(A.busy); } catch (e) {}
+      if (busy && Date.now() - started < 5000) { setTimeout(waitForIdle, 100); return; }
+      state.refreshPending = false;
+      applyUpdate();
+    })();
   }
 
   /* home view extras: push prompt, pending rows (installing is handled by the gate) */
@@ -1002,26 +1049,46 @@
 
   /* ---------- service worker ---------- */
   var swReg = null;
+  function wireWaiting(reg) {
+    if (!reg || !reg.waiting) return;
+    if (navigator.serviceWorker.controller) {
+      markUpdateAvailable();
+    } else {
+      // No worker is controlling this page yet (rare first-run edge where an older worker is
+      // still waiting). Let it take over silently so the app is never stuck on a stale shell.
+      try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
+    }
+  }
+  /* The browser only checks for a new worker on navigation; an installed app or a long-lived
+     tab would otherwise not notice a deploy for hours. Check when the person comes back. */
+  function checkForUpdate() {
+    if (!swReg || navigator.onLine === false || document.hidden) return;
+    if (swReg.waiting) { wireWaiting(swReg); return; }
+    try { swReg.update().catch(function () {}); } catch (e) {}
+  }
   function registerSW() {
     if (!('serviceWorker' in navigator)) return;
-    navigator.serviceWorker.register('sw.js').then(function (reg) {
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
-      if (reg.waiting && navigator.serviceWorker.controller) showUpdate();
+      wireWaiting(reg);
       reg.addEventListener('updatefound', function () {
         var nw = reg.installing;
         if (!nw) return;
         nw.addEventListener('statechange', function () {
-          if (nw.state === 'installed' && navigator.serviceWorker.controller) showUpdate();
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) markUpdateAvailable();
         });
       });
     }).catch(function () { /* the app works fine without a worker */ });
     var hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (reloading) return;
       // The first install claims this page too (clients.claim), so a reload here would throw
-      // away a fresh visitor's typing. Only refresh when a worker was already in charge.
-      if (reloading || !hadController) return;
-      reloading = true;
-      location.reload();
+      // away a fresh visitor's typing. Remember it and treat the next change as an update.
+      if (!hadController) { hadController = true; return; }
+      if (state.refreshing || state.refreshPending) { reloadNow(); return; }
+      // Another tab (or the browser) activated the update. Never blow away typing here:
+      // show the refresh prompt so it is applied when the person is ready.
+      markUpdateAvailable();
     });
     navigator.serviceWorker.addEventListener('message', function (e) {
       var d = (e && e.data) || {};
@@ -1062,9 +1129,11 @@
   async function setUser(user) {
     state.user = user || null;
     if (!user) {
-      state.pending = []; state.pushPrompt = false;
+      state.pending = []; state.pushPrompt = false; state.registeredEndpoint = '';
       var d = $('#pwaNotifDlg'); if (d && d.open) d.close();
       setUnread(0);
+      // The service worker must not keep uploading this person's queued logs after sign-out.
+      await idbOp('meta', 'readwrite', function (s) { return s.delete('session'); }).catch(function () {});
       await pruneDevice();
       await refreshPushState();
       return;
@@ -1086,6 +1155,7 @@
     syncOnline();
     if (navigator.onLine !== false) flush();
     paintGate();
+    checkForUpdate();
     if (!A.me) return;
     var before = state.pushStatus;
     await flushPendingPrune();
@@ -1099,9 +1169,13 @@
   ensureUi();
   paintGate();
   syncOnline();
-  registerSW();
-  window.addEventListener('online', function () { syncOnline(); flush(); flushPendingPrune(); ensureSubscription().then(flushPendingToken); });
+  // Register the worker once the first screen has had the connection to itself.
+  if (document.readyState === 'complete') setTimeout(registerSW, 400);
+  else window.addEventListener('load', function () { setTimeout(registerSW, 400); }, { once: true });
+  window.addEventListener('online', function () { syncOnline(); flush(); flushPendingPrune(); ensureSubscription().then(flushPendingToken); checkForUpdate(); });
   window.addEventListener('offline', function () { syncOnline(); });
+  window.addEventListener('focus', checkForUpdate);
+  setInterval(checkForUpdate, 15 * 60 * 1000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) onVisible(); });
   if (A.me) setUser(A.me);
 
