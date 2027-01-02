@@ -12,6 +12,8 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
+const OUT = process.env.UPDATE_RENDERS || '';
+if (OUT) fs.mkdirSync(OUT, { recursive: true });
 
 const CHROME_CANDIDATES = [
   process.env.CHROME_PATH,
@@ -25,7 +27,7 @@ const CHROME = CHROME_CANDIDATES.find(p => fs.existsSync(p));
 if (!CHROME) { console.error('No Chrome/Edge binary found; set CHROME_PATH'); process.exit(1); }
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.ico': 'image/x-icon' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.ico': 'image/x-icon' };
 
 let deploy = 1;
 const shell = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -152,6 +154,8 @@ async function main() {
   await ev(`document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus'));`);
   await waitFor(`document.querySelector('#pwaUpdate') && document.querySelector('#pwaUpdate').classList.contains('show')`, 12000);
   check('toast appears after a new deploy is detected', true);
+  await sleep(250);
+  if (OUT) { const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(OUT, 'update-toast.png'), Buffer.from(data, 'base64')); }
 
   // Type an in-flight chat message, then refresh from the toast.
   await ev(`location.hash='#chat'`);
@@ -164,6 +168,8 @@ async function main() {
   await waitFor(`document.querySelector('meta[name=pp-build]') && document.querySelector('meta[name=pp-build]').content==='b2'`, 15000);
   await waitFor(`window.PACT_APP && window.PACT_APP.me && document.querySelector('#main .view')`, 15000);
   check('refresh loads the new shell (b2)', true);
+  await sleep(250);
+  if (OUT) { const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(OUT, 'after-refresh-chat.png'), Buffer.from(data, 'base64')); }
 
   const v2 = await ev(`new Promise(res=>{const ch=new MessageChannel();navigator.serviceWorker.addEventListener('message',function h(e){if(e.data&&e.data.type==='PWA_VERSION'){navigator.serviceWorker.removeEventListener('message',h);res(e.data.version);}});navigator.serviceWorker.controller.postMessage({type:'GET_VERSION'});setTimeout(()=>res('timeout'),3000);})`);
   check('new service worker controls the page (pact-v11)', v2 === 'pact-v11', String(v2));

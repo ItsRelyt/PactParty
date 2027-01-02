@@ -657,6 +657,7 @@ html[data-pwa-offline="1"] #app{min-height:calc(100dvh - var(--pwa-bar))}
 .pwa-update.show{opacity:1;pointer-events:auto;transform:translate(-50%,0) scale(1)}
 .pwa-update button{background:var(--hi);color:var(--on-hi);border-radius:var(--r-pill);padding:0 14px;min-height:40px;font-size:var(--fs-3);font-weight:600;flex:none;transition:transform .25s var(--spring)}
 .pwa-update button:active{transform:scale(.94)}
+.pwa-update>span{white-space:nowrap}
 .pwa-update .pwa-x{background:transparent;color:var(--paper);min-width:32px;padding:0 8px;font-size:20px;line-height:1;opacity:.65}
 .pwa-update .pwa-x:hover{opacity:1}
 @media(min-width:640px){.pwa-update{bottom:calc(86px + var(--safe-b))}}
