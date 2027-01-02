@@ -111,17 +111,21 @@ self.addEventListener('push', e => {
     body: d.body || '',
     icon: '/icons/icon-192.png',
     badge: '/icons/badge-72.png',
-    data: { url: d.url || '/' }
+    data: { url: d.url || '/', tag: d.tag || '' }
   };
+  // Same tag replaces an earlier notification for the same thing (e.g. a reminder
+  // re-sent the same day) instead of stacking a second copy.
   if (d.tag) opts.tag = d.tag;
-  e.waitUntil(self.registration.showNotification(title, opts));
+  e.waitUntil(self.registration.showNotification(title, opts).catch(() => {}));
 });
 
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   let target;
-  try { target = new URL((e.notification.data && e.notification.data.url) || '/', self.location.origin).href; }
-  catch (err) { target = new URL('/', self.location.origin).href; }
+  try {
+    const raw = new URL((e.notification.data && e.notification.data.url) || '/', self.location.origin);
+    target = raw.origin === self.location.origin ? raw.href : new URL('/', self.location.origin).href;
+  } catch (err) { target = new URL('/', self.location.origin).href; }
   e.waitUntil((async () => {
     const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const c of list) {

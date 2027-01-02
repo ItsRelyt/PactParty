@@ -1,12 +1,39 @@
 // Pure helpers shared by the push Edge Functions. No Deno or network APIs here so
 // the same file can be tested with `node --test` outside Supabase.
 
-export type PushKind = "nudge" | "deadline" | "last_day" | "welcome";
+export type PushKind =
+  | "nudge"
+  | "comment"
+  | "reply"
+  | "like"
+  | "chat"
+  | "overtake"
+  | "deadline"
+  | "last_day"
+  | "welcome";
 
-export const PUSH_KINDS: readonly PushKind[] = ["nudge", "deadline", "last_day", "welcome"];
+export type SocialKind = "nudge" | "comment" | "reply" | "like" | "chat" | "overtake";
 
-export const QUIET_START_HOUR = 22;
-export const QUIET_END_HOUR = 7;
+export const PUSH_KINDS: readonly PushKind[] = [
+  "nudge",
+  "comment",
+  "reply",
+  "like",
+  "chat",
+  "overtake",
+  "deadline",
+  "last_day",
+  "welcome",
+];
+
+export const SOCIAL_KINDS: readonly SocialKind[] = ["nudge", "comment", "reply", "like", "chat", "overtake"];
+
+/** The kinds the database notification trigger turns into a push. */
+export const NOTIFICATION_PUSH_KINDS: readonly SocialKind[] = SOCIAL_KINDS;
+
+/** Quiet hours are 21:00–08:00 in the recipient's own time zone. */
+export const QUIET_START_HOUR = 21;
+export const QUIET_END_HOUR = 8;
 
 /** The kinds the app generates on its own; only these are capped per person per day. */
 export type ReminderKind = "deadline" | "last_day";
@@ -87,9 +114,23 @@ export function isReminderKind(kind: PushKind): kind is ReminderKind {
   return kind === "deadline" || kind === "last_day";
 }
 
-export function prefColumn(kind: PushKind): "nudges" | "deadline" | "last_day" | null {
+export function isSocialKind(kind: PushKind): kind is SocialKind {
+  return (SOCIAL_KINDS as readonly string[]).includes(kind);
+}
+
+export type PrefColumn = "nudges" | "activity" | "chat" | "deadline" | "last_day";
+
+/**
+ * Which notification_prefs switch controls each push type. A missing column
+ * value means "on". `welcome` is the self-requested confirmation that
+ * notifications switched on, so no preference gates it.
+ */
+export function prefColumn(kind: PushKind): PrefColumn | null {
   if (kind === "welcome") return null;
-  return kind === "nudge" ? "nudges" : kind;
+  if (kind === "nudge") return "nudges";
+  if (kind === "chat") return "chat";
+  if (kind === "comment" || kind === "reply" || kind === "like" || kind === "overtake") return "activity";
+  return kind;
 }
 
 /** Welcome is requested by the person themselves right now, so it is not held for quiet hours. */
@@ -154,10 +195,19 @@ export function localDateString(date: Date, tz?: string | null): string {
   return `${p.year}-${pad(p.month)}-${pad(p.day)}`;
 }
 
-/** 22:00–07:00 local time is quiet unless the person turned quiet hours off. */
+/** 21:00–08:00 local time is quiet unless the person turned quiet hours off. */
 export function isQuietHours(date: Date, tz?: string | null): boolean {
   const { hour } = localParts(date, tz);
   return hour >= QUIET_START_HOUR || hour < QUIET_END_HOUR;
+}
+
+/** The first instant at or after `date` that is no longer quiet in `tz`. */
+export function nextAllowedPushAt(date: Date, tz?: string | null): Date {
+  if (!isQuietHours(date, tz)) return date;
+  const { hour, minute, second } = localParts(date, tz);
+  const hoursToWait = (QUIET_END_HOUR - hour + 24) % 24;
+  const minutesToWait = hoursToWait * 60 - minute - second / 60;
+  return new Date(date.getTime() + Math.max(60_000, Math.round(minutesToWait * 60_000)));
 }
 
 export function addDays(dateStr: string, days: number): string {
@@ -232,24 +282,58 @@ export function formatAmount(value: number): string {
 
 export type PushCopy = { title: string; body: string };
 
-export function nudgeCopy(actorName: string, pactName: string): PushCopy {
+export type SocialContext = {
+  streak?: number | null;
+  total?: number | null;
+  target?: number | null;
+  unit?: string | null;
+};
+
+function progressLine(ctx?: SocialContext): string {
+  const total = Number(ctx?.total);
+  const target = Number(ctx?.target);
+  const unit = clampText(ctx?.unit, 20);
+  if (!unit || !Number.isFinite(total) || !Number.isFinite(target) || target <= 0) return "";
+  return `${formatAmount(Math.max(0, total))} of ${formatAmount(target)} ${unit}`;
+}
+
+function quotePreview(preview: unknown): string {
+  const text = clampText(preview, 100);
+  return text ? `"${text}"` : "";
+}
+
+function joinParts(parts: string[]): string {
+  return parts.filter(Boolean).join(" — ");
+}
+
+export function nudgeCopy(actorName: string, pactName: string, ctx: SocialContext = {}): PushCopy {
   const who = clampText(actorName, 40) || "Someone";
   const pact = clampText(pactName, 60);
+  const streak = Number.isFinite(ctx.streak) ? Math.max(0, Math.floor(Number(ctx.streak))) : 0;
+  const remaining = Number.isFinite(ctx.total) && Number.isFinite(ctx.target)
+    ? Math.max(0, Number(ctx.target) - Number(ctx.total))
+    : 0;
+  const unit = clampText(ctx.unit, 20);
+  let detail = "you haven't logged today.";
+  if (streak > 0) detail = `you haven't logged today — your ${streak}-day streak is on the line.`;
+  else if (remaining > 0 && unit) detail = `you haven't logged today — ${formatAmount(remaining)} ${unit} to go.`;
   return {
     title: `${who} nudged you`,
-    body: pact ? `${pact} — you haven't logged today.` : "You haven't logged today.",
+    body: pact ? `${pact} — ${detail}` : detail.charAt(0).toUpperCase() + detail.slice(1),
   };
 }
 
-export function deadlineCopy(pactName: string, total: number, target: number, unit: string): PushCopy {
+export function deadlineCopy(pactName: string, total: number, target: number, unit: string, daysAway = 3): PushCopy {
   const name = clampText(pactName, 60) || "Your pact";
   const remaining = Math.max(0, target - total);
   const u = clampText(unit, 20);
+  const days = Math.max(1, Math.floor(daysAway));
+  const dayLabel = `${days} ${days === 1 ? "day" : "days"}`;
   return {
-    title: `${name} ends in 3 days`,
+    title: `${name} ends in ${dayLabel}`,
     body: remaining > 0
-      ? `${formatAmount(total)} of ${formatAmount(target)} ${u} — ${formatAmount(remaining)} to go.`
-      : `${formatAmount(total)} of ${formatAmount(target)} ${u} logged.`,
+      ? `You haven't logged today — ${formatAmount(remaining)} ${u} to go (${formatAmount(total)} of ${formatAmount(target)} so far).`
+      : `You haven't logged today — ${formatAmount(total)} of ${formatAmount(target)} ${u} logged, goal already hit.`,
   };
 }
 
@@ -260,9 +344,94 @@ export function lastDayCopy(pactName: string, total: number, target: number, uni
   return {
     title: `${name} ends today`,
     body: remaining > 0
-      ? `You haven't logged today. ${formatAmount(remaining)} ${u} left to reach ${formatAmount(target)}.`
-      : `You haven't logged today. Add one before the day's out.`,
+      ? `You haven't logged today. ${formatAmount(remaining)} ${u} left to reach ${formatAmount(target)} before the day's out.`
+      : `You haven't logged today. ${formatAmount(total)} of ${formatAmount(target)} ${u} logged — add one before the day's out.`,
   };
+}
+
+export function commentCopy(
+  actorName: string,
+  pactName: string,
+  preview: unknown,
+  entryLabel?: string | null,
+  ctx?: SocialContext,
+): PushCopy {
+  const who = clampText(actorName, 40) || "Someone";
+  const pact = clampText(pactName, 60);
+  const what = clampText(entryLabel, 30);
+  const quote = quotePreview(preview);
+  return {
+    title: what ? `${who} commented on your ${what}` : `${who} commented on your log`,
+    body: joinParts([pact, quote, progressLine(ctx)]) || "Open Pact Party to reply.",
+  };
+}
+
+export function replyCopy(
+  actorName: string,
+  pactName: string,
+  preview: unknown,
+  ctx?: SocialContext,
+): PushCopy {
+  const who = clampText(actorName, 40) || "Someone";
+  const pact = clampText(pactName, 60);
+  const quote = quotePreview(preview);
+  return {
+    title: `${who} replied on an entry`,
+    body: joinParts([pact, quote, progressLine(ctx)]) || "Open Pact Party to reply.",
+  };
+}
+
+export function likeCopy(
+  actorName: string,
+  pactName: string,
+  entryLabel?: string | null,
+  ctx?: SocialContext,
+): PushCopy {
+  const who = clampText(actorName, 40) || "Someone";
+  const pact = clampText(pactName, 60);
+  const what = clampText(entryLabel, 30);
+  return {
+    title: what ? `${who} liked your ${what}` : `${who} liked your entry`,
+    body: joinParts([pact, progressLine(ctx)]) || "Nice work — keep it going.",
+  };
+}
+
+export function chatCopy(actorName: string, pactName: string, preview: unknown): PushCopy {
+  const who = clampText(actorName, 40) || "Someone";
+  const pact = clampText(pactName, 60);
+  const message = clampText(preview, 140);
+  return {
+    title: pact ? `${who} in ${pact} chat` : `${who} sent a chat message`,
+    body: message || "New message in your pact chat.",
+  };
+}
+
+export function overtakeCopy(
+  actorName: string,
+  pactName: string,
+  myTotal: number | null | undefined,
+  theirTotal: number | null | undefined,
+  unit: string,
+): PushCopy {
+  const who = clampText(actorName, 40) || "Someone";
+  const pact = clampText(pactName, 60);
+  const u = clampText(unit, 20);
+  const myNum = myTotal == null || (myTotal as unknown) === "" ? NaN : Number(myTotal);
+  const theirNum = theirTotal == null || (theirTotal as unknown) === "" ? NaN : Number(theirTotal);
+  const mine = Number.isFinite(myNum) ? formatAmount(myNum) : "";
+  const theirs = Number.isFinite(theirNum) ? formatAmount(theirNum) : "";
+  const score = theirs && mine ? `${theirs} vs ${mine} ${u}`.trim() : "";
+  return {
+    title: `${who} overtook you on the board`,
+    body: joinParts([pact, score]) || "Open the board and take it back.",
+  };
+}
+
+/** A token that keeps failing is disabled instead of being retried forever. */
+export const MAX_TOKEN_FAILURES = 5;
+
+export function shouldDisableToken(failureCount: number): boolean {
+  return Number.isFinite(failureCount) && failureCount >= MAX_TOKEN_FAILURES;
 }
 
 export function chunk<T>(items: readonly T[], size: number): T[][] {
@@ -294,20 +463,33 @@ export type ReminderJob = {
 
 /**
  * Decide who in one pact should be reminded right now, judged on each member's own
- * calendar day. A pact ending in 3 local days nudges members while the pact is short
- * of its target; a pact ending today nudges members still short. Nobody who has
- * already logged on their own local day is reminded.
+ * calendar day. A pact ending in the next three local days nudges members while the
+ * pact is short of its target; a pact ending today nudges members still short.
+ * Nobody who has already logged on their own local day is reminded, and
+ * `alreadyReminded` (user ids who already got the 3-day reminder for this pact)
+ * keeps a reminder that was skipped for quiet hours from being sent twice — a quiet
+ * tick writes no ledger row, so the next allowed tick still sees them as due.
  */
-export function planPactReminders(pact: PactInfo, members: readonly MemberInfo[], total: number, now: Date): ReminderJob[] {
-  const deadlineUsers: string[] = [];
+export function planPactReminders(
+  pact: PactInfo,
+  members: readonly MemberInfo[],
+  total: number,
+  now: Date,
+  alreadyReminded?: ReadonlySet<string>,
+): ReminderJob[] {
+  const byDays = new Map<number, string[]>();
   const lastDayUsers: string[] = [];
   for (const member of members) {
     const today = localDateString(now, member.tz);
     if (pact.startsOn && pact.startsOn > today) continue;
     if (member.loggedToday) continue;
     const daysAway = daysBetween(today, pact.endsOn);
-    if (daysAway === 3) {
-      if (total < pact.target) deadlineUsers.push(member.userId);
+    if (daysAway >= 1 && daysAway <= 3) {
+      if (total < pact.target && !(alreadyReminded && alreadyReminded.has(member.userId))) {
+        const list = byDays.get(daysAway);
+        if (list) list.push(member.userId);
+        else byDays.set(daysAway, [member.userId]);
+      }
     } else if (daysAway === 0) {
       lastDayUsers.push(member.userId);
     }
@@ -315,15 +497,17 @@ export function planPactReminders(pact: PactInfo, members: readonly MemberInfo[]
 
   const utcDay = localDateString(now, "UTC");
   const jobs: ReminderJob[] = [];
-  if (deadlineUsers.length) {
-    const copy = deadlineCopy(pact.name, total, pact.target, pact.unit);
+  for (const daysAway of [...byDays.keys()].sort((a, b) => b - a)) {
+    const users = byDays.get(daysAway) ?? [];
+    if (!users.length) continue;
+    const copy = deadlineCopy(pact.name, total, pact.target, pact.unit, daysAway);
     jobs.push({
       kind: "deadline",
       pactId: pact.id,
-      userIds: deadlineUsers,
+      userIds: users,
       ...copy,
-      url: `/#pact/${pact.id}`,
-      tag: `deadline-${pact.id}-${utcDay}`,
+      url: `/#home/${pact.id}`,
+      tag: `deadline-${pact.id}-${utcDay}-${daysAway}`,
     });
   }
   if (lastDayUsers.length) {
@@ -333,7 +517,7 @@ export function planPactReminders(pact: PactInfo, members: readonly MemberInfo[]
       pactId: pact.id,
       userIds: lastDayUsers,
       ...copy,
-      url: `/#pact/${pact.id}`,
+      url: `/#home/${pact.id}`,
       tag: `last_day-${pact.id}-${utcDay}`,
     });
   }

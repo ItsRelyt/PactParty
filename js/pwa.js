@@ -44,7 +44,7 @@
     gateMode: '',           // 'prompt' | 'waiting' | 'ios' | 'manual'
     pushPrompt: false,
     pending: [],
-    prefs: { nudges: true, deadline: true, last_day: true, quiet_hours: true },
+    prefs: { nudges: true, deadline: true, last_day: true, activity: true, chat: true, quiet_hours: true },
     prefsAvailable: true,
     serverReady: true,
     pushStatus: 'unknown',
@@ -194,6 +194,8 @@
   }
   async function maybePushPrompt() {
     if (!pushSupported() || !vapidOk() || store.get(LS_ASKED)) { state.pushPrompt = false; return; }
+    // Never stack the push ask on top of the install gate or another dialog.
+    if (state.gate || anyDialogOpen()) { state.pushPrompt = false; return; }
     await refreshPushState();
     state.pushPrompt = (state.pushStatus === 'default' || state.pushStatus === 'granted');
     if (state.pushPrompt && A.me && window.__v === 'home') paintHome();
@@ -407,7 +409,7 @@
         body: JSON.stringify({
           kind: 'welcome',
           title: 'Notifications are on',
-          body: "Thanks — we'll ping you when a pact-mate nudges you or a deadline is close.",
+          body: "We'll ping you when a pact-mate nudges or comments, and when a deadline is close.",
           url: '/#notifications',
           refKey: 'welcome-' + endpointKey(endpoint)
         })
@@ -415,8 +417,26 @@
     } catch (e) {}
   }
   async function pruneEndpoint(endpoint) {
-    if (!endpoint || !A.sb) return;
-    try { await db().from('device_tokens').delete().eq('endpoint', endpoint); } catch (e) {}
+    if (!endpoint || !A.sb) return false;
+    try {
+      var res = await db().from('device_tokens').delete().eq('endpoint', endpoint);
+      return !(res && res.error);
+    } catch (e) { return false; }
+  }
+  /* Turning push off must stick even if the delete fails offline: park the endpoint
+     and remove its server-side token as soon as we are back online. */
+  async function queuePrune(endpoint) {
+    if (!endpoint) return;
+    if (!(await pruneEndpoint(endpoint))) await metaPut('pending_prune', { endpoint: endpoint, at: Date.now() });
+  }
+  async function flushPendingPrune() {
+    if (navigator.onLine === false) return;
+    var row = await metaGet('pending_prune');
+    var p = row && row.value;
+    if (!p || !p.endpoint) return;
+    if (await pruneEndpoint(p.endpoint)) {
+      await idbOp('meta', 'readwrite', function (s) { return s.delete('pending_prune'); }).catch(function () {});
+    }
   }
   /* Reuse a healthy subscription, replace one made with an older VAPID key, or create
      a new one. Permission has already been granted by the caller. */
@@ -446,6 +466,7 @@
       var perm = Notification.permission;
       if (perm !== 'granted') { try { perm = await Notification.requestPermission(); } catch (e) { perm = 'denied'; } }
       if (perm !== 'granted') { store.set(LS_ASKED, '1'); state.pushPrompt = false; await refreshPushState(); paintDialog(); onRender(); return false; }
+      store.set(LS_ASKED, '');                 // the person turned push on again
       var reg = await swReady();
       if (!reg || !reg.pushManager) throw new Error('no push manager');
       var sub = await getOrCreateSubscription(reg);
@@ -481,10 +502,11 @@
         var sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
         if (sub) { endpoint = sub.endpoint; try { await sub.unsubscribe(); } catch (e) {} }
       } catch (e) {}
-      if (endpoint) await pruneEndpoint(endpoint);
+      if (endpoint) await queuePrune(endpoint);
       await idbOp('meta', 'readwrite', function (s) { return s.delete('pending_token'); }).catch(function () {});
       state.sub = null;
-      store.set(LS_ASKED, '');               // the prompt can come back on the next log
+      // An explicit "off" sticks: no re-subscribe on the next start and no prompt on the next log.
+      store.set(LS_ASKED, 'off');
       await refreshPushState();
       paintDialog(); onRender();
       A.toast && A.toast('Notifications off for this device');
@@ -498,7 +520,7 @@
       var sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
       if (sub) {
         var endpoint = sub.endpoint;
-        await pruneEndpoint(endpoint);
+        await queuePrune(endpoint);
         try { await sub.unsubscribe(); } catch (e) {}
       }
     } catch (e) {}
@@ -512,6 +534,7 @@
   async function ensureSubscription() {
     if (!pushSupported() || !vapidOk() || !A.me || navigator.onLine === false) return false;
     if (Notification.permission !== 'granted') return false;
+    if (store.get(LS_ASKED) === 'off') return false;   // the person turned push off on this device
     var reg = await swReady();
     if (!reg || !reg.pushManager) return false;
     var before = state.pushStatus;
@@ -532,15 +555,18 @@
   var prefsTouched = false, prefsWrite = Promise.resolve();
   async function loadPrefs() {
     prefsTouched = false;
-    state.prefs = { nudges: true, deadline: true, last_day: true, quiet_hours: true };
+    state.prefs = { nudges: true, deadline: true, last_day: true, activity: true, chat: true, quiet_hours: true };
     state.prefsAvailable = true;
     if (!A.me) return;
     try {
-      var res = await db().from('notification_prefs').select('nudges,deadline,last_day,quiet_hours').eq('user_id', A.me.id).maybeSingle();
+      var res = await db().from('notification_prefs').select('nudges,deadline,last_day,activity,chat,quiet_hours').eq('user_id', A.me.id).maybeSingle();
       if (prefsTouched) return;                 // the user toggled something while this was in flight
       if (res.error) { if (isMissingPrefs(res.error)) state.prefsAvailable = false; return; }
       var d = res.data;
-      if (d) state.prefs = { nudges: !!d.nudges, deadline: !!d.deadline, last_day: !!d.last_day, quiet_hours: !!d.quiet_hours };
+      if (d) state.prefs = {
+        nudges: d.nudges !== false, deadline: d.deadline !== false, last_day: d.last_day !== false,
+        activity: d.activity !== false, chat: d.chat !== false, quiet_hours: d.quiet_hours !== false
+      };
     } catch (e) { state.prefsAvailable = false; }
   }
   function savePrefs(patch) {
@@ -592,11 +618,15 @@
           '<input type="checkbox" id="pwaPushToggle" aria-label="Push on this device"></div>' +
         '<div class="pwa-row"><div><b>Nudges</b><span class="sub">When a pact-mate nudges you</span></div>' +
           '<input type="checkbox" id="pwaPrefNudges" data-pref="nudges" aria-label="Nudges"></div>' +
+        '<div class="pwa-row"><div><b>Comments &amp; reactions</b><span class="sub">When someone comments on, replies to or likes your log, or passes you on the board</span></div>' +
+          '<input type="checkbox" id="pwaPrefActivity" data-pref="activity" aria-label="Comments and reactions"></div>' +
+        '<div class="pwa-row"><div><b>Pact chat</b><span class="sub">When someone posts in your pact chat</span></div>' +
+          '<input type="checkbox" id="pwaPrefChat" data-pref="chat" aria-label="Pact chat"></div>' +
         '<div class="pwa-row"><div><b>Deadline reminders</b><span class="sub">When your pact ends in 3 days</span></div>' +
           '<input type="checkbox" id="pwaPrefDeadline" data-pref="deadline" aria-label="Deadline reminders"></div>' +
         '<div class="pwa-row"><div><b>Last day</b><span class="sub">On the final day if you haven\'t logged</span></div>' +
           '<input type="checkbox" id="pwaPrefLastDay" data-pref="last_day" aria-label="Last day reminders"></div>' +
-        '<div class="pwa-row"><div><b>Quiet hours</b><span class="sub">Hold notifications between 10pm and 7am</span></div>' +
+        '<div class="pwa-row"><div><b>Quiet hours</b><span class="sub">Hold notifications between 9pm and 8am</span></div>' +
           '<input type="checkbox" id="pwaPrefQuiet" data-pref="quiet_hours" aria-label="Quiet hours"></div>' +
         '<div class="pwa-row"><div><b>This device</b><span class="sub" id="pwaDeviceState">Checking…</span></div>' +
           '<button type="button" class="btn sm ghost" id="pwaUnsub">Unsubscribe</button></div>' +
@@ -763,7 +793,7 @@
     } else if (kind === 'on') {
       html = '<div class="card pwa-card pwa-alert" id="pwaAlertsBanner" data-k="on">' +
         '<div class="pwa-ic">' + IC.check + '</div>' +
-        '<div class="pwa-txt"><b>Notifications are on</b><span class="sub">Nudges and deadline reminders will show up on this device.</span></div>' +
+        '<div class="pwa-txt"><b>Notifications are on</b><span class="sub">Nudges, comments, chat and deadline reminders will show up on this device.</span></div>' +
         '<div class="pwa-acts"><button type="button" class="btn sm ghost" id="pwaAlertsManage">Manage</button></div>' +
         '</div>';
     } else {
@@ -805,7 +835,7 @@
     var ds = $('#pwaDeviceState'); if (ds) ds.textContent = deviceLine();
     var un = $('#pwaUnsub'); if (un) un.classList.toggle('hidden', state.pushStatus !== 'subscribed');
     var prefs = state.prefs;
-    var map = { pwaPrefNudges: 'nudges', pwaPrefDeadline: 'deadline', pwaPrefLastDay: 'last_day', pwaPrefQuiet: 'quiet_hours' };
+    var map = { pwaPrefNudges: 'nudges', pwaPrefActivity: 'activity', pwaPrefChat: 'chat', pwaPrefDeadline: 'deadline', pwaPrefLastDay: 'last_day', pwaPrefQuiet: 'quiet_hours' };
     Object.keys(map).forEach(function (id) {
       var el = document.getElementById(id);
       if (el) { el.checked = !!prefs[map[id]]; el.disabled = !A.me; }
@@ -1045,6 +1075,7 @@
     paintAlerts(); paintYouCard(); paintGate();
     writeSessionMeta();
     consumePendingSubscription();
+    flushPendingPrune();
     ensureSubscription().then(flushPendingToken);
     loadPrefs().then(function () { paintDialog(); });
     syncOnline();
@@ -1057,6 +1088,7 @@
     paintGate();
     if (!A.me) return;
     var before = state.pushStatus;
+    await flushPendingPrune();
     await flushPendingToken();
     await ensureSubscription();
     await refreshPushState();
@@ -1068,7 +1100,7 @@
   paintGate();
   syncOnline();
   registerSW();
-  window.addEventListener('online', function () { syncOnline(); flush(); ensureSubscription().then(flushPendingToken); });
+  window.addEventListener('online', function () { syncOnline(); flush(); flushPendingPrune(); ensureSubscription().then(flushPendingToken); });
   window.addEventListener('offline', function () { syncOnline(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) onVisible(); });
   if (A.me) setUser(A.me);

@@ -164,6 +164,43 @@ async function main() {
   await waitFor(`document.querySelectorAll('#main .nitem').length === 2`);
   check('reconnect also picks up later notifications', (await ev(`document.querySelectorAll('#main .nitem').length`)) === 2);
 
+  console.log('\nNotification deep links');
+  // A tap on a push that arrives while the app is open navigates via the hash route.
+  await ev(`location.hash = '#home/${P1}'`);
+  await waitFor(`window.__v === 'home' && window.PACT_APP.P && window.PACT_APP.P.id === '${P1}'`);
+  check('home deep link selects the pact', await ev(`window.__v === 'home' && window.PACT_APP.P.id === '${P1}'`));
+
+  // Cold start: open the app fresh straight at the notification's route.
+  await cdp.send('Page.navigate', { url: base + '/?cold=' + Date.now() + '#home/' + P1 });
+  await waitFor(`window.PACT_APP && window.PACT_APP.me && window.PACT_APP.P && window.PACT_APP.P.id === '${P1}'`);
+  check('cold start at /#home/<pact> opens that pact', await ev(`window.__v === 'home' && window.PACT_APP.P.id === '${P1}'`));
+
+  await cdp.send('Page.navigate', { url: base + '/?cold=' + Date.now() + '#chat/' + P1 });
+  await waitFor(`window.PACT_APP && window.PACT_APP.me && window.__v === 'chat'`);
+  check('cold start at /#chat/<pact> opens chat for that pact', await ev(`window.__v === 'chat' && window.PACT_APP.P.id === '${P1}'`));
+
+  console.log('\nNotification preferences');
+  await waitFor(`document.querySelector('#pwaPrefActivity') && window.PACT_PWA`);
+  const prefRow = await ev(`(()=>{
+    const a = document.querySelector('#pwaPrefActivity');
+    a.checked = false;
+    a.dispatchEvent(new Event('change'));
+    return true;
+  })()`);
+  await waitFor(`(window.__MOCK.tables.notification_prefs || []).some(r => r.user_id === '${ME}' && r.activity === false)`);
+  const saved = await ev(`window.__MOCK.tables.notification_prefs.find(r => r.user_id === '${ME}')`);
+  check('turning off comments/reactions persists activity=false', !!prefRow && saved && saved.activity === false && saved.chat === true, JSON.stringify(saved));
+
+  await ev(`(()=>{ const c = document.querySelector('#pwaPrefChat'); c.checked = false; c.dispatchEvent(new Event('change')); })()`);
+  await waitFor(`(window.__MOCK.tables.notification_prefs || []).some(r => r.user_id === '${ME}' && r.chat === false)`);
+  check('turning off chat persists chat=false', await ev(`window.__MOCK.tables.notification_prefs.some(r => r.user_id === '${ME}' && r.activity === false && r.chat === false)`));
+
+  console.log('\nTurning push off sticks');
+  await ev(`window.PACT_PWA.unsubscribe()`);
+  await waitFor(`localStorage.getItem('pp-push-asked') === 'off'`);
+  check('unsubscribe stores an explicit opt-out', await ev(`localStorage.getItem('pp-push-asked') === 'off' && window.PACT_PWA.state.pushPrompt === false`));
+  check('toggles in the dialog are wired to the new prefs', await ev(`!!document.querySelector('#pwaPrefActivity') && !!document.querySelector('#pwaPrefChat')`));
+
   check('no uncaught page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 
   const failed = results.filter(r => !r.ok);
