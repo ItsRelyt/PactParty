@@ -16,6 +16,64 @@ export const REMINDER_KINDS: readonly ReminderKind[] = ["deadline", "last_day"];
 /** Most app-generated reminders one person can receive in a local day, across all pacts. */
 export const DAILY_REMINDER_CAP = 4;
 
+/** Total tries for one push (the first send plus two bounded retries). */
+export const MAX_PUSH_ATTEMPTS = 3;
+
+/** Delay before the next try, indexed by the attempt number that just failed. */
+export const RETRY_BACKOFF_MS: readonly number[] = [2 * 60_000, 10 * 60_000];
+
+/** How long until attempt `attempts + 1` may run, or null when retries are spent. */
+export function nextRetryDelayMs(attempts: number): number | null {
+  if (!Number.isFinite(attempts) || attempts < 1 || attempts >= MAX_PUSH_ATTEMPTS) return null;
+  return RETRY_BACKOFF_MS[Math.min(attempts - 1, RETRY_BACKOFF_MS.length - 1)];
+}
+
+export function nextRetryAt(attempts: number, now: Date): Date | null {
+  const delay = nextRetryDelayMs(attempts);
+  return delay === null ? null : new Date(now.getTime() + delay);
+}
+
+export type DeliveryFailure = {
+  /** The subscription can never be delivered to again (404/410/403) — prune it. */
+  dead: boolean;
+  /** A later attempt could succeed (network, 429, 5xx). */
+  retryable: boolean;
+  code: string;
+  httpStatus: number | null;
+};
+
+/** Turn a web-push rejection into a stable classification + diagnostic code. */
+export function classifyDeliveryFailure(statusCode?: number | null, _message?: string | null): DeliveryFailure {
+  const status = typeof statusCode === "number" && Number.isFinite(statusCode) ? statusCode : null;
+  if (status === 404 || status === 410) {
+    return { dead: true, retryable: false, code: `gone_${status}`, httpStatus: status };
+  }
+  if (status === 403) {
+    // FCM returns 403 when the subscription was created with a different VAPID key
+    // (or is otherwise rejected outright): it can never succeed as-is.
+    return { dead: true, retryable: false, code: "forbidden_403", httpStatus: status };
+  }
+  if (status === null) return { dead: false, retryable: true, code: "network", httpStatus: null };
+  if (status === 408 || status === 429 || status >= 500) {
+    return { dead: false, retryable: true, code: `http_${status}`, httpStatus: status };
+  }
+  return { dead: false, retryable: false, code: `http_${status}`, httpStatus: status };
+}
+
+export type TokenFailure = { tokenId: number | null; httpStatus: number | null; message: string };
+
+/** A one-line diagnostic stored on push_log.error (never expected to be long). */
+export function formatDeliveryError(failures: readonly TokenFailure[], maxLength = 400): string {
+  if (!failures.length) return "";
+  const parts = failures.map((f) => {
+    const where = f.tokenId != null ? `token ${f.tokenId}` : "push";
+    const status = f.httpStatus != null ? `HTTP ${f.httpStatus}` : "network";
+    const msg = clampText(f.message, 120);
+    return msg ? `${where}: ${status} ${msg}` : `${where}: ${status}`;
+  });
+  return parts.join("; ").slice(0, maxLength);
+}
+
 export function isPushKind(value: unknown): value is PushKind {
   return typeof value === "string" && (PUSH_KINDS as readonly string[]).includes(value);
 }
@@ -236,8 +294,9 @@ export type ReminderJob = {
 
 /**
  * Decide who in one pact should be reminded right now, judged on each member's own
- * calendar day. A pact ending in 3 local days nudges every member while the pact is
- * short of its target; a pact ending today nudges members with no log today.
+ * calendar day. A pact ending in 3 local days nudges members while the pact is short
+ * of its target; a pact ending today nudges members still short. Nobody who has
+ * already logged on their own local day is reminded.
  */
 export function planPactReminders(pact: PactInfo, members: readonly MemberInfo[], total: number, now: Date): ReminderJob[] {
   const deadlineUsers: string[] = [];
@@ -245,11 +304,12 @@ export function planPactReminders(pact: PactInfo, members: readonly MemberInfo[]
   for (const member of members) {
     const today = localDateString(now, member.tz);
     if (pact.startsOn && pact.startsOn > today) continue;
+    if (member.loggedToday) continue;
     const daysAway = daysBetween(today, pact.endsOn);
     if (daysAway === 3) {
       if (total < pact.target) deadlineUsers.push(member.userId);
     } else if (daysAway === 0) {
-      if (!member.loggedToday) lastDayUsers.push(member.userId);
+      lastDayUsers.push(member.userId);
     }
   }
 

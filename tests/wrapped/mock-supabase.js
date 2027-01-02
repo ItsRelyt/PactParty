@@ -85,7 +85,11 @@
     const user = M.user || { id: 'u-me', email: 'tyler@example.com', user_metadata: { name: 'Tyler', tutorial: 'done' } };
     const session = { user, access_token: 'mock-token', expires_at: Math.floor(Date.now() / 1000) + 3600 };
     const channel = () => {
-      const ch = { on() { return ch; }, subscribe(cb) { if (cb) setTimeout(cb, 0); return ch; }, unsubscribe() {} };
+      const ch = {
+        on() { return ch; },
+        subscribe(cb) { M.channelCb = cb; if (cb) setTimeout(() => { try { cb('SUBSCRIBED'); } catch (e) {} }, 0); return ch; },
+        unsubscribe() {}
+      };
       return ch;
     };
     return {

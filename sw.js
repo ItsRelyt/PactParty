@@ -1,7 +1,7 @@
 /* Pact Party service worker — shell cache, push, background sync for the offline log queue.
    Bump V on every deploy that changes the shell. The page shows a "New version ready" toast
    and posts SKIP_WAITING; this worker never calls skipWaiting() on its own. */
-const V = 'pact-v7';
+const V = 'pact-v8';
 const CORE = V + '-core';
 
 const PRECACHE = [
@@ -143,24 +143,71 @@ self.addEventListener('pushsubscriptionchange', e => {
     try {
       const key = await vapidKey();
       if (!key) return;
+      const oldEndpoint = e.oldSubscription && e.oldSubscription.endpoint;
       const sub = await self.registration.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: urlB64ToUint8Array(key)
       });
       const json = sub.toJSON();
-      await idbPut('meta', { k: 'pending_subscription', value: { endpoint: json.endpoint, p256dh: json.keys.p256dh, auth: json.keys.auth, at: Date.now() } });
+      const entry = { endpoint: json.endpoint, p256dh: json.keys.p256dh, auth: json.keys.auth, at: Date.now() };
+      await idbPut('meta', { k: 'pending_subscription', value: entry });
+      // Register straight from the worker: the new endpoint is live even when no tab is open.
+      await registerTokenFromWorker(entry);
+      if (oldEndpoint && oldEndpoint !== entry.endpoint) await pruneEndpointFromWorker(oldEndpoint);
       const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       list.forEach(c => c.postMessage({ type: 'pwa-resubscribe', subscription: json }));
     } catch (err) { /* the app re-subscribes on next start */ }
   })());
 });
 
-async function vapidKey() {
+async function workerSession() {
+  const row = await idbGet('meta', 'session').catch(() => null);
+  const s = row && row.value;
+  if (!s || !s.access_token || !s.supabaseUrl || !s.anonKey) return null;
+  if (s.expires_at && Date.now() / 1000 > s.expires_at - 60) return null;
+  return s;
+}
+
+async function registerTokenFromWorker(entry) {
   try {
-    const txt = await (await fetch('/config.js', { cache: 'no-store' })).text();
-    const m = txt.match(/vapidPublicKey\s*:\s*['"]([^'"]+)['"]/);
-    return m ? m[1] : '';
-  } catch (err) { return ''; }
+    const s = await workerSession();
+    if (!s) return false;
+    const res = await fetch(s.supabaseUrl.replace(/\/$/, '') + '/rest/v1/rpc/register_device_token', {
+      method: 'POST',
+      headers: { apikey: s.anonKey, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        p_endpoint: entry.endpoint,
+        p_p256dh: entry.p256dh,
+        p_auth: entry.auth,
+        p_user_agent: ((self.navigator && self.navigator.userAgent) || '').slice(0, 240)
+      })
+    });
+    return res.ok;
+  } catch (err) { return false; }
+}
+
+async function pruneEndpointFromWorker(endpoint) {
+  try {
+    const s = await workerSession();
+    if (!s || !endpoint) return;
+    await fetch(s.supabaseUrl.replace(/\/$/, '') + '/rest/v1/device_tokens?endpoint=eq.' + encodeURIComponent(endpoint), {
+      method: 'DELETE',
+      headers: { apikey: s.anonKey, Authorization: 'Bearer ' + s.access_token }
+    });
+  } catch (err) {}
+}
+
+async function vapidKey() {
+  const match = (txt) => { const m = txt && txt.match(/vapidPublicKey\s*:\s*['"]([^'"]+)['"]/); return m ? m[1] : ''; };
+  try {
+    const key = match(await (await fetch('/config.js', { cache: 'no-store' })).text());
+    if (key) return key;
+  } catch (err) {}
+  try {
+    const hit = await caches.match('/config.js');
+    if (hit) return match(await hit.text());
+  } catch (err) {}
+  return '';
 }
 
 function urlB64ToUint8Array(base64String) {

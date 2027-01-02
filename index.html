@@ -1217,6 +1217,7 @@ let booted=false;
 sb.auth.onAuthStateChange((ev,session)=>{ if(session){ if(!booted){booted=true;boot(session.user);} } else {booted=false;showAuth();} });
 function showAuth(){
   if(rt){sb.removeChannel(rt);rt=null}
+  rtStatus='';
   stopBootRetry();
   stopCountdown();
   finalizeUndo();clearInterval(boot.resync);clearTimeout(chatJumpingT);clearTimeout(mascotTimer);clearTimeout(mascotTalkTimer);mascotTimer=null;mascotCur={mood:'happy',text:''};
@@ -1233,7 +1234,7 @@ function showAuth(){
 }
 const LOADING=`<div class="loading" role="status" aria-label="Loading">${BLOB.loading}</div>`;
 
-let rtRenderT=null, resyncBusy=false, lastResyncAt=Date.now();
+let rtRenderT=null, resyncBusy=false, lastResyncAt=Date.now(), notifCatchBusy=false, lastNotifCatchAt=Date.now(), rtStatus='';
 function scheduleRtRender(){ clearTimeout(rtRenderT); rtRenderT=setTimeout(()=>{rtRenderT=null; if(me)render();},40); }
 function onRealtimeChange(t,p){
   const v=window.__v||'home';
@@ -1257,10 +1258,36 @@ let renderedDay='', bootRetryOff=null;
 async function resyncNow(){
   if(!me||resyncBusy||document.hidden)return;
   resyncBusy=true;
-  try{ const changed=await load(true); lastResyncAt=Date.now(); if((changed||renderedDay!==todayStr())&&me)render(); }
+  try{ const changed=await load(true); lastResyncAt=Date.now(); lastNotifCatchAt=Date.now(); if((changed||renderedDay!==todayStr())&&me)render(); }
   finally{ resyncBusy=false; }
 }
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&me&&Date.now()-lastResyncAt>120000)resyncNow(); });
+/* A dropped realtime socket can silently miss new notifications. Catch the alerts feed
+   up on every focus/reconnect without refetching the heavy tables. */
+async function catchUpNotifications(){
+  if(!me||notifCatchBusy||document.hidden)return;
+  notifCatchBusy=true;
+  try{
+    const res=await TABLE_Q.notifications();
+    if(res.error)return;
+    const sig0=tableSig();
+    applyTable('notifications',res.data);
+    setCtx();
+    lastNotifCatchAt=Date.now();
+    if(tableSig()!==sig0&&me){
+      updateNotifBadge();
+      if((window.__v||'')==='notifications')render(); else updateSide();
+    }
+  }catch(err){}
+  finally{ notifCatchBusy=false; }
+}
+function catchUpNow(force){
+  if(!me||document.hidden)return;
+  if(force||Date.now()-lastResyncAt>120000){ resyncNow(); return; }
+  if(Date.now()-lastNotifCatchAt>8000)catchUpNotifications();
+}
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden)catchUpNow(); });
+window.addEventListener('focus',()=>catchUpNow());
+window.addEventListener('online',()=>catchUpNow(true));
 
 function stopBootRetry(){ if(bootRetryOff){bootRetryOff();bootRetryOff=null;} }
 function showUnreachable(user){
@@ -1299,11 +1326,16 @@ async function boot(user){
   loadWrappedSeen();
   window.PACT_PWA&&PACT_PWA.setUser(me);
   if(rt)sb.removeChannel(rt);
+  rtStatus='';
   rt=sb.channel('pp').on('postgres_changes',{event:'*',schema:'public'},p=>{
     const t=p?.table; if(!TABLE_Q[t])return;
     const changed=applyRealtime(t,p.eventType,p.new,p.old);
     if(changed){setCtx();onRealtimeChange(t,p);}
-  }).subscribe();
+    if(t==='notifications')lastNotifCatchAt=Date.now();
+  }).subscribe(status=>{
+    const was=rtStatus; rtStatus=status;
+    if(status==='SUBSCRIBED'&&was&&was!=='SUBSCRIBED')catchUpNow(true);
+  });
   clearInterval(boot.resync);
   boot.resync=setInterval(resyncNow,120000);
 }

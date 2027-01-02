@@ -7,9 +7,14 @@ import test from "node:test";
 import {
   addDays,
   buildPayload,
+  classifyDeliveryFailure,
   countCappedPushes,
   DAILY_REMINDER_CAP,
   daysBetween,
+  formatDeliveryError,
+  MAX_PUSH_ATTEMPTS,
+  nextRetryAt,
+  nextRetryDelayMs,
   deadlineCopy,
   isPushKind,
   isQuietHours,
@@ -177,15 +182,26 @@ const members: MemberInfo[] = [
   { userId: "u2", tz: sydney, loggedToday: true },
 ];
 
-test("a pact ending in 3 local days reminds every member while it is short of target", () => {
+test("a pact ending in 3 local days reminds members who have not logged today", () => {
   // 2027-01-01 09:00 in Sydney
   const now = new Date("2026-12-31T22:00:00Z");
   const jobs = planPactReminders(pact, members, 5000, now);
   assert.equal(jobs.length, 1);
   assert.equal(jobs[0].kind, "deadline");
-  assert.deepEqual(jobs[0].userIds, ["u1", "u2"]);
+  assert.deepEqual(jobs[0].userIds, ["u1"]);
   assert.equal(jobs[0].url, "/#pact/pact-1");
   assert.equal(jobs[0].tag, "deadline-pact-1-2026-12-31");
+});
+
+test("nobody who already logged today is reminded, even on the deadline day", () => {
+  const now = new Date("2026-12-31T22:00:00Z");
+  const allLogged: MemberInfo[] = [
+    { userId: "u1", tz: sydney, loggedToday: true },
+    { userId: "u2", tz: sydney, loggedToday: true },
+  ];
+  assert.deepEqual(planPactReminders(pact, allLogged, 5000, now), []);
+  const endsToday: PactInfo = { ...pact, endsOn: "2027-01-01" };
+  assert.deepEqual(planPactReminders(endsToday, allLogged, 5000, now), []);
 });
 
 test("no deadline reminder once the pact has hit its target", () => {
@@ -249,4 +265,54 @@ test("loggedTodayUserIds uses the member's local day", () => {
   assert.equal(logged.has("n"), false);
   assert.equal(logged.has("u"), false);
   assert.equal(logged.has("someone-else"), false);
+});
+
+/* ---------- notification reliability: failure classification + bounded retries ---------- */
+
+test("classifyDeliveryFailure prunes dead subscriptions and retries transient ones", () => {
+  for (const status of [404, 410, 403]) {
+    const cls = classifyDeliveryFailure(status, "Received unexpected response code");
+    assert.equal(cls.dead, true, `HTTP ${status} is dead`);
+    assert.equal(cls.retryable, false);
+    assert.equal(cls.httpStatus, status);
+  }
+  for (const status of [429, 500, 502, 503, 504]) {
+    const cls = classifyDeliveryFailure(status, "server error");
+    assert.equal(cls.dead, false, `HTTP ${status} is not dead`);
+    assert.equal(cls.retryable, true);
+    assert.equal(cls.httpStatus, status);
+    assert.equal(cls.code, `http_${status}`);
+  }
+  const network = classifyDeliveryFailure(null, "ETIMEDOUT");
+  assert.equal(network.dead, false);
+  assert.equal(network.retryable, true);
+  assert.equal(network.code, "network");
+  assert.equal(network.httpStatus, null);
+  const badRequest = classifyDeliveryFailure(400, "bad payload");
+  assert.equal(badRequest.dead, false);
+  assert.equal(badRequest.retryable, false);
+});
+
+test("retry backoff is bounded and stops after MAX_PUSH_ATTEMPTS", () => {
+  assert.equal(MAX_PUSH_ATTEMPTS, 3);
+  assert.equal(nextRetryDelayMs(1), 2 * 60_000);
+  assert.equal(nextRetryDelayMs(2), 10 * 60_000);
+  assert.equal(nextRetryDelayMs(3), null);
+  assert.equal(nextRetryDelayMs(4), null);
+  assert.equal(nextRetryDelayMs(0), null);
+  const now = new Date("2027-01-01T22:35:00Z");
+  assert.equal(nextRetryAt(1, now)?.toISOString(), "2027-01-01T22:37:00.000Z");
+  assert.equal(nextRetryAt(2, now)?.toISOString(), "2027-01-01T22:45:00.000Z");
+  assert.equal(nextRetryAt(3, now), null);
+});
+
+test("formatDeliveryError keeps a one-line diagnostic with token and status", () => {
+  const line = formatDeliveryError([
+    { tokenId: 6, httpStatus: 403, message: "forbidden_403 Received unexpected response code" },
+    { tokenId: 9, httpStatus: null, message: "network socket hang up" },
+  ]);
+  assert.match(line, /token 6: HTTP 403 forbidden_403/);
+  assert.match(line, /token 9: network network socket hang up/);
+  assert.equal(formatDeliveryError([]), "");
+  assert.equal(formatDeliveryError([{ tokenId: null, httpStatus: 500, message: "" }]), "push: HTTP 500");
 });
