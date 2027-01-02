@@ -4,10 +4,11 @@
 //   * a pact ending today for members with no log today
 //
 // It decides who is due, then hands each pact's group to send-push, which owns the
-// preference check, quiet hours (22:00–07:00 local), the push_log dedupe and the cap of
-// four app-generated reminders per person per local day (nudges from other people and
-// the welcome push are never capped). Anyone skipped for quiet hours is simply picked up
-// by the next hourly run, so this function is safe to run as often as you like.
+// preference check, quiet hours (21:00–08:00 local), the push_log dedupe and the cap of
+// four app-generated reminders per person per local day (nudges from other people,
+// comments, likes, chat and the welcome push are never capped). A run that lands inside
+// someone's quiet hours writes no ledger row, so the next hourly run re-plans and sends
+// the reminder as soon as their local morning starts. Safe to run as often as you like.
 //
 // Caller: the pg_cron job (or a manual curl) with `x-webhook-secret: $PUSH_WEBHOOK_SECRET`.
 // Dry run: POST {"dryRun": true} or ?dryRun=1 — reports what would go out and sends nothing.
@@ -33,6 +34,8 @@ const PAGE = 200;
 const SET_PAGE = 1000;
 const MAX_PAGES = 60;
 const LOG_LOOKBACK_MS = 48 * 3600 * 1000;
+// Any deadline reminder logged for a pact in the last five days counts as sent.
+const REMINDER_LOOKBACK_MS = 5 * 24 * 3600 * 1000;
 // A local calendar day differs from the UTC date by at most one day in either direction,
 // so the pacts that can be "3 days away" or "ending today" for anyone lie in this window.
 const ENDS_ON_OFFSETS = [-1, 0, 1, 2, 3, 4];
@@ -127,6 +130,32 @@ async function loadTimezones(userIds: string[]): Promise<Map<string, string | nu
     const { data, error } = await admin.from("profiles").select("id, tz").in("id", ids);
     if (error) throw new Error(`profiles: ${error.message}`);
     for (const row of (data ?? []) as { id: string; tz: string | null }[]) out.set(row.id, row.tz);
+  }
+  return out;
+}
+
+/** Users who already have a deadline reminder logged for one of these pacts. */
+async function loadRecentDeadlineReminders(
+  pactIds: string[],
+  since: Date,
+): Promise<Map<string, Set<string>>> {
+  const out = new Map<string, Set<string>>();
+  for (const ids of chunk(pactIds, 50)) {
+    const { data, error } = await admin
+      .from("push_log")
+      .select("ref_key, user_id")
+      .eq("kind", "deadline")
+      .in("ref_key", ids)
+      .gte("created_at", since.toISOString());
+    if (error) throw new Error(`push_log: ${error.message}`);
+    for (const row of (data ?? []) as { ref_key: string; user_id: string }[]) {
+      let set = out.get(row.ref_key);
+      if (!set) {
+        set = new Set<string>();
+        out.set(row.ref_key, set);
+      }
+      set.add(row.user_id);
+    }
   }
   return out;
 }
@@ -226,6 +255,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       const userIds = [...new Set([...members.values()].flat())];
       const tzByUser = await loadTimezones(userIds);
       const { totals, recentByPact } = await loadSets(pactIds, new Date(now.getTime() - LOG_LOOKBACK_MS));
+      const recentDeadlines = await loadRecentDeadlineReminders(pactIds, new Date(now.getTime() - REMINDER_LOOKBACK_MS));
 
       for (const pact of pacts) {
         const memberIds = members.get(pact.id) ?? [];
@@ -244,7 +274,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
           tz: tzByUser.get(userId) ?? null,
           loggedToday: logged.has(userId),
         }));
-        jobs.push(...planPactReminders(info, memberInfo, totals.get(pact.id) ?? 0, now));
+        jobs.push(...planPactReminders(
+          info,
+          memberInfo,
+          totals.get(pact.id) ?? 0,
+          now,
+          recentDeadlines.get(pact.id),
+        ));
       }
     }
 

@@ -7,6 +7,8 @@ without any of this; push simply stays off until step 6 is done.
 | --- | --- |
 | `supabase/migrations/migration_push.sql` | `device_tokens`, `notification_prefs`, `push_log`, `sets.client_id` + policies and indexes. Idempotent. |
 | `supabase/migrations/migration_push_welcome.sql` | Follow-up to `migration_push.sql`: lets `push_log.kind` be `welcome` and adds the `(user_id, day)` index the reminder cap counts on. Idempotent. |
+| `supabase/migrations/migration_notification_reliability.sql` | Diagnostic columns, retry cron, token failure tracking, and `push_health` / `push_log_recent`. Idempotent. |
+| `supabase/migrations/migration_push_quality.sql` | Social push kinds (`comment`/`reply`/`like`/`chat`/`overtake`), `notification_prefs.activity` + `.chat`, the widened notification trigger, and rebuilds `push_health` plus `push_dead_tokens` and `push_alerts`. Idempotent. |
 | `supabase/migrations/migration_push_hooks.sql` | `push_on_nudge()` + trigger on `public.notifications` and the `push-reminders` cron job, both over `pg_net`. Idempotent; fill in `<PUSH_WEBHOOK_SECRET>` before running. |
 | `supabase/functions/send-push/index.ts` | Sends a Web Push. One code path for the nudge webhook, the hourly reminders, the "test push" button and the one-time `welcome` push. |
 | `supabase/functions/push-reminders/index.ts` | The hourly planner: pacts ending in 3 days, pacts ending today with no log today. Calls `send-push`. |
@@ -161,7 +163,7 @@ block. The extensions are always available from **Database → Extensions** if y
 dashboard; both should show as enabled on this project.
 
 The schedule is UTC and runs at five past every hour. That is fine: each member is judged on
-their own `profiles.tz`, and a reminder that would land inside their quiet hours (22:00–07:00
+their own `profiles.tz`, and a reminder that would land inside their quiet hours (21:00–08:00
 local, unless they turned quiet hours off) is skipped and picked up by the next hourly run.
 The same hour, a second run, and the next day's re-runs all dedupe through `push_log`
 (`user_id, kind, ref_key, day`) so nobody is messaged twice for the same pact on the same
@@ -213,11 +215,12 @@ Function logs: Dashboard → **Edge Functions** → `send-push` / `push-reminder
 
 ## What the functions enforce
 
-- **Preferences** — `notification_prefs.nudges` / `.deadline` / `.last_day`; a missing row
-  means everything is on. `.quiet_hours` off means push whenever.
-- **Quiet hours** — 22:00–07:00 in the recipient's `profiles.tz` (UTC if null/unknown).
+- **Preferences** — `notification_prefs.nudges` / `.activity` / `.chat` / `.deadline` /
+  `.last_day`; a missing row means everything is on. `.quiet_hours` off means push whenever.
+- **Quiet hours** — 21:00–08:00 in the recipient's `profiles.tz` (UTC if null/unknown).
 - **One push per pact per person per day** — nudges and every reminder are keyed on the pact
   id in `push_log`, so a chatty pact can't send more than one push of a kind a day.
+  Comments, replies, likes, chat and overtakes are keyed on the notification id instead.
 - **Daily cap on app-generated reminders: at most 4 per person per local day** — this caps
   only the reminders the app sends on its own (`kind = 'deadline'` and `last_day`). After
   the per-pact/per-kind dedupe above, `send-push` counts that person's `push_log` rows for
@@ -241,12 +244,25 @@ Function logs: Dashboard → **Edge Functions** → `send-push` / `push-reminder
   `push_log` row; a delivered row is never sent again.
 - **Dead devices** — an endpoint answering 404, 410 or 403 is deleted from `device_tokens`;
   other delivery errors leave the token in place, record `failure_count` / `last_error` on
-  the token, and store `status`, `http_status` and `error` on the `push_log` row.
-- **Observability** — `select * from public.push_health` summarises recent sends by
-  day/kind/status; `public.push_log_recent` lists the latest 200 rows with user names and
-  diagnostics. Both are service-role only.
+  the token, and store `status`, `http_status` and `error` on the `push_log` row. After
+  five consecutive failures a token is disabled (`enabled = false`) instead of being
+  retried forever; a successful delivery resets its counter.
+- **Quiet hours** — 21:00–08:00 in each recipient's `profiles.tz` (welcome is exempt). A
+  reminder skipped for quiet hours writes no ledger row, so the hourly planner picks it up
+  again on the next allowed tick while it is still relevant.
+- **Preferences** — `notification_prefs`: `nudges` (nudges), `activity` (comments, replies,
+  likes, overtakes), `chat`, `deadline`, `last_day`, `quiet_hours`. Every push type maps to
+  its switch server-side. Turning push off on a device unsubscribes the browser and deletes
+  its `device_tokens` row (queued if offline), and the app will not silently re-subscribe.
+- **Observability** — `select * from public.push_health` is one query for sends per type
+  per day, failure rate, top failure reasons and the current dead-token count.
+  `push_log_recent` lists the latest 200 rows with user names; `push_dead_tokens` lists
+  dead/disabled tokens; `push_alerts` is a sanity check (empty = healthy) that surfaces
+  403-rejected tokens, repeated failures and exhausted retries. Service-role only.
 - **Payloads** — `{ title, body, url, tag }`, ≤ 120/240 chars, and `url` must be an in-app
-  route (`/#pact/<id>`, `/#notifications`). External links are rewritten to `/`.
+  route (`/#home/<pact-id>`, `/#chat/<pact-id>`, `/#notifications`). External links are
+  rewritten to `/`. Notifications for the same target share a `tag`, so a repeat replaces
+  the earlier banner instead of stacking.
 
 ## Housekeeping
 
